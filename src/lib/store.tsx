@@ -660,3 +660,63 @@ export function useGuild() {
   if (!s.world || !s.session || !s.me) throw new Error("useGuild needs an open guild and a logged-in member");
   return { ...s, world: s.world, session: s.session, me: s.me };
 }
+
+/**
+ * 只在内存里的工会：不读写本机存储、不用登录。给组件陈列页（design-system/gallery）用。
+ * 命令照常跑（dispatch 改的是内存里的这一份，刷新就回到原样），提示放进 notice。
+ */
+export function MemoryStoreProvider({ world: initial, worldId, base = "demo", memberId, children }: { world: WorldState; worldId: Id; base?: WorldBase; memberId: Id | null; children: React.ReactNode }) {
+  const [world, setWorld] = useState(initial);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [lastError, setLastError] = useState<DomainError | null>(null);
+  const worldRef = useRef(world);
+  const seq = useRef(0);
+  const session = useMemo<Session>(() => ({ worldId, accountId: null, memberId }), [worldId, memberId]);
+  const dispatch = useCallback<Dispatch>(
+    (name, input, opts = {}) => {
+      const result = runCommand(worldRef.current, { worldId, accountId: null, actorMemberId: memberId }, name, input, { source: opts.source });
+      if (result.ok) {
+        worldRef.current = result.state;
+        setWorld(result.state);
+        setLastError(null);
+      } else if (!opts.quiet) setLastError(result.error);
+      return result;
+    },
+    [worldId, memberId]
+  );
+  const api = useMemo<StoreApi>(() => {
+    const no = t2("组件陈列页里不能用", "Not available in the component gallery");
+    return {
+      ready: true,
+      guilds: [],
+      world,
+      worldId,
+      base,
+      session,
+      now: nowOf(world),
+      me: memberId ? memberById(world, memberId) ?? null : null,
+      account: null,
+      dispatch,
+      login: async () => ({ ok: false, message: no }),
+      logout: () => undefined,
+      openDemo: () => undefined,
+      openGuild: () => false,
+      leaveGuild: () => undefined,
+      createGuild: async () => ({ ok: false, message: no }),
+      resetDemo: () => undefined,
+      lastError,
+      clearError: () => setLastError(null),
+      notice,
+      notify: (message, tone = "Success") => setNotice({ id: ++seq.current, message, tone }),
+      clearNotice: () => setNotice(null),
+      storage: EMPTY_STATUS,
+      exportWorld: async () => ({ ok: false, message: no }),
+      exportText: () => ({ ok: false, message: no }),
+      worldFile: () => null,
+      importWorld: () => ({ ok: false, message: no }),
+      dismissReminder: () => undefined,
+      dismissSkipped: () => undefined,
+    };
+  }, [world, worldId, base, session, memberId, dispatch, lastError, notice]);
+  return <StoreContext.Provider value={api}>{children}</StoreContext.Provider>;
+}

@@ -11,3 +11,4 @@ dist-single
 artifacts/
 test-results/
 playwright-report/
+dist-gallery

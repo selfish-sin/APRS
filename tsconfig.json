@@ -15,6 +15,6 @@
     "types": ["vite/client", "node"],
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts", "scripts/**/*.ts", "vite.config.ts", "vitest.config.mts", "playwright.config.ts", "playwright.shots.config.ts"],
-  "exclude": ["node_modules", "dist", "dist-single"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts", "scripts/**/*.ts", "design-system/**/*.ts", "design-system/**/*.tsx", "vite.gallery.config.ts", "vite.config.ts", "vitest.config.mts", "playwright.config.ts", "playwright.shots.config.ts"],
+  "exclude": ["node_modules", "dist", "dist-single", "dist-gallery"]
 }

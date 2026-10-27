@@ -17,7 +17,8 @@
     "test": "vitest run",
     "smoke": "playwright test",
     "shots": "playwright test -c playwright.shots.config.ts",
-    "design:build": "node scripts/build-design-system.mjs"
+    "design:build": "node scripts/build-design-system.mjs",
+    "gallery": "vite build -c vite.gallery.config.ts"
   },
   "dependencies": {
     "react": "18.3.1",
