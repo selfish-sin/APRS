@@ -1,4 +1,4 @@
-/* 基础组件（设计系统 v0.3.1）· 只用 tokens.css */
+/* 基础组件 · 颜色、字号、间距、圆角只用 tokens.css 的变量 */
 
 .ui-button,
 .ui-chip,
@@ -38,7 +38,7 @@
 
 .ui-button[data-style="Primary"]:hover,
 .ui-button[data-style="Primary"][data-state="Hover"] {
-  /* figma 146:38 · Primary hover 是 inverse 的 82%，没有单独变量 */
+  /* Primary hover 是 inverse 的 82%，没有单独变量 */
   background: color-mix(in srgb, var(--color-surface-inverse) 82%, transparent);
 }
 
@@ -88,7 +88,7 @@
 
 .ui-button:disabled,
 .ui-button[data-state="Disabled"] {
-  opacity: 0.4; /* figma 146:38 */
+  opacity: 0.4;
   cursor: default;
   transform: none;
 }
@@ -96,7 +96,7 @@
 .ui-button[data-style="Accent"]:disabled,
 .ui-button[data-style="Accent"][data-state="Disabled"] {
   background: var(--color-accent-sage);
-  opacity: 0.45; /* figma 146:38 */
+  opacity: 0.45;
 }
 
 .ui-chip {
@@ -120,29 +120,29 @@
   color: var(--color-text-on-inverse);
 }
 
-.ui-chip[data-tone="Show"] {
-  background: var(--color-category-show-bg);
-  color: var(--color-category-show-fg);
+.ui-chip[data-tone="Sky"] {
+  background: var(--color-tone-sky-bg);
+  color: var(--color-tone-sky-fg);
 }
 
-.ui-chip[data-tone="Install"] {
-  background: var(--color-category-install-bg);
-  color: var(--color-category-install-fg);
+.ui-chip[data-tone="Mint"] {
+  background: var(--color-tone-mint-bg);
+  color: var(--color-tone-mint-fg);
 }
 
-.ui-chip[data-tone="Deinstall"] {
-  background: var(--color-category-deinstall-bg);
-  color: var(--color-category-deinstall-fg);
+.ui-chip[data-tone="Peach"] {
+  background: var(--color-tone-peach-bg);
+  color: var(--color-tone-peach-fg);
 }
 
-.ui-chip[data-tone="Matter"] {
-  background: var(--color-category-matter-bg);
-  color: var(--color-category-matter-fg);
+.ui-chip[data-tone="Lilac"] {
+  background: var(--color-tone-lilac-bg);
+  color: var(--color-tone-lilac-fg);
 }
 
-.ui-chip[data-tone="Media"] {
-  background: var(--color-category-media-bg);
-  color: var(--color-category-media-fg);
+.ui-chip[data-tone="Stone"] {
+  background: var(--color-tone-stone-bg);
+  color: var(--color-tone-stone-fg);
 }
 
 .ui-chip:hover {
@@ -170,7 +170,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  height: 22px; /* figma 165:853 */
+  height: 22px;
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
   font-size: var(--font-size-caption);
@@ -180,8 +180,8 @@
 }
 
 .ui-pill-dot {
-  width: 6px; /* figma 165:853 */
-  height: 6px; /* figma 165:853 */
+  width: 6px;
+  height: 6px;
   flex: none;
   border-radius: var(--radius-pill);
   background: currentColor;
@@ -196,12 +196,12 @@
 
 .ui-pill[data-status="open"] {
   background: var(--color-accent-sky);
-  color: var(--color-category-show-fg);
+  color: var(--color-tone-sky-fg);
 }
 
 .ui-pill[data-status="claimed"] {
   background: var(--color-accent-sand);
-  color: var(--color-category-deinstall-fg);
+  color: var(--color-tone-peach-fg);
 }
 
 .ui-pill[data-status="submitted"] {
@@ -238,22 +238,22 @@
 }
 
 .ui-avatar[data-size="20"] {
-  width: 20px; /* figma 163:352 */
-  height: 20px; /* figma 163:352 */
-  border-width: 1.5px; /* figma 163:352 */
-  font-size: 10px; /* figma 163:352 */
+  width: 20px;
+  height: 20px;
+  border-width: 1.5px;
+  font-size: 10px;
 }
 
 .ui-avatar[data-size="28"] {
-  width: 28px; /* figma 163:352 */
-  height: 28px; /* figma 163:352 */
+  width: 28px;
+  height: 28px;
   font-size: var(--font-size-caption);
 }
 
 .ui-avatar[data-size="40"] {
-  width: 40px; /* figma 163:352 */
-  height: 40px; /* figma 163:352 */
-  font-size: 15px; /* figma 163:352 */
+  width: 40px;
+  height: 40px;
+  font-size: 15px;
 }
 
 .ui-avatar[data-size="64"] {
@@ -279,21 +279,21 @@
 }
 
 .ui-avatar-more {
-  width: 28px; /* figma 163:353 */
-  height: 28px; /* figma 163:353 */
+  width: 28px;
+  height: 28px;
   background: var(--color-surface-muted);
   color: var(--color-text-primary);
   font-family: var(--font-outfit), var(--font-sans);
-  font-size: 11px; /* figma 163:353 */
+  font-size: 11px;
   font-weight: 500;
-  border: 2px solid var(--color-surface); /* figma 163:353 */
+  border: 2px solid var(--color-surface);
 }
 
 .ui-avatar-tile {
-  width: 56px; /* figma 163:364 */
-  height: 56px; /* figma 163:364 */
+  width: 56px;
+  height: 56px;
   border: 0;
-  border-radius: 18px; /* figma 163:364 */
+  border-radius: 18px;
   background: var(--color-surface-inverse);
   color: var(--color-text-on-inverse);
   font-size: var(--font-size-section);
@@ -305,7 +305,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 38px; /* figma 178:1386 */
+  min-height: 38px;
   padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
   border: 0;
   border-radius: var(--radius-pill);
@@ -346,7 +346,7 @@
   z-index: 2;
   top: calc(100% + var(--space-2));
   left: 0;
-  min-width: 180px; /* figma 178:1386 */
+  min-width: 180px;
   margin: 0;
   padding: var(--space-2);
   list-style: none;
@@ -383,7 +383,7 @@
 }
 
 .ui-dialog {
-  width: min(360px, calc(100% - var(--space-6))); /* figma 178:1386 */
+  width: min(360px, calc(100% - var(--space-6)));
   background: var(--color-surface);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
@@ -399,9 +399,9 @@
   gap: var(--space-3);
 }
 
-/* —— B45 Toast · figma 359:388 —— */
+/* —— B45 Toast —— */
 .ui-toast {
-  height: 44px; /* figma 359:388 */
+  height: 44px;
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
@@ -410,7 +410,7 @@
   background: var(--color-surface-inverse);
   color: var(--color-text-on-inverse);
   font-size: var(--font-size-body);
-  line-height: 22px; /* figma 359:388 */
+  line-height: 22px;
 }
 
 .ui-toast[data-tone="Error"] {
@@ -446,13 +446,13 @@
   transform: translateX(-50%);
 }
 
-/* —— B46 EmptyState · figma 359:410 —— */
+/* —— B46 EmptyState —— */
 .ui-empty {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-3);
-  max-width: 320px; /* figma 359:410 */
+  max-width: 320px;
   padding: var(--space-5);
 }
 
@@ -464,16 +464,16 @@
   margin: 0;
   color: var(--color-text-secondary);
   font-size: var(--font-size-body);
-  line-height: 22px; /* figma 359:410 */
+  line-height: 22px;
 }
 
-/* —— B47 Input · figma 365:463 —— */
+/* —— B47 Input —— */
 .ui-input {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-2);
-  width: min(100%, 320px); /* figma 365:463 */
+  width: min(100%, 320px);
   font-size: var(--font-size-body);
 }
 
@@ -486,7 +486,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 40px; /* figma 365:463 */
+  min-height: 40px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
@@ -494,7 +494,7 @@
 }
 
 .ui-input textarea.ui-field {
-  min-height: 96px; /* figma 365:463 */
+  min-height: 96px;
   padding: var(--space-3);
   resize: vertical;
 }
@@ -502,7 +502,7 @@
 .ui-field:focus,
 .ui-input[data-state="焦点"] .ui-field {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--color-focus); /* figma 365:463 */
+  box-shadow: inset 0 0 0 2px var(--color-focus);
 }
 
 .ui-input[data-state="出错"] .ui-field {
@@ -542,7 +542,7 @@
   outline: none;
 }
 
-/* —— B48 Menu · figma 361:424 · 361:390 —— */
+/* —— B48 Menu —— */
 .ui-select {
   position: relative;
   display: inline-flex;
@@ -554,7 +554,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 38px; /* figma 361:424 */
+  min-height: 38px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -572,7 +572,7 @@
   z-index: 2;
   top: calc(100% + var(--space-2));
   left: 0;
-  min-width: 220px; /* figma 361:390 */
+  min-width: 220px;
   margin: 0;
   padding: var(--space-2);
   list-style: none;
@@ -589,7 +589,7 @@
   gap: var(--space-0);
   padding: var(--space-2) var(--space-3);
   border: 0;
-  border-radius: var(--radius-sm); /* figma 361:390 */
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text-primary);
   font: inherit;
@@ -608,12 +608,12 @@
   font-size: var(--font-size-caption);
 }
 
-/* —— B49 Drawer · figma 362:415 —— */
+/* —— B49 Drawer —— */
 .ui-scrim {
   position: fixed;
   inset: 0;
   z-index: 30;
-  background: color-mix(in srgb, var(--color-canvas) 65%, transparent); /* figma 362:415 · 对话框遮罩 */
+  background: color-mix(in srgb, var(--color-canvas) 65%, transparent); /* 对话框遮罩 */
 }
 
 .ui-drawer {
@@ -621,7 +621,7 @@
   z-index: 31;
   top: 0;
   right: 0;
-  width: min(400px, 100%); /* figma 362:415 */
+  width: min(400px, 100%);
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -637,12 +637,12 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: min(440px, calc(100% - var(--space-6))); /* figma 362:415 */
+  width: min(440px, calc(100% - var(--space-6)));
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-5);
-  border-radius: var(--radius-md); /* figma 362:415 */
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text-primary);
 }

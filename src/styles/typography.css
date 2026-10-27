@@ -110,7 +110,7 @@
 }
 
 .t-label-11 {
-  /* Label/11 Latin — 没有 font-size token；Figma textCase = ORIGINAL，不大写 */
+  /* Label/11 Latin — 没有 font-size token；不转大写 */
   font-size: 11px;
   font-weight: 500;
   line-height: 14px;

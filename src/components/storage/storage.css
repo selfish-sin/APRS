@@ -1,5 +1,5 @@
 /* 本机存储 · 备份和提示
-   每一块都是现有组件换字：菜单 = Menu 面板 855:29719，提示 = Toast 359:388，对话框 = Drawer 362:415。
+   每一块都是现有组件换字：菜单 = Menu 面板，提示 = Toast，对话框 = Drawer。
    颜色、字号、圆角、间距只用 tokens.css。 */
 
 /* —— 一 · 世界菜单（挂在侧栏世界胶囊下面） —— */
@@ -9,7 +9,7 @@
 
 .storage-menu-panel {
   top: var(--space-2);
-  min-width: 232px; /* figma 964:33609 */
+  min-width: 232px;
   display: flex;
   flex-direction: column;
   gap: var(--space-0);
@@ -29,7 +29,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 44px; /* figma 359:388 */
+  min-height: 44px;
   padding: 0 var(--space-5);
   background: var(--color-status-danger-bg);
   color: var(--color-status-danger);

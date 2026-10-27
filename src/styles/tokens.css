@@ -1,87 +1,80 @@
 /* ==========================================================================
-   ARPS · design tokens v0.2.1（状态色按 v0.3.1）
-   来源：Figma 里的设计变量
-   命名：Figma 变量名的 `/` 换成 `-`，一一对应。
-   新代码一律用这里的变量；旧页面视觉迁移跟着 DSN-01 逐页做。
+   ARPS · 设计变量（design tokens）
+   颜色 · 圆角 · 间距 · 字号 · 行高 · 字体栈 · 动效。
+   每个变量后面的注释：分组路径（`/` 分层）· 用途 · purpose（颜色都写了用途，生成 tokens.json 的 $description）。
+   页面和组件只用这里的变量；design-system/ 下的 tokens.json · tokens.wxss 由 `pnpm design:build` 从这份生成。
    ========================================================================== */
 
 :root {
   /* —— 画布与表面 —— */
-  --color-canvas: #f4f0e8; /* color/canvas */
-  --color-canvas-khaki: #e7dcc6; /* color/canvas-khaki */
-  --color-surface: #ffffff; /* color/surface */
-  --color-surface-muted: #ece7de; /* color/surface-muted */
-  --color-surface-inverse: #0d0d0d; /* color/surface-inverse */
-  --color-surface-inverse-hover: #2e2e2e; /* color/surface-inverse-hover */
+  --color-canvas: #f4f0e8; /* color/canvas · 页面底色（米白画布） · Page background (warm off-white canvas) */
+  --color-canvas-khaki: #e7dcc6; /* color/canvas-khaki · 深一档的画布色，备用 · A darker canvas shade, in reserve */
+  --color-surface: #ffffff; /* color/surface · 卡片、面板、对话框的白底 · White surface for cards, panels and dialogs */
+  --color-surface-muted: #ece7de; /* color/surface-muted · 次一级的底：表头、未选中的 chip、悬停 · Muted surface: table heads, unselected chips, hover */
+  --color-surface-inverse: #0d0d0d; /* color/surface-inverse · 黑底：主按钮、任务卡、选中的 chip · Inverse (black) surface: primary button, quest card, selected chip */
+  --color-surface-inverse-hover: #2e2e2e; /* color/surface-inverse-hover · 黑底上的块：任务卡里的小格、悬停 · Blocks on the black surface: quest card cells, hover */
 
   /* —— 强调色（计数卡 / 点缀） —— */
-  --color-accent-sky: #e0f7fa; /* color/accent/sky */
-  --color-accent-mint: #d6f5d6; /* color/accent/mint */
-  --color-accent-peach: #fbe0c8; /* color/accent/peach */
-  --color-accent-lilac: #e9e1fa; /* color/accent/lilac */
-  --color-accent-yellow: #f6e6a0; /* color/accent/yellow */
-  --color-accent-pink: #f9c9d6; /* color/accent/pink */
-  --color-accent-sand: #f4e3c5; /* color/accent/sand */
-  --color-accent-sky-card: #e3eff3; /* color/accent/sky-card */
-  --color-accent-sage: #8fa38a; /* color/accent/sage */
-  --color-accent-sage-strong: #5f7359; /* color/accent/sage-strong */
-  --color-accent-sage-hover: #50624b; /* color/accent/sage-hover */
+  --color-accent-sky: #e0f7fa; /* color/accent/sky · 浅蓝点缀：可接、文件类动态的点 · Sky accent: “open” state, file activity dots */
+  --color-accent-mint: #d6f5d6; /* color/accent/mint · 浅绿点缀：奖励数字 · Mint accent: reward numbers */
+  --color-accent-peach: #fbe0c8; /* color/accent/peach · 浅橙点缀：要补、快到时限 · Peach accent: to-dos, near the deadline */
+  --color-accent-lilac: #e9e1fa; /* color/accent/lilac · 浅紫点缀：讨论、提问 · Lilac accent: threads and questions */
+  --color-accent-yellow: #f6e6a0; /* color/accent/yellow · 浅黄高亮：今天、表格里对上的格子、指派给你 · Yellow highlight: today, matched sheet cells, assigned to you */
+  --color-accent-pink: #f9c9d6; /* color/accent/pink · 浅粉点缀，备用 · Pink accent, in reserve */
+  --color-accent-sand: #f4e3c5; /* color/accent/sand · 沙色：已接、在做、外部人员、封面底 · Sand: claimed / in progress, external people, cover background */
+  --color-accent-sky-card: #e3eff3; /* color/accent/sky-card · 浅蓝卡片底：选中的行、拖放区、当前这一行 · Sky card background: picked rows, drop zone, current row */
+  --color-accent-sage: #8fa38a; /* color/accent/sage · 鼠尾草绿：强调按钮不能点时 · Sage: disabled accent button */
+  --color-accent-sage-strong: #5f7359; /* color/accent/sage-strong · 深鼠尾草绿：强调按钮 · Strong sage: accent button */
+  --color-accent-sage-hover: #50624b; /* color/accent/sage-hover · 强调按钮悬停 · Accent button hover */
 
-  /* —— 头像色（只给人；Figma color/avatar/*） —— */
-  --avatar-peach: #fbe0c8; /* color/avatar/peach */
-  --avatar-lilac: #e9e1fa; /* color/avatar/lilac */
-  --avatar-sand: #f4e3c5; /* color/avatar/sand */
-  --avatar-sage: #e3eadf; /* color/avatar/sage */
-  --avatar-slate: #e2e6ec; /* color/avatar/slate */
+  /* —— 头像色（只给人用） —— */
+  --avatar-peach: #fbe0c8; /* color/avatar/peach · 头像底色（只给人） · Avatar background (people only) */
+  --avatar-lilac: #e9e1fa; /* color/avatar/lilac · 头像底色（只给人） · Avatar background (people only) */
+  --avatar-sand: #f4e3c5; /* color/avatar/sand · 头像底色（只给人） · Avatar background (people only) */
+  --avatar-sage: #e3eadf; /* color/avatar/sage · 头像底色（只给人） · Avatar background (people only) */
+  --avatar-slate: #e2e6ec; /* color/avatar/slate · 头像底色（只给人） · Avatar background (people only) */
 
   /* —— 文字 —— */
-  --color-text-primary: #0d0d0d; /* color/text/primary */
-  --color-text-secondary: rgba(13, 13, 13, 0.62); /* color/text/secondary */
-  --color-text-disabled: rgba(13, 13, 13, 0.4); /* color/text/disabled */
-  --color-text-label: #72634e; /* color/text/label */
-  --color-text-nav: #746c60; /* color/text/nav */
-  --color-text-on-inverse: #fbfbfb; /* color/text/on-inverse */
-  --color-text-on-inverse-secondary: rgba(251, 251, 251, 0.62); /* color/text/on-inverse-secondary */
+  --color-text-primary: #0d0d0d; /* color/text/primary · 正文、标题 · Body text and headings */
+  --color-text-secondary: rgba(13, 13, 13, 0.62); /* color/text/secondary · 次要文字、说明 · Secondary text and hints */
+  --color-text-disabled: rgba(13, 13, 13, 0.4); /* color/text/disabled · 不能点的文字 · Disabled text */
+  --color-text-label: #72634e; /* color/text/label · 标签、小字说明（暖棕） · Labels and small captions (warm brown) */
+  --color-text-nav: #746c60; /* color/text/nav · 导航和标签栏里没选中的项 · Unselected navigation and tab items */
+  --color-text-on-inverse: #fbfbfb; /* color/text/on-inverse · 黑底上的文字 · Text on the inverse surface */
+  --color-text-on-inverse-secondary: rgba(251, 251, 251, 0.62); /* color/text/on-inverse-secondary · 黑底上的次要文字 · Secondary text on the inverse surface */
 
   /* —— 描边与焦点 —— */
-  --color-border-subtle: rgba(13, 13, 13, 0.08); /* color/border/subtle */
-  --color-border-strong: rgba(13, 13, 13, 0.16); /* color/border/strong */
-  --color-border-on-inverse: rgba(251, 251, 251, 0.14); /* color/border/on-inverse */
-  --color-focus: #1f6feb; /* color/focus */
+  --color-border-subtle: rgba(13, 13, 13, 0.08); /* color/border/subtle · 细分隔线 · Hairline dividers */
+  --color-border-strong: rgba(13, 13, 13, 0.16); /* color/border/strong · 描边：次按钮、输入框 · Outlines: secondary button, inputs */
+  --color-border-on-inverse: rgba(251, 251, 251, 0.14); /* color/border/on-inverse · 黑底上的分隔线 · Dividers on the inverse surface */
+  --color-focus: #1f6feb; /* color/focus · 键盘焦点框 · Keyboard focus ring */
 
   /* —— 状态 —— */
-  --color-status-success: #1c7439; /* color/status/success */
-  --color-status-success-bg: #e4f3e7; /* color/status/success-bg */
-  --color-status-warning: #955506; /* color/status/warning */
-  --color-status-warning-bg: #fcefd9; /* color/status/warning-bg */
-  --color-status-danger: #b42318; /* color/status/danger */
-  --color-status-danger-bg: #fbe3e0; /* color/status/danger-bg */
-  --color-status-info: #1f5fd1; /* color/status/info */
-  --color-status-info-bg: #e3ecfb; /* color/status/info-bg */
+  --color-status-success: #1c7439; /* color/status/success · 通过、已结束、已核实（字和图形） · Passed / done / verified (text and glyph) */
+  --color-status-success-bg: #e4f3e7; /* color/status/success-bg · 通过的浅底 · Passed background */
+  --color-status-warning: #955506; /* color/status/warning · 待审、待验收、没文件（字和图形） · Awaiting review / acceptance, no file (text and glyph) */
+  --color-status-warning-bg: #fcefd9; /* color/status/warning-bg · 待审的浅底 · Awaiting-review background */
+  --color-status-danger: #b42318; /* color/status/danger · 退回、超时、有问题、缺（字和图形） · Returned, overdue, problem, missing (text and glyph) */
+  --color-status-danger-bg: #fbe3e0; /* color/status/danger-bg · 退回的浅底 · Returned background */
+  --color-status-info: #1f5fd1; /* color/status/info · 提示、待复查、进行中（字和图形） · Info, to check, in progress (text and glyph) */
+  --color-status-info-bg: #e3ecfb; /* color/status/info-bg · 提示的浅底 · Info background */
 
-  /* —— 事项类别（档期色条 / chip） —— */
-  --color-category-show-bg: #e0f7fa; /* color/category/show-bg */
-  --color-category-show-fg: #0b5563; /* color/category/show-fg */
-  --color-category-install-bg: #d6f5d6; /* color/category/install-bg */
-  --color-category-install-fg: #1d5e2c; /* color/category/install-fg */
-  --color-category-deinstall-bg: #fbe0c8; /* color/category/deinstall-bg */
-  --color-category-deinstall-fg: #8a4513; /* color/category/deinstall-fg */
-  --color-category-matter-bg: #e9e1fa; /* color/category/matter-bg */
-  --color-category-matter-fg: #563b99; /* color/category/matter-fg */
-  --color-category-media-bg: #e8e0d2; /* color/category/media-bg */
-  --color-category-media-fg: #585550; /* color/category/media-fg */
+  /* —— 色调（chip 和小标签：浅底 + 深字） —— */
+  --color-tone-sky-bg: #e0f7fa; /* color/tone/sky-bg · Sky 色调的 chip 底 · Sky tone chip background */
+  --color-tone-sky-fg: #0b5563; /* color/tone/sky-fg · Sky 色调的字；也用在「可接」 · Sky tone text; also used for “open” */
+  --color-tone-mint-bg: #d6f5d6; /* color/tone/mint-bg · Mint 色调的 chip 底 · Mint tone chip background */
+  --color-tone-mint-fg: #1d5e2c; /* color/tone/mint-fg · Mint 色调的字 · Mint tone text */
+  --color-tone-peach-bg: #fbe0c8; /* color/tone/peach-bg · Peach 色调的 chip 底 · Peach tone chip background */
+  --color-tone-peach-fg: #8a4513; /* color/tone/peach-fg · Peach 色调的字；也用在「已接」 · Peach tone text; also used for “claimed” */
+  --color-tone-lilac-bg: #e9e1fa; /* color/tone/lilac-bg · Lilac 色调的 chip 底 · Lilac tone chip background */
+  --color-tone-lilac-fg: #563b99; /* color/tone/lilac-fg · Lilac 色调的字 · Lilac tone text */
+  --color-tone-stone-bg: #e8e0d2; /* color/tone/stone-bg · Stone 色调的 chip 底 · Stone tone chip background */
+  --color-tone-stone-fg: #585550; /* color/tone/stone-fg · Stone 色调的字 · Stone tone text */
 
   /* —— 工作流图（连线 / 网格） —— */
-  --color-workflow-edge: rgba(13, 13, 13, 0.28); /* color/workflow/edge */
-  --color-workflow-edge-active: #0d0d0d; /* color/workflow/edge-active */
-  --color-workflow-grid: rgba(13, 13, 13, 0.1); /* color/workflow/grid */
-
-  /* —— 档期（竖条以后再用） —— */
-  --color-calendar-half-hour: rgba(13, 13, 13, 0.05); /* color/calendar/half-hour */
-  --color-calendar-ended: #c9c2b6; /* color/calendar/ended */
-  --color-calendar-now: #a3326e; /* color/calendar/now */
-  --color-calendar-now-soft: #f7e4ee; /* color/calendar/now-soft */
-  --color-calendar-past: #f8f5ef; /* color/calendar/past */
+  --color-workflow-edge: rgba(13, 13, 13, 0.28); /* color/workflow/edge · 环节图的连线 · Workflow map edges */
+  --color-workflow-edge-active: #0d0d0d; /* color/workflow/edge-active · 环节图里走通了的连线 · Workflow map edges that are done */
+  --color-workflow-grid: rgba(13, 13, 13, 0.1); /* color/workflow/grid · 环节图的底格，备用 · Workflow map grid, in reserve */
 
   /* —— 圆角 —— */
   --radius-sm: 8px; /* radius/sm */
@@ -114,7 +107,7 @@
   --leading-caption-12: 18px; /* leading/caption-12 */
   --leading-heading-18: 26px; /* leading/heading-18 */
 
-  /* —— 字体栈（设计系统-v0.1 §9） —— */
+  /* —— 字体栈（中文走系统字体，见 fonts.css） —— */
   --font-sans: Inter, "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
 
   /* —— 动效 —— */

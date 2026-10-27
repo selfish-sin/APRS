@@ -1466,12 +1466,12 @@ table.board td {
 
 .cell-part[data-status="open"] {
   background: var(--color-accent-sky);
-  color: var(--color-category-show-fg);
+  color: var(--color-tone-sky-fg);
 }
 
 .cell-part[data-status="claimed"] {
   background: var(--color-accent-sand);
-  color: var(--color-category-deinstall-fg);
+  color: var(--color-tone-peach-fg);
 }
 
 .cell-part[data-status="submitted"] {

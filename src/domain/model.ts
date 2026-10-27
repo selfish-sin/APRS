@@ -95,7 +95,7 @@ export type PinStatus = (typeof PIN_STATUS)[number];
 export const BLOCK_TYPE = ["heading", "text", "image", "gallery", "file", "checklist", "divider"] as const;
 export type BlockType = (typeof BLOCK_TYPE)[number];
 
-/** 头像色（Figma color/avatar/*，只给人用）。 */
+/** 头像色（tokens.css 的 --avatar-*，只给人用）。 */
 export const AVATAR_TONE = ["peach", "lilac", "sand", "sage", "slate"] as const;
 export type AvatarToneName = (typeof AVATAR_TONE)[number];
 

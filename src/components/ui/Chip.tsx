@@ -1,7 +1,7 @@
-/** 小标签。 */
+/** 小标签：Neutral（默认）· Selected（选中，黑底）· 五个色调 Sky · Mint · Peach · Lilac · Stone（浅底 + 深字）。 */
 import type { ButtonHTMLAttributes } from "react";
 
-export type ChipTone = "Neutral" | "Selected" | "Show" | "Install" | "Deinstall" | "Matter" | "Media";
+export type ChipTone = "Neutral" | "Selected" | "Sky" | "Mint" | "Peach" | "Lilac" | "Stone";
 
 export type ChipProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "style"> & {
   Label: string;
