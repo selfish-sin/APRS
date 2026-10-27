@@ -6,8 +6,7 @@
    ========================================================================== */
 
 :root {
-  /* 中文走系统字体（境内也能用，不连外网）；覆盖 tokens.css 里的 --font-sans。 */
-  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  /* 中文走系统字体（境内也能用，不连外网）：--font-sans 在 tokens.css 里。 */
   --font-noto-sc: "PingFang SC";
   --font-outfit: "Outfit";
   --sidebar-width: 248px;

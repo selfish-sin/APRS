@@ -60,7 +60,7 @@ describe("tokens.json", () => {
     expect(Object.keys(tokens).filter((k) => !k.startsWith("$"))).toEqual(["color", "size", "space", "radius", "font", "typography", "motion"]);
   });
 
-  it("不再有旧的类别名和档期色", () => {
+  it("只用色调名，没有旧的分组名", () => {
     const text = JSON.stringify(tokens);
     expect(text).not.toMatch(/category|calendar/);
     expect(src.tokens).not.toMatch(/--color-category-|--color-calendar-/);

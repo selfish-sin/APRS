@@ -108,7 +108,7 @@
   --leading-heading-18: 26px; /* leading/heading-18 */
 
   /* —— 字体栈（中文走系统字体，见 fonts.css） —— */
-  --font-sans: Inter, "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
 
   /* —— 动效 —— */
   --motion-fast: 120ms;

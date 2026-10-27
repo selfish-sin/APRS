@@ -9,7 +9,7 @@ A local-first task board for animation / video production guilds: a *cut × stag
 review, points by necessary labour time, and an image-first deliverables audit. Chinese / English UI.
 
 > **main 分支就是核心设计逻辑的正本**（The `main` branch is the canonical source of the core design logic）。
-> 给 AI 和新加入的人：先读 [`AGENTS.md`](AGENTS.md) → [`docs/DESIGN.md`](docs/DESIGN.md)（核心设计逻辑）→
+> 给 AI 和新加入的人：先读 [`AGENTS.md`](AGENTS.md) → [`docs/LOGIC.md`](docs/LOGIC.md)（核心设计逻辑）→ [`DESIGN.md`](DESIGN.md)（视觉系统）→
 > [`src/domain/README.md`](src/domain/README.md)（数据层）→ 需要细节时查 [`docs/SPEC.md`](docs/SPEC.md)（代码里的「SPEC §N」）。
 
 ## 怎么跑
@@ -46,7 +46,8 @@ pnpm shots          # 主要页面的截图 → artifacts/shots/（不进仓库�
 | `src/pages/` | P1 进门 · 登录 · P2 大厅 · P3 报到 · P4 项目 · P5 项目页（环节路线 · 交付物墙 · 排期 · 资料库 · 动态 · 档案 · 盘点）· 环节页 · 开局向导 · P6 卡详情 · P7 审核台 · P8 管理 · P9 成员 · P10 备份 |
 | `src/components/` | `ui/`（基础组件）、`storage/`（本机存储和备份）· `app/`（任务单黑卡、关卡地图、网格、时间线、外壳…） |
 | `src/lib/audit/` | 盘点用的读取器：.clip（尾部 SQLite 块里的预览图）· 只读 SQLite · zip 目录 · psd 缩略图 |
-| `docs/` | `DESIGN.md` 核心设计逻辑 · `SPEC.md` 完整规格 |
+| `docs/` | `LOGIC.md` 核心设计逻辑 · `SPEC.md` 完整规格 |
+| `DESIGN.md` · `design-system/` | 视觉系统：原则、变量、状态、组件；导出的 `tokens.json` · `tokens.wxss`（小程序）· 图标 SVG；组件陈列页（`pnpm gallery`） |
 | `src/i18n/` | 中文 / English 词典（`zh.ts` · `en.ts` · `ns/*`）、`useI18n()`、「中 / EN」切换（§16） |
 | `tests/smoke/` | Playwright：每页打开 0 报错（三套设置）· 端到端主流程 · 断网 · 单文件 · English 每页扫汉字 · 设计稿里的 7 处界面（`ports.spec.ts`）· 交付物盘点（`audit.spec.ts`） |
 
