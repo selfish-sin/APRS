@@ -18,12 +18,15 @@ review, points by necessary labour time, and an image-first deliverables audit. 
 pnpm install
 pnpm dev            # http://localhost:5173 （hash 路由：#/hall、#/project/<id> …）
 pnpm typecheck
-pnpm test           # 数据层 + 存储 + 同步 + 口令（Vitest）
+pnpm test           # 数据层 + 存储 + 同步 + 口令 + 服务器（Vitest）
 pnpm build          # → dist/：静态站，Vercel 直接托管；带 manifest.webmanifest + service worker（断网能开）
 pnpm build:single   # → dist-single/index.html：一个文件，JS / CSS 全部内联，用来发预览
 pnpm preview        # 在 4173 端口看 dist
 pnpm smoke          # Playwright 冒烟 + 端到端（先 pnpm build；单文件那项要先 pnpm build:single）
 pnpm shots          # 主要页面的截图 → artifacts/shots/（不进仓库）
+pnpm server:build   # → dist-server/：服务器（esbuild 打包，SPEC §19）
+pnpm server:dev     # 本机开发用的服务器 http://localhost:8787（先 pnpm build）
+pnpm server:e2e     # 服务器端到端：H5 375 · 电脑端 · 离线 · 冲突 · English · 空闲内存（先 pnpm build && pnpm server:build）
 ```
 
 冒烟和截图要登录示范工会时，口令从环境变量读：`ARPS_PASS_ADMIN`、`ARPS_PASS_MEMBER`（不在仓库里；没设时那几项跳过）。
@@ -49,6 +52,10 @@ pnpm shots          # 主要页面的截图 → artifacts/shots/（不进仓库�
 | `docs/` | `LOGIC.md` 核心设计逻辑 · `SPEC.md` 完整规格 |
 | `DESIGN.md` · `design-system/` | 视觉系统：原则、变量、状态、组件；导出的 `tokens.json` · `tokens.wxss`（小程序）· 图标 SVG；组件陈列页（`pnpm gallery`） |
 | `src/i18n/` | 中文 / English 词典（`zh.ts` · `en.ts` · `ns/*`）、`useI18n()`、「中 / EN」切换（§16） |
+| `server/` | 服务器（SPEC §19）：`node:sqlite` + `node:http`，不用框架；命令和重放直接用 `src/domain`。`app.ts`（接口）· `guilds.ts`（日志 + 快照 · 一个工会一次一条）· `auth.ts`（邀请码 · 会话 · 深链）· `cli.ts`（init / import / invite / backup）· `bot/qq/`（QQ 机器人）· `__tests__/` |
+| `src/lib/server/` · `src/h5/` | 服务器模式的客户端（同步：乐观执行 + 待上传队列，IndexedDB）· 手机 H5（`h5.html`：我的任务 · 交一版 · 收到的意见） |
+| `deploy/` | 部署的例子（Caddy · nginx · systemd · 备份 · `ssh-deploy.sh`）和「部署（服务器待定）」说明 |
+| `tests/server/` | Playwright：服务器端到端（`playwright.server.config.ts`） |
 | `tests/smoke/` | Playwright：每页打开 0 报错（三套设置）· 端到端主流程 · 断网 · 单文件 · English 每页扫汉字 · 设计稿里的 7 处界面（`ports.spec.ts`）· 交付物盘点（`audit.spec.ts`） |
 
 ## 新依赖
@@ -59,6 +66,7 @@ pnpm shots          # 主要页面的截图 → artifacts/shots/（不进仓库�
 | `vite-plugin-singlefile` | `pnpm build:single` 把 JS 和 CSS 内联进一个 `index.html`，用来发预览（没有服务器、没有别的文件也能打开） |
 
 | `xlsx`（SheetJS CE **0.20.3**，`vendor/xlsx-0.20.3.tgz`） | 表格预览 / 检查（§15.2）和导出汇报（§15.3）。理由见下 |
+| `esbuild` 0.21.5（开发依赖） | 把 `server/` 和它用到的 `src/domain` 打成 `dist-server/main.js` · `cli.js`（`pnpm server:build`）：服务器上不用装 `node_modules`、不用 TypeScript 运行时，传两个文件就能跑。vite 自己就带 esbuild，版本和它对齐，没多下载别的。服务器本身**没有**运行时依赖：数据库用 Node 22 自带的 `node:sqlite`，HTTP 用 `node:http` |
 
 
 ### 表格库为什么选 SheetJS CE 0.20.3
@@ -77,12 +85,32 @@ pnpm shots          # 主要页面的截图 → artifacts/shots/（不进仓库�
 - 日期、数字、复数按语言（`10月23日 周五` / `Fri, Oct 23`，`1 task` / `2 tasks`）；导出汇报的表头和文件名跟着界面语言。
 - 冒烟 `tests/smoke/i18n.spec.ts`：English 下每一页扫可见文字，除了 `data-uc` 和「中」按钮以外不能有汉字；切换刷新保持；被拒的原因两种语言都对；375 宽不横着滚。
 
+## 服务器（SPEC §19）
+
+一台自建服务器做唯一正本；电脑端、手机 H5、QQ 机器人都是同一套命令的客户端。断网能用，联网同步。
+
+- **一个进程、一个端口**：`node dist-server/main.js`（Node ≥ 22.13）。页面也由它出：手机 H5 在 `/`，电脑端在 `/app/`；接口 `/api`，机器人回调 `/bot/qq`，深链 `/t/…`。配置全走环境变量，见 `.env.example`（只有占位）。
+- **正式和测试都要 HTTPS**：Node 自己用证书开（`TLS_CERT_FILE` / `TLS_KEY_FILE`，续期后自己重新读）、或者放在 HTTPS 反向代理后面（`TRUST_PROXY=1`）。对外的 `http://` 不启动；只有本机开发 / SSH 隧道能用 `http://localhost`。
+- **数据**：一个 SQLite 文件（`DATA_DIR/arps.sqlite`，WAL）存日志、快照、邀请码（只存哈希）、会话、平台绑定；缩略图在 `DATA_DIR/files/`。启动时从最近的快照 + 之后的日志重建。
+- **登录**：管理员发邀请码（默认用一次、7 天过期）→ 浏览器拿到 HttpOnly 会话。第一个管理员用 `cli init`，或者空服务器上配一次性的 `SETUP_TOKEN`。能「退出所有设备」；管理员能重置一个人的登录、停用成员（手上的任务回到可接）。
+- **电脑端**：从 `/app/` 打开就是服务器模式（本机模式不变）：命令先在本地跑、进待上传队列，交给服务器重跑；被拒的撤回、在顶上的同步状态条里说原因。管理页多「邀请成员」「QQ 群」。
+- **手机 H5**：绑定 · 我的任务 · 交一版（.clip / 图片在手机上读出预览图，只传预览图）· 收到的意见。不靠 service worker 也能离线排队。
+- **QQ 机器人**：群里 @ 或单聊：我的 · 待审 · 进度 · 绑定 · 帮助；Ed25519 验签（出处写在 `server/bot/qq/signature.ts`）；主动推送默认关。
+- **命令行**：`node dist-server/cli.js init | import <备份.json> | invite --member <昵称> | invite --role member | backup <目录> | list`。
+- **部署**：服务器还没定，见 [`deploy/部署（服务器待定）.md`](deploy/部署（服务器待定）.md)；`deploy/` 里都是例子。
+
+```bash
+pnpm build && pnpm server:build
+DATA_DIR=./data-dev node dist-server/cli.js import <导出的备份.json>     # 或 init --name … --admin …
+DATA_DIR=./data-dev node dist-server/cli.js invite --member <昵称>
+pnpm server:dev                                                          # http://localhost:8787/app/ · http://localhost:8787/
+```
+
 ## 网页 + 本地
 
 - 本地：整站静态，数据存在浏览器（每个工会一个键 `arps:w:<id>`，格式 `arps-guild-world` v1）。装到主屏幕以后断网能开。
-- 网页：同一份 `dist/` 部署到 Vercel（`vercel.json`）。以后接主服务器时只换存储那一层：`src/lib/sync` 里有
-  `SyncAdapter`（`push(entries)` / `pull(afterSeq)`）的本机实现和 HTTP 实现（POST 一条命令 · GET 某个序号以后的日志），
-  界面上没有「连接」按钮。
+- 网页：同一份 `dist/` 部署到 Vercel（`vercel.json`）是本机模式（数据在各自的浏览器里）。要多人共用一份数据，用上面的服务器：
+  `src/lib/sync` 的 `HttpSyncAdapter` 说的就是服务器的接口（`POST /api/commands` · `GET /api/journal?after=N`）。
 
 ---
 

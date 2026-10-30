@@ -616,11 +616,14 @@
   - 收消息的方式包在一层后面：现在做的是回调（webhook，`/bot/qq`，要 HTTPS）；WebSocket 长连接留了接口没做（要不要、能不能用，待核实）。
   - 主动推送开了以后（`QQ_PUSH=1`，再在管理页给群打开）：开了推送、绑了项目的群每天早上一条摘要；单聊绑定过的人，手上的任务 6 小时内到期时私聊提醒一次。
 
-### 19.8 部署（`deploy/`）
-- `Caddyfile`：一个域名，自动 HTTPS；`/` → H5，`/app` → 电脑端，`/api`、`/bot`、`/t` → Node；静态文件带缓存头，`sw.js` 不缓存。
-- `arps.service`（systemd）：`MemoryMax=400M`、出错自动重启；`arps-backup.timer`：每天备份 SQLite（`.backup`），留 14 天。
-- `install.sh`：在一台全新的 Ubuntu 22.04 / 24.04 上装 Node 22、Caddy，建用户和目录，放进构建好的文件，开 1 GB swap。
-- `README-部署.md`（中文）：大陆 / 香港怎么选（大陆要先 ICP 备案，备案通过前不能对外开放）→ 买服务器 → 买域名 → 解析 → 跑 install.sh → 填 `.env` → `cli init` 或 `cli import` → 打开网址 → 在 QQ 开放平台填回调地址和 IP 白名单 → P0′ 的三项实测怎么做。**密钥由部署的人自己填，不进仓库。**
+### 19.8 部署（`deploy/`，服务器待定）
+服务器还没定：**不写接管机器的安装脚本**（不装系统软件、不建用户、不开 swap、不占 80 / 443）。交付的是自带的一包：`dist-server/` + 构建好的页面 `dist/`，只要 Node 22，只开一个端口（`PORT`，默认 8787），Node 自己出静态文件（H5 在 `/`，电脑端在 `/app/`）。所有跟具体服务器有关的值（域名 · 端口 · 数据目录 · 大陆 / 香港 · 反向代理）都是占位，`deploy/` 里只有**例子**，每个都写明「照自己的服务器改」：
+- `Caddyfile.example` · `nginx.conf.example`：反向代理，`/`、`/app`、`/api`、`/bot`、`/t` 都转给那一个端口；
+- `arps.service.example`：systemd，路径和用户都是占位（`<目录>` · `<用户>` · `<node>`），`MemoryMax=400M`，`reload` = SIGHUP（重新读证书）；
+- `backup.example`：每天 `cli backup`（`VACUUM INTO`），留 14 天；
+- `ssh-deploy.sh`：在自己电脑上跑：构建 → rsync `dist-server/` 和 `dist/`（不碰服务器上的 `.env` 和数据目录）→ 有 systemd 就 `sudo -n systemctl restart`，没有就后台起（pid 文件）→ 在服务器本机问 `/api/health`。`SERVER=user@host` · `DIR` · `PORT` · `SERVICE` 用参数或环境变量给，什么都不写死；**不存、不传、不问任何密码或密钥**，用那台电脑上已经配好的 SSH 密钥 / agent；不带参数打用法，`--dry-run` 只列命令。
+- `部署（服务器待定）.md`（中文）：① 要服务器主人给什么（Node 22 · 一个内部端口 · 反向代理路径和 HTTPS · 300–400 MB 内存 · 几 GB 硬盘 · QQ 机器人回调地址和 IP 白名单；在大陆要 ICP 备案）；② 一张空白表（域名 · 公网端口 · 有没有域名 / 证书 · 端口 · 数据目录 · 在哪 · 反向代理 · 联系人）；③ 步骤：构建 → 传 → 填 `.env` → `cli init` / `cli import`（或 SETUP_TOKEN）→ 启动 → 在 QQ 开放平台填回调地址 → P0′ 的三项实测。HTTPS 三种跑法：A. Node 用公网端口、自己的证书；B. 在已有的反向代理后面；C. 没域名没端口时先用 SSH 隧道试电脑端（手机 QQ 里的 H5 和机器人回调走不了 SSH）。手机测试不用自签证书。回调地址能不能带端口、要不要域名，以开放平台控制台当时的说明为准（P0′），不凭记忆写。
+**密钥由部署的人自己填，不进仓库**（`.env.example` 只有占位）。
 
 ### 19.9 验收
 - **服务器单元 / 集成测试**（进程内起服务，临时 SQLite）：health · init · 邀请码（用一次 · 过期 · 作废）· 绑定 · 会话被篡改就拒 · snapshot / journal · 命令追加、seq 连续 · 同一个 `client_cmd_id` 重发不重复 · 两个会话同时改同一张任务只有一个成功 · 被拒的错误形状 · 客户端冒充别人无效 · 文件大小和类型限制、跨工会拿不到 · 重启后从快照 + 日志重建一致 · 限流。

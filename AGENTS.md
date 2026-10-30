@@ -30,7 +30,7 @@
 
 ## 合进 main 之前
 
-`pnpm typecheck` · `pnpm test` · `pnpm build` · `pnpm build:single` · `pnpm smoke` 全绿。在分支上做，开 PR 合进 main；main 上不 reset、不 rebase、不强推。
+`pnpm typecheck` · `pnpm test` · `pnpm build` · `pnpm build:single` · `pnpm smoke` 全绿。改了 `server/`（或者服务器模式、手机 H5）还要：`pnpm server:build` · `pnpm server:e2e`（`pnpm test` 里已经包括 `server/__tests__` 的单元 / 集成测试）。在分支上做，开 PR 合进 main；main 上不 reset、不 rebase、不强推。
 
 ---
 
@@ -40,4 +40,4 @@
 
 - **The `main` branch is the canonical source of the core design logic.** Read `docs/LOGIC.md` first (the why and the invariants), then `DESIGN.md` (the visual system every UI direction must follow), then `src/domain/README.md`, then `docs/SPEC.md` when you need details (code comments like “SPEC §18.4” refer to its sections). Other branches and forks defer to `main`. To change a rule, update `docs/` in the same commit as the code and tests.
 - Invariants: reads go through queries, writes go through commands (`dispatch`) that produce an append-only, replayable journal; time comes from `clock.ts`; never sort display text with `localeCompare`; no secrets or real artwork in the repo; all UI text lives in the zh / en dictionaries.
-- Before merging to `main`: `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm build:single`, `pnpm smoke` must pass. Work on a branch and open a PR; never force-push `main`.
+- Before merging to `main`: `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm build:single`, `pnpm smoke` must pass; changes to `server/` (or server mode / the mobile H5) also need `pnpm server:build` and `pnpm server:e2e`. Work on a branch and open a PR; never force-push `main`.

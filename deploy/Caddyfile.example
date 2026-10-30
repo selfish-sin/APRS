@@ -1,0 +1,22 @@
+# 例子（照自己的服务器改）：Caddy 当 HTTPS 反向代理（方式 B）。Caddy 自动申请、续期 Let's Encrypt 证书。
+# 只要一个域名；所有路径都转给 Node 的那一个端口（页面、/app、/api、/bot、/t 都由 Node 出）。
+# 用的时候：把 arps.example.com 换成你的域名，8787 换成 .env 里的 PORT；.env 里写
+#   PUBLIC_ORIGIN=https://arps.example.com   TRUST_PROXY=1   HOST=127.0.0.1
+# 已经有 Caddy 在跑别的网站：把下面这一块加进现有的 Caddyfile，别覆盖原来的。
+
+arps.example.com {
+	encode gzip
+	# 上传缩略图最大 512 KB，一批命令最大 4 MB：留一点余量
+	request_body {
+		max_size 8MB
+	}
+	reverse_proxy 127.0.0.1:8787 {
+		# 长轮询（/api/wait）最多挂 25 秒
+		transport http {
+			read_timeout 60s
+		}
+	}
+}
+
+# 只能用一个子路径（例 https://example.com/arps/）？现在不支持：PUBLIC_ORIGIN 只能是「协议 + 域名 + 端口」。
+# 换一个子域名，或者单开一个端口（见 部署（服务器待定）.md）。

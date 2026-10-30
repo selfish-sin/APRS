@@ -1,0 +1,30 @@
+# 例子（照自己的服务器改）：systemd 服务。尖括号里的都要换掉，没有写死任何路径和用户。
+#   <用户>      跑这个服务的系统用户（别用 root；用已有的，或者自己先建一个）
+#   <目录>      放 dist-server/ 和 dist/ 的目录（ssh-deploy.sh 的 DIR）
+#   <node>      Node 22（≥ 22.13）的完整路径，例 `command -v node` 打出来的那个
+# 放到 /etc/systemd/system/arps.service（要管理员权限，请服务器主人来做），然后：
+#   systemctl daemon-reload && systemctl enable --now arps
+# 证书续期后要它重新读证书（方式 A）：systemctl reload arps（发 SIGHUP；证书文件变了它也会自己发现）。
+
+[Unit]
+Description=ARPS guild server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=<用户>
+WorkingDirectory=<目录>
+# 配置都在 .env 里（权限 600，只有 <用户> 能读）
+EnvironmentFile=<目录>/.env
+ExecStart=<node> --disable-warning=ExperimentalWarning --max-old-space-size=384 dist-server/main.js
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=3
+# 内存上限：空闲时 100 MB 上下，留够余量
+MemoryMax=400M
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

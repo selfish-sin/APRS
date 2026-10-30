@@ -1,0 +1,9 @@
+# 例子（照自己的服务器改）：每天备份一次 SQLite，留 14 天。尖括号里的都要换掉。
+# 备份用 VACUUM INTO，服务不用停；出来的是一个完整的 .sqlite 文件（arps-<时间>.sqlite）。
+#
+# 用 cron（crontab -e，用跑服务的那个用户）：每天 03:17
+#   17 3 * * * cd <目录> && set -a && . ./.env && set +a && <node> --disable-warning=ExperimentalWarning dist-server/cli.js backup <备份目录> && find <备份目录> -name 'arps-*.sqlite' -mtime +14 -delete
+#
+# 恢复：停服务 → 把某一份 arps-<时间>.sqlite 复制成 DATA_DIR/arps.sqlite（先把原来的挪走留着）→ 启动。
+# 缩略图在 DATA_DIR/files/ 里，按内容命名、只增不改：用 rsync 之类一起备份到别的机器。
+# 最好再把备份目录同步到另一台机器或网盘：服务器坏了，同一台机器上的备份也没了。
