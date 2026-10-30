@@ -7,7 +7,7 @@ export default defineConfig({
   },
   define: { __SINGLE__: "false", __BUILD__: '"test"' },
   test: {
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "server/**/*.test.ts"],
     environment: "node",
   },
 });

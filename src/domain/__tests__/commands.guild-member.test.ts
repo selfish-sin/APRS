@@ -74,6 +74,59 @@ describe("member.set_role", () => {
   });
 });
 
+describe("member.deactivate", () => {
+  /** 铺到中割可接，一个人接了一张、交了一张。 */
+  function withWork() {
+    const g = new TestGuild();
+    const p = g.project(2, 4);
+    const hub = g.stage(p, "key_check");
+    const rows = Object.values(g.state.tasks)
+      .filter((t) => t.stageId === g.stage(p, "inbetween").id)
+      .map((t) => ({ taskId: t.id, workload: t.workload }));
+    g.run(g.admin, "hub.dispatch", { hubStageId: hub.id, rows, release: "all" });
+    const reviewer = g.member("审审", "reviewer");
+    const worker = g.member("小甲");
+    g.run(worker, "enroll.add", { group: "animation", stageKey: "inbetween", skill: 0, maxActive: 2 });
+    const next = Object.values(g.state.tasks).find((t) => t.stageId === g.stage(p, "inbetween").id && t.status === "open")!;
+    g.run(worker, "task.claim", { taskId: next.id });
+    const held = Object.values(g.state.tasks).filter((t) => t.assigneeId === worker);
+    expect(held).toHaveLength(2);
+    g.run(worker, "task.submit", { taskId: held[1].id, note: "好了" });
+    g.run(g.admin, "stage.set_reviewer", { stageId: g.stage(p, "inbetween").id, memberId: reviewer });
+    return { g, p, reviewer, worker, claimed: held[0].id, submitted: held[1].id };
+  }
+
+  it("手上的任务回到可接，报名去掉，成员和账号归档；交了的照常等审", () => {
+    const { g, worker, claimed, submitted } = withWork();
+    g.run(g.admin, "account.create", { memberId: worker, login: "xiaojia", salt: SALT, hash: HASH });
+    g.run(g.admin, "member.deactivate", { memberId: worker });
+    expect(g.state.members[worker].archivedAt).toBe(g.now);
+    expect(Object.values(g.state.accounts).filter((a) => a.memberId === worker && !a.archivedAt)).toHaveLength(0);
+    expect(Object.values(g.state.enrollments).filter((e) => e.memberId === worker && !e.archivedAt)).toHaveLength(0);
+    expect(g.state.tasks[claimed]).toMatchObject({ status: "open", assigneeId: null, claimedAt: null, dueAt: null });
+    expect(g.state.tasks[submitted]).toMatchObject({ status: "submitted", assigneeId: worker });
+    // 停用以后他的会话（本机账号）不能再跑命令
+    expect(g.reject(worker, "task.release", { taskId: submitted })).toMatch(/成员资料/);
+  });
+
+  it("审核人是他的工序改成谁都能审", () => {
+    const { g, p, reviewer } = withWork();
+    g.run(g.admin, "member.deactivate", { memberId: reviewer });
+    expect(g.state.stages[g.stage(p, "inbetween").id].reviewerId).toBeNull();
+  });
+
+  it("只有管理员能停用；不能停用自己，也不能停掉最后一个管理员", () => {
+    const { g, worker, reviewer } = withWork();
+    expect(g.reject(worker, "member.deactivate", { memberId: reviewer })).toBe("只有管理员可以停用成员");
+    expect(g.reject(g.admin, "member.deactivate", { memberId: g.admin })).toMatch(/不能停用自己/);
+    const other = g.member("二把手", "admin");
+    g.run(other, "member.deactivate", { memberId: g.admin });
+    expect(g.state.members[g.admin].archivedAt).toBe(g.now);
+    expect(g.reject(other, "member.deactivate", { memberId: other })).toMatch(/不能停用自己/);
+    expect(g.reject(other, "member.deactivate", { memberId: g.admin })).toMatch(/找不到/);
+  });
+});
+
 describe("member.update", () => {
   it("自己改昵称和头像色，账号上的名字跟着改", () => {
     const g = new TestGuild();

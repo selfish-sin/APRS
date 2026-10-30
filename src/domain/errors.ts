@@ -74,6 +74,7 @@ export const ERRORS = {
   login_taken: t2("登录名「{login}」已经有人用了", "The login “{login}” is already taken."),
   passcode_bad: t2("口令没有处理好，请重新输一次", "The passcode wasn't processed. Please enter it again."),
   last_admin: t2("工会里至少要留一个管理员", "The guild needs at least one admin."),
+  deactivate_self: t2("不能停用自己：请另一位管理员来停用", "You can't deactivate yourself. Ask another admin."),
   profile_own_only: t2("只能改自己的资料", "You can only edit your own profile."),
   account_exists: t2("「{name}」已经有账号了，可以重置口令", "{name} already has an account. You can reset the passcode instead."),
   reset_forbidden: t2("只有管理员可以重置别人的口令", "Only admins can reset someone else's passcode."),
@@ -275,6 +276,22 @@ export const ERRORS = {
   audit_nothing: t2("还没有要写回的：先在复查里确认几条", "Nothing to write back yet. Confirm some items in the check first."),
   audit_not_written: t2("这次盘点还没写回，没有可以撤销的", "This audit hasn't been written back, so there's nothing to undo."),
   audit_undo_none: t2("写回的 {n} 条之后都有人动过，没有能撤销的", "All {n} written items were changed later, so nothing can be undone."),
+  // —— 服务器（§19）——
+  session_required: t2("先用邀请码绑定，再来", "Bind with an invite code first."),
+  invite_invalid: t2("邀请码不对，或者已经用完、过期、作废了", "That invite code is wrong, used up, expired or revoked."),
+  invite_need_nickname: t2("第一次加入，写一个昵称", "You're joining for the first time. Pick a nickname."),
+  invite_member_missing: t2("这个邀请码给的成员已经不在了", "The member this invite was for is no longer in the guild."),
+  rate_limited: t2("太快了，等一分钟再试", "Too fast. Wait a minute and try again."),
+  file_too_large: t2("缩略图太大了（最多 {max} KB）", "The thumbnail is too large (max {max} KB)."),
+  file_type: t2("只能传 png、jpeg、webp 的缩略图", "Only png, jpeg or webp thumbnails can be uploaded."),
+  command_not_here: t2("「{name}」不能在服务器上做", "“{name}” can't be done on the server."),
+  bad_request: t2("请求看不懂（{why}）", "The request couldn't be read ({why})."),
+  server_error: t2("服务器出错了，等一下再试", "The server ran into a problem. Try again in a moment."),
+  link_expired: t2("这条链接过期了，回机器人那里再要一条", "This link has expired. Ask the bot for a new one."),
+  group_unknown: t2("机器人还没在这个群里收到过消息", "The bot hasn't received a message in this group yet."),
+  server_uninitialized: t2("服务器还没初始化：请管理员先在服务器上运行 cli init", "The server isn't set up yet. An admin needs to run cli init on the server first."),
+  setup_need_name: t2("第一次建工会：写工会名字和你的昵称", "Setting up the guild: enter the guild name and your nickname."),
+  member_reset_self: t2("要退出自己的所有设备，用「退出所有设备」", "To sign yourself out everywhere, use “Sign out of all devices”."),
 } satisfies Record<string, Text2>;
 
 export type ErrorKey = keyof typeof ERRORS;

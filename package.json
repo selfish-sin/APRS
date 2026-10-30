@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@10.28.0",
   "engines": {
-    "node": ">=20",
+    "node": ">=22.13",
     "pnpm": ">=9"
   },
   "scripts": {
@@ -18,7 +18,10 @@
     "smoke": "playwright test",
     "shots": "playwright test -c playwright.shots.config.ts",
     "design:build": "node scripts/build-design-system.mjs",
-    "gallery": "vite build -c vite.gallery.config.ts"
+    "gallery": "vite build -c vite.gallery.config.ts",
+    "server:build": "node scripts/build-server.mjs",
+    "server:dev": "node scripts/server-dev.mjs",
+    "server:e2e": "playwright test -c playwright.server.config.ts"
   },
   "dependencies": {
     "react": "18.3.1",
@@ -31,6 +34,7 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "4.7.0",
+    "esbuild": "0.21.5",
     "typescript": "^5.6.3",
     "vite": "5.4.21",
     "vite-plugin-singlefile": "2.3.4",

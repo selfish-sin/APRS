@@ -533,41 +533,55 @@
 ### 19.1 目录和运行
 - `server/`：Node 22（≥ 22.13，用自带的 `node:sqlite`，不装原生依赖）+ TypeScript；一个进程里跑 HTTP（`node:http`，不用框架）和机器人适配器。打包成 `dist-server/`（esbuild），生产用 `node --max-old-space-size=384 dist-server/main.js`。
 - 服务器直接引用 `src/domain` 的命令、查询、`dispatch`、重放和完整性检查，**不另写规则**。
-- 配置全走环境变量（`.env.example` 列全，**不放真值**）：`PORT` · `DATA_DIR` · `PUBLIC_ORIGIN`（例 `https://example.com`）· `SESSION_SECRET` · `QQ_APP_ID` · `QQ_APP_SECRET` · `QQ_SANDBOX`（`1` = 沙箱）· `QQ_MESSAGE_MODE`（`text` / `markdown`）。
+- 配置全走环境变量（`.env.example` 列全，**不放真值**）：`PORT`（默认 8787）· `HOST`（默认 `0.0.0.0`）· `DATA_DIR` · `PUBLIC_ORIGIN`（大家打开的地址，可以带端口，例 `https://example.com` · `https://example.com:8443`；深链和回调地址都从它拼）· `SESSION_SECRET`（≥ 32 字符）· `TLS_CERT_FILE` / `TLS_KEY_FILE` · `TRUST_PROXY` · `SETUP_TOKEN` · `STATIC_DIR`（默认 `./dist`）· `QQ_APP_ID` · `QQ_APP_SECRET` · `QQ_SANDBOX`（`1` = 沙箱）· `QQ_MESSAGE_MODE`（`text` / `markdown`）· `QQ_PUSH`（主动推送，默认关）。
+- **只开一个端口**：Node 自己出静态文件（`/` = H5，`/app/` = 电脑端），`/api`、`/bot`、`/t` 也在这个端口上。
+- **正式和测试都要 HTTPS**，三种跑法，别的情况一律不启动、说清楚为什么：
+  - A. Node 直接用公网端口：一定要有证书（`TLS_CERT_FILE` + `TLS_KEY_FILE`），Node 开 HTTPS；证书文件变了或者收到 `SIGHUP` 就重新读，不用重启。
+  - B. 放在已有的 HTTPS 反向代理后面：代理管证书，Node 在内网开 HTTP；写 `TRUST_PROXY=1`（这时才信 `X-Forwarded-For`），`PUBLIC_ORIGIN` 照样是 `https://`。
+  - C. 本机开发 / SSH 隧道：`HOST=127.0.0.1`、`PUBLIC_ORIGIN=http://localhost:<端口>`（或 `127.0.0.1`）。浏览器把 localhost 当安全环境，不提示；会话 Cookie 这时不带 `Secure`。手机 QQ 里的 H5 和 QQ 机器人回调走不了 SSH 隧道。
+  - `PUBLIC_ORIGIN` 是 `http://` 又不是 localhost / 127.0.0.1 → 不启动：「正式和测试都要用 HTTPS；只有本机开发能用 http://localhost」。`https://` 却没有证书、也没写 `TRUST_PROXY=1` → 不启动。没有「明文 HTTP 测试」这个开关。
 
 ### 19.2 存储（SQLite，WAL）
 | 表 | 字段 |
 |---|---|
-| `guilds` | id（= worldId）· 名字 · `head_seq` · 建立时间 |
+| `meta` | 库的版本 · SETUP_TOKEN 用过的记号（记下以后永远不再认那个口令） |
+| `guilds` | id（= worldId）· 名字 · base（日志接在什么底上：`demo` / `empty`）· `head_seq` · 建立时间 |
 | `journal` | guild_id · seq（同一工会内连续，主键 guild_id + seq）· `client_cmd_id`（同一工会内唯一，防重发）· entry（JSON，就是 `JournalEntry`）· 服务器时间 |
 | `snapshots` | guild_id · seq · 工会文件（`arps-guild-world` 信封，和导出备份同一个格式）；每 N 条或每天存一份，启动时从最近的快照 + 之后的日志重建 |
 | `invites` | 邀请码的 SHA-256（不存原文）· guild_id · 给哪个成员（或「新成员 + 角色」）· 能用几次 · 到期时间 · 谁发的 · 作废时间 |
-| `bindings` | platform（`web` / `qq`）· 平台用户 id（QQ 是 openid）· guild_id · member_id · 绑定时间；(platform, 平台用户 id) 唯一。**QQ 号不存** |
-| `sessions` | 会话 id 的哈希 · member_id · 设备说明 · 建立 / 最近使用 / 吊销时间（Cookie 里是签名的会话 id） |
+| `bindings` | 自己的 id（主键）· platform（`qq`）· 平台用户 id（QQ 是 openid）· guild_id · member_id · 绑定时间；(platform, 平台用户 id) 唯一。**openid 只存在这张表里**：不当主键、别的表不引用、不进日志；QQ 号、手机号、邮箱都不存 |
+| `sessions` | 会话 id 的哈希 · guild_id · member_id · 设备说明 · 建立 / 最近使用 / 吊销时间（Cookie 里是签名的会话 id） |
 | `files` | sha256 · guild_id · 大小 · 类型 · 谁传的 · 时间（只存缩略图，文件本身放 `DATA_DIR/files/<sha256>`） |
-| `group_links` | QQ 群的 `group_openid` · guild_id · project_id（群里 @ 时默认看这个项目） |
+| `group_links` | 自己的 id · QQ 群的 `group_openid`（群的，不是人的；页面上只用 id）· guild_id · project_id（群里 @ 时默认看这个项目）· 备注名 · 这个群开不开推送 · 第一次 / 最近一次见到 |
 
 ### 19.3 接口（前缀 `/api`，JSON；除 health 和 bind 以外都要会话）
 | 接口 | 作用 |
 |---|---|
-| `GET /api/health` | `{ ok, mode: "server", version, guild? }`。前端靠它认出「从服务器打开」 |
-| `POST /api/auth/bind` | `{ code, nickname?, link? }` → 用掉一次邀请码，建会话（HttpOnly · Secure · SameSite=Lax，30 天）；`link` 是机器人深链里带的平台身份，顺便写进 `bindings` |
-| `POST /api/auth/logout` · `GET /api/auth/me` | 退出 · 我是谁（成员 · 角色 · 工会） |
+| `GET /api/health` | `{ ok, mode: "server", version, setup, guild? }`。前端靠它认出「从服务器打开」；`setup`：`ready`（有工会）· `token`（空服务器，等 SETUP_TOKEN）· `uninitialized`（空服务器，页面只显示「还没初始化」，没有注册入口） |
+| `POST /api/auth/bind` | `{ code, nickname?, link? }` → 用掉一次邀请码，建会话（HttpOnly · Secure · SameSite=Lax，30 天；只有 localhost 不带 Secure）；`link` 是机器人深链里带的平台身份，顺便写进 `bindings`。空服务器上 `code` 是 SETUP_TOKEN 时再带 `guild_name` + `nickname`：建工会和第一个管理员 |
+| `POST /api/auth/logout` · `POST /api/auth/logout_all` · `GET /api/auth/me` | 退出这一台 · **退出所有设备**（自己的会话全部作废）· 我是谁（成员 · 角色 · 工会 · 绑了哪些平台 · 几个会话） |
+| `POST /api/members/:id/reset` | 管理员重置一个成员：他的会话全部作废、平台绑定去掉；要再登录就发新邀请码（不能用来重置自己） |
 | `GET /api/snapshot` | 工会文件信封（`seq` 到当前），客户端用现有的重建逻辑载入 |
 | `GET /api/journal?after=N` | N 之后的日志（一次最多 500 条，`more: true` 时接着拉） |
 | `POST /api/commands` | `[{ client_cmd_id, base_seq, command, input }]`，按顺序跑。**身份只看会话**，客户端传的 actor 一律不信；时间用服务器时间。每条回 `{ client_cmd_id, ok, seq }` 或 `{ client_cmd_id, ok: false, error: { code, key, params } }`（和 `src/domain/errors.ts` 同一个形状），另外回 `base_seq` 之后的新日志。同一个 `client_cmd_id` 再来一次回第一次的结果，不重复执行 |
 | `POST /api/files` | 上传一张缩略图（png / jpeg / webp，≤ 512 KB），回 `sha256` |
 | `GET /api/files/:sha256` | 取缩略图（同一工会的成员才行） |
-| `POST /api/invites` · `GET /api/invites` · `DELETE /api/invites/:id` | 管理员发 / 看 / 作废邀请码（原文只在发的那一次返回） |
-| `GET /t/:token` | 机器人深链：短期签名（HMAC，10 分钟）；已绑定的直接进 H5 对应页，没绑定的进绑定页并带上平台身份 |
+| `POST /api/invites` · `GET /api/invites` · `DELETE /api/invites/:id` | 管理员发 / 看 / 作废邀请码：给一个角色（管理员 / 审核员 / 成员）的新成员，或者绑到一个已有成员；默认用一次、7 天过期（最长 30 天，没有「永不过期」）；库里只存哈希，原文只在发的那一次返回，不进日志 |
+| `GET /api/qq/groups` · `PUT /api/qq/groups/:id` | 管理员看机器人见过的 QQ 群，把一个群绑到一个项目、起备注名、开关这个群的推送 |
+| `GET /t/:token` | 机器人深链：短期（10 分钟）、加密（AES-256-GCM，openid 不以明文出现在网址里）；已登录的浏览器顺手绑定平台身份、进 H5 对应页，没登录的进绑定页并带上它。深链本身不能登录 |
+- 权限都在服务器上查（命令自己查角色：成员拿自己的会话改角色、停用别人会被拒）；会话里的成员被停用了，会话就不能用。
+- 停用成员：命令 `member.deactivate`（管理员；不能停用自己，不能停掉最后一个管理员）。成员和账号归档（历史照留），报名去掉，手上的任务（已接 · 退回）回到可接，审核人是他的改成谁都能审；服务器同时把他的会话全部作废、绑定去掉。
 - 并发：一个工会同一时间只跑一条命令（进程内按工会排队）；命令在当前状态上重跑，被拒就回原因，不会写半条。
 - 限流：每个会话每分钟 120 条命令、上传每分钟 20 张；超了回 429。
-- 日志里**不记**请求体里的文字内容，只记接口、状态码、耗时。
+- 日志里**不记**请求体里的文字内容，只记接口、状态码、耗时；深链的令牌不记（记成 `/t/…`）；邀请码原文、SETUP_TOKEN、openid 都不进日志。
+- 超时收回（§4 规则 3）由服务器每分钟做一次（客户端不做）。
 
 ### 19.4 第一次开工会（命令行）
 - `node dist-server/cli.js init --name "工会名" --admin "管理员昵称"`：建一个空工会和管理员，打印一个一次性的管理员邀请码。
 - `node dist-server/cli.js import <备份.json>`：把电脑端导出的工会备份（含示范工会）导入成服务器上的工会，保留全部日志。
-- `node dist-server/cli.js invite --member <昵称或 id>` · `invite --role member`：发邀请码。`backup <目录>`：做一份 SQLite 备份。
+- `node dist-server/cli.js invite --member <昵称或 id>` · `invite --role member`：发邀请码。`backup <目录>`：做一份 SQLite 备份（`VACUUM INTO`，不用停服务）。`list`：有哪些工会。
+- 也可以不用命令行：服务器是空的、配了 `SETUP_TOKEN` 时，绑定页上输这个口令（加工会名字和自己的昵称）就建好工会和第一个管理员；**只能用一次**，用过就记在库里，以后就算环境变量里还有也不认。没配 `SETUP_TOKEN`、也没 `cli init` 的空服务器，页面上只显示「还没初始化」。
+- `init` / `import` 在服务器停着的时候跑（服务器启动时从库里读工会）；`invite`、`backup` 随时能跑。
 
 ### 19.5 电脑端（`/app`）
 - 就是现在的程序。从服务器打开时（`/api/health` 回 `mode: "server"`）进**服务器模式**：没有会话就先进绑定页（输邀请码）；本机存储变成缓存；写操作先在本地乐观执行，再进**待上传队列**交给服务器；顶上一条小状态：「已同步」/「还有 N 步没同步」/「离线」/「有 N 步被拒：原因」。被拒的那一步撤回，重新拉。
@@ -600,6 +614,7 @@
 
 ### 19.9 验收
 - **服务器单元 / 集成测试**（进程内起服务，临时 SQLite）：health · init · 邀请码（用一次 · 过期 · 作废）· 绑定 · 会话被篡改就拒 · snapshot / journal · 命令追加、seq 连续 · 同一个 `client_cmd_id` 重发不重复 · 两个会话同时改同一张任务只有一个成功 · 被拒的错误形状 · 客户端冒充别人无效 · 文件大小和类型限制、跨工会拿不到 · 重启后从快照 + 日志重建一致 · 限流。
+- **安全**：对外的 `http://` 不启动 · `https://` 没证书也没 `TRUST_PROXY` 不启动 · Node 用证书开 HTTPS、`SIGHUP` 重新读证书 · SSH 隧道（localhost）下 Cookie 不带 `Secure`、没有警告 · `SETUP_TOKEN` 用一次、之后作废 · 邀请码 7 天后过期（拨时钟）· 退出所有设备 · 管理员重置成员后他的旧会话 401 · 停用成员的任务回到可接 · 成员拿自己的会话改角色被拒 · 深链里看不到 openid、日志里没有令牌和邀请码。
 - **机器人测试**：用一个假 AppSecret 生成密钥，签一个请求 → 验签过；改一个字节 → 401；`op = 13` 回的签名能被公钥验过；群里 @「我的」→ 调了一次假的 QQ 接口，带着 `msg_id`；没绑定 → 回绑定深链；深链 token 过期 → 进绑定页。
 - **端到端**（Playwright，本地起服务器，导入示范工会）：手机 375 的 H5 用邀请码绑定 → 接任务 → 用一个生成的 .clip 交一版（只传了缩略图）→ 电脑端（另一个浏览器）3 秒内看到；H5 断网交一版 → 显示「还有 1 步没同步」→ 联网后补上；两边同时审同一张，一边被拒、看到原因；中文 / English；控制台 0 报错。
 - 原来的冒烟（本机模式）全过；单文件版照旧能用。

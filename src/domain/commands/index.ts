@@ -4,7 +4,7 @@
  */
 import type { Command } from "./core";
 import { createGuild, setRules } from "./guild";
-import { createAccount, joinMember, setAccountLang, setPasscode, setRole, updateMember } from "./member";
+import { createAccount, deactivateMember, joinMember, setAccountLang, setPasscode, setRole, updateMember } from "./member";
 import { createProject, hubDispatch, setRate, setReviewer, updateProject } from "./project";
 import { assignTask, claimTask, enroll, expireTask, reclaimTask, releaseTask, reopenTask, reviewTask, submitTask, unenroll } from "./task";
 import { makeRuling, openThread, replyThread, resolveThread } from "./thread";
@@ -24,6 +24,7 @@ export const COMMANDS = {
   "member.join": joinMember,
   "member.set_role": setRole,
   "member.update": updateMember,
+  "member.deactivate": deactivateMember,
   "account.create": createAccount,
   "account.set_passcode": setPasscode,
   "account.set_lang": setAccountLang,

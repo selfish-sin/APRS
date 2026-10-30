@@ -2,8 +2,8 @@
  * 成员和账号（SPEC §2 · §10）。第一版是一台设备跑通：管理员给新成员建资料和账号，
  * 账号只存 salt + 哈希；改口令、重置口令都由页面先算好哈希再交给命令。
  */
-import { AVATAR_TONE, ROLE, type AvatarToneName, type Id, type Role } from "../model";
-import { guarded, insert, isAdmin, mustAdmin, mustBeOneOf, mustGet, mustMember, mustText, ok, rejectT, update } from "./core";
+import { AVATAR_TONE, ROLE, type AvatarToneName, type Change, type Id, type Role } from "../model";
+import { archive, guarded, insert, isAdmin, mustAdmin, mustBeOneOf, mustGet, mustMember, mustText, ok, rejectT, update } from "./core";
 import { uc } from "../text";
 import { loginTaken, mustHash, mustLogin, mustNickname, mustSalt, nicknameTaken } from "./validate";
 
@@ -44,6 +44,39 @@ export const setRole = guarded<SetRoleInput>((rm, input, ctx) => {
   }
   const ch = update("members", target, { role });
   return ok(ch ? [ch] : []);
+});
+
+export interface DeactivateMemberInput {
+  memberId: Id;
+}
+
+/**
+ * 管理员停用一个成员（人走了；SPEC §19.3）：成员和账号归档（历史照留，名字照显示），
+ * 报名去掉；手上的任务（已接 · 退回）回到可接，跟自己放弃同一个改法；审核人是他的工序 / 任务改成「管理员和审核员都能审」。
+ * 交了在等审的不动（作品还在，照常审）。不能停用自己，也不能停掉最后一个管理员。
+ */
+export const deactivateMember = guarded<DeactivateMemberInput>((rm, input, ctx) => {
+  const me = mustAdmin(rm, ctx, "停用成员");
+  const target = mustGet(rm, ctx, "members", input.memberId, "成员");
+  if (target.id === me.id) rejectT("state", "deactivate_self");
+  if (target.role === "admin") {
+    const admins = rm.where("members", { role: "admin" }).filter((m) => m.worldId === ctx.worldId);
+    if (admins.length <= 1) rejectT("state", "last_admin");
+  }
+  const changes: Change[] = [];
+  const push = (c: Change | null) => c && changes.push(c);
+  for (const t of rm.where("tasks", { assigneeId: target.id })) {
+    if (t.worldId !== ctx.worldId || (t.status !== "claimed" && t.status !== "returned")) continue;
+    push(update("tasks", t, { status: "open", assigneeId: null, claimedAt: null, dueAt: null, outsourced: false, outsourceName: null }));
+  }
+  for (const t of rm.where("tasks")) {
+    if (t.worldId === ctx.worldId && t.extra?.reviewerId === target.id) push(update("tasks", t, { extra: { ...t.extra, reviewerId: null } }));
+  }
+  for (const s of rm.where("stages", { reviewerId: target.id })) if (s.worldId === ctx.worldId) push(update("stages", s, { reviewerId: null }));
+  for (const e of rm.where("enrollments", { memberId: target.id })) if (e.worldId === ctx.worldId) changes.push(archive("enrollments", e));
+  for (const a of rm.where("accounts", { memberId: target.id })) changes.push(archive("accounts", a));
+  changes.push(archive("members", target));
+  return ok(changes, { memberId: target.id });
 });
 
 export interface UpdateMemberInput {

@@ -122,6 +122,7 @@ export const WHAT_EN: Record<string, string> = {
   改环节: "edit stages",
   改规则: "change the rules",
   改角色: "change roles",
+  停用成员: "deactivate members",
   加成员: "add members",
   建账号: "create accounts",
   拍板: "make rulings",
