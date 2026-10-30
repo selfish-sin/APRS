@@ -521,3 +521,86 @@
 - 人名扫描 0；仓库、示范、测试里没有任何真实文件或从真实文件读出来的图。
 
 ## v1.1 = §17 · §18
+
+## 19. v1.2 · 服务器 · 手机 H5 · QQ 机器人（照技术方案 v1.2）
+
+**一句话**：一台自建服务器做唯一正本；电脑端（现在的程序）、手机 H5、QQ 机器人都是同一套命令的客户端。断网能用，联网同步。一台 2 核 2G、一个域名。
+
+**这一版写什么**：P0 骨架 · P1 H5 和离线 · P2 机器人 · P3 加固里写代码的部分。买服务器、买域名、在 QQ 开放平台建机器人、真机实测（P0′）和正式部署由人来做；飞书 / Lark、小程序（P4）不做。
+
+**拍板（照技术方案的推荐）**：登录用邀请码 + 会话 Cookie；离线可读 + 可写队列；正本照旧是命令 / 日志；金币不进这一版；机器人只收 @ 消息（不开全量模式），通知以被动回复为主。
+
+### 19.1 目录和运行
+- `server/`：Node 22（≥ 22.13，用自带的 `node:sqlite`，不装原生依赖）+ TypeScript；一个进程里跑 HTTP（`node:http`，不用框架）和机器人适配器。打包成 `dist-server/`（esbuild），生产用 `node --max-old-space-size=384 dist-server/main.js`。
+- 服务器直接引用 `src/domain` 的命令、查询、`dispatch`、重放和完整性检查，**不另写规则**。
+- 配置全走环境变量（`.env.example` 列全，**不放真值**）：`PORT` · `DATA_DIR` · `PUBLIC_ORIGIN`（例 `https://example.com`）· `SESSION_SECRET` · `QQ_APP_ID` · `QQ_APP_SECRET` · `QQ_SANDBOX`（`1` = 沙箱）· `QQ_MESSAGE_MODE`（`text` / `markdown`）。
+
+### 19.2 存储（SQLite，WAL）
+| 表 | 字段 |
+|---|---|
+| `guilds` | id（= worldId）· 名字 · `head_seq` · 建立时间 |
+| `journal` | guild_id · seq（同一工会内连续，主键 guild_id + seq）· `client_cmd_id`（同一工会内唯一，防重发）· entry（JSON，就是 `JournalEntry`）· 服务器时间 |
+| `snapshots` | guild_id · seq · 工会文件（`arps-guild-world` 信封，和导出备份同一个格式）；每 N 条或每天存一份，启动时从最近的快照 + 之后的日志重建 |
+| `invites` | 邀请码的 SHA-256（不存原文）· guild_id · 给哪个成员（或「新成员 + 角色」）· 能用几次 · 到期时间 · 谁发的 · 作废时间 |
+| `bindings` | platform（`web` / `qq`）· 平台用户 id（QQ 是 openid）· guild_id · member_id · 绑定时间；(platform, 平台用户 id) 唯一。**QQ 号不存** |
+| `sessions` | 会话 id 的哈希 · member_id · 设备说明 · 建立 / 最近使用 / 吊销时间（Cookie 里是签名的会话 id） |
+| `files` | sha256 · guild_id · 大小 · 类型 · 谁传的 · 时间（只存缩略图，文件本身放 `DATA_DIR/files/<sha256>`） |
+| `group_links` | QQ 群的 `group_openid` · guild_id · project_id（群里 @ 时默认看这个项目） |
+
+### 19.3 接口（前缀 `/api`，JSON；除 health 和 bind 以外都要会话）
+| 接口 | 作用 |
+|---|---|
+| `GET /api/health` | `{ ok, mode: "server", version, guild? }`。前端靠它认出「从服务器打开」 |
+| `POST /api/auth/bind` | `{ code, nickname?, link? }` → 用掉一次邀请码，建会话（HttpOnly · Secure · SameSite=Lax，30 天）；`link` 是机器人深链里带的平台身份，顺便写进 `bindings` |
+| `POST /api/auth/logout` · `GET /api/auth/me` | 退出 · 我是谁（成员 · 角色 · 工会） |
+| `GET /api/snapshot` | 工会文件信封（`seq` 到当前），客户端用现有的重建逻辑载入 |
+| `GET /api/journal?after=N` | N 之后的日志（一次最多 500 条，`more: true` 时接着拉） |
+| `POST /api/commands` | `[{ client_cmd_id, base_seq, command, input }]`，按顺序跑。**身份只看会话**，客户端传的 actor 一律不信；时间用服务器时间。每条回 `{ client_cmd_id, ok, seq }` 或 `{ client_cmd_id, ok: false, error: { code, key, params } }`（和 `src/domain/errors.ts` 同一个形状），另外回 `base_seq` 之后的新日志。同一个 `client_cmd_id` 再来一次回第一次的结果，不重复执行 |
+| `POST /api/files` | 上传一张缩略图（png / jpeg / webp，≤ 512 KB），回 `sha256` |
+| `GET /api/files/:sha256` | 取缩略图（同一工会的成员才行） |
+| `POST /api/invites` · `GET /api/invites` · `DELETE /api/invites/:id` | 管理员发 / 看 / 作废邀请码（原文只在发的那一次返回） |
+| `GET /t/:token` | 机器人深链：短期签名（HMAC，10 分钟）；已绑定的直接进 H5 对应页，没绑定的进绑定页并带上平台身份 |
+- 并发：一个工会同一时间只跑一条命令（进程内按工会排队）；命令在当前状态上重跑，被拒就回原因，不会写半条。
+- 限流：每个会话每分钟 120 条命令、上传每分钟 20 张；超了回 429。
+- 日志里**不记**请求体里的文字内容，只记接口、状态码、耗时。
+
+### 19.4 第一次开工会（命令行）
+- `node dist-server/cli.js init --name "工会名" --admin "管理员昵称"`：建一个空工会和管理员，打印一个一次性的管理员邀请码。
+- `node dist-server/cli.js import <备份.json>`：把电脑端导出的工会备份（含示范工会）导入成服务器上的工会，保留全部日志。
+- `node dist-server/cli.js invite --member <昵称或 id>` · `invite --role member`：发邀请码。`backup <目录>`：做一份 SQLite 备份。
+
+### 19.5 电脑端（`/app`）
+- 就是现在的程序。从服务器打开时（`/api/health` 回 `mode: "server"`）进**服务器模式**：没有会话就先进绑定页（输邀请码）；本机存储变成缓存；写操作先在本地乐观执行，再进**待上传队列**交给服务器；顶上一条小状态：「已同步」/「还有 N 步没同步」/「离线」/「有 N 步被拒：原因」。被拒的那一步撤回，重新拉。
+- 每 5 秒（窗口在前台时）拉一次增量；切回前台马上拉一次。
+- 本机模式（单文件版、本地打开）和现在完全一样，冒烟照旧全过。
+- 管理页多一块「邀请成员」（发邀请码、看用了没有、作废）和「QQ 群」（把一个群绑到一个项目），只在服务器模式出现。
+
+### 19.6 手机 H5（`/`）
+- 同一个前端工程里一个轻量入口（`h5.html`），同一套组件、样式、词典（照 `DESIGN.md`）。375 宽为主。
+- **绑定页**：输邀请码（或从深链带进来）+ 昵称（新成员时）。
+- **我的任务**：手上的任务单（用 QuestCard），没有时「接一张」（`task.claim`）；可接的按环节列出来。
+- **交一版**：选文件或贴链接。文件名、卡号、版本号按命名规范自动认出来（复用 §18 的读名字）；`.clip` / 图片在手机上读出预览图，只上传缩略图（§18 的读取器），原文件不上传；然后 `task.submit`（链接 + 说明 + 缩略图）。
+- **收到的意见**：退回的意见、图上的钉、问我的问题、要补的，按「等我处理」的分组；能回复。
+- PWA：`manifest` + service worker（应用壳 + 最近快照），IndexedDB 存快照、已拉的日志、待上传队列；断网能看、能交（排队），联网自动补传。
+- 中文 / English 跟着设备语言，能切换。
+
+### 19.7 QQ 机器人（`/bot/qq`）
+- **验签**：回调请求用 Ed25519 验签（`X-Signature-Ed25519` · `X-Signature-Timestamp`，签的是 时间戳 + 请求体），密钥由 AppSecret 生成（照官方文档的做法；实现时对照一个公开的实现写清楚出处）；`op = 13` 的回调地址验证照官方格式回 `plain_token` + 签名。验签不过回 401。同一个事件 id 只处理一次。
+- **收什么**：`GROUP_AT_MESSAGE_CREATE`（群里 @ 机器人）和 `C2C_MESSAGE_CREATE`（私聊）。不开全量模式，不存消息原文。
+- **指令**：`我的`（我手上的任务和等我处理的数）· `待审`（审核员 / 管理员：等我审的）· `进度`（这个群绑定的项目走到第几个环节 · 还差多少）· `绑定`（回一条深链，点开绑定身份）· `帮助`。没绑定的人发任何指令都只回绑定链接。
+- **回复**：被动回复（带 `msg_id`、`msg_seq`），5 分钟内；`QQ_MESSAGE_MODE=markdown` 时用 Markdown + 按钮（交一版 · 看意见 · 打开项目），否则纯文字 + 深链。主动推送（每日摘要、快超时）做成开关，默认关，群主在 QQ 里开了推送才打开。
+- **access token** 缓存到过期前 60 秒再换；调 QQ 接口失败按退避重试 3 次，还不行记一条、不阻塞别的事。
+- 适配器只调服务器内部的查询和命令，不碰数据库、不放业务规则；QQ 接口包在一层接口后面，测试里换成假的。
+
+### 19.8 部署（`deploy/`）
+- `Caddyfile`：一个域名，自动 HTTPS；`/` → H5，`/app` → 电脑端，`/api`、`/bot`、`/t` → Node；静态文件带缓存头，`sw.js` 不缓存。
+- `arps.service`（systemd）：`MemoryMax=400M`、出错自动重启；`arps-backup.timer`：每天备份 SQLite（`.backup`），留 14 天。
+- `install.sh`：在一台全新的 Ubuntu 22.04 / 24.04 上装 Node 22、Caddy，建用户和目录，放进构建好的文件，开 1 GB swap。
+- `README-部署.md`（中文）：大陆 / 香港怎么选（大陆要先 ICP 备案，备案通过前不能对外开放）→ 买服务器 → 买域名 → 解析 → 跑 install.sh → 填 `.env` → `cli init` 或 `cli import` → 打开网址 → 在 QQ 开放平台填回调地址和 IP 白名单 → P0′ 的三项实测怎么做。**密钥由部署的人自己填，不进仓库。**
+
+### 19.9 验收
+- **服务器单元 / 集成测试**（进程内起服务，临时 SQLite）：health · init · 邀请码（用一次 · 过期 · 作废）· 绑定 · 会话被篡改就拒 · snapshot / journal · 命令追加、seq 连续 · 同一个 `client_cmd_id` 重发不重复 · 两个会话同时改同一张任务只有一个成功 · 被拒的错误形状 · 客户端冒充别人无效 · 文件大小和类型限制、跨工会拿不到 · 重启后从快照 + 日志重建一致 · 限流。
+- **机器人测试**：用一个假 AppSecret 生成密钥，签一个请求 → 验签过；改一个字节 → 401；`op = 13` 回的签名能被公钥验过；群里 @「我的」→ 调了一次假的 QQ 接口，带着 `msg_id`；没绑定 → 回绑定深链；深链 token 过期 → 进绑定页。
+- **端到端**（Playwright，本地起服务器，导入示范工会）：手机 375 的 H5 用邀请码绑定 → 接任务 → 用一个生成的 .clip 交一版（只传了缩略图）→ 电脑端（另一个浏览器）3 秒内看到；H5 断网交一版 → 显示「还有 1 步没同步」→ 联网后补上；两边同时审同一张，一边被拒、看到原因；中文 / English；控制台 0 报错。
+- 原来的冒烟（本机模式）全过；单文件版照旧能用。
+- 空闲时服务器进程内存 < 200 MB（测试里量）。人名扫描 0；仓库里没有任何真实密钥、口令、QQ 号。
