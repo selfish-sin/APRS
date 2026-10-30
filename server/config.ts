@@ -18,6 +18,9 @@ export interface QqConfig {
   messageMode: "text" | "markdown";
   /** 主动推送（每日摘要、快超时）：默认关。 */
   push: boolean;
+  /** 换 token 的地址和接口域名（默认用官方文档写的；见 server/bot/qq/api.ts）。 */
+  tokenUrl: string | null;
+  apiBase: string | null;
 }
 
 export interface ServerConfig {
@@ -86,8 +89,11 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env, cwd = proces
   if (setupToken && setupToken.length < 16) throw new ConfigError("SETUP_TOKEN 至少 16 个字符（用 `openssl rand -hex 16` 生成）");
   const dataDir = resolve(cwd, env.DATA_DIR || "./data");
   const staticDir = env.STATIC_DIR === "" ? null : resolve(cwd, env.STATIC_DIR || "./dist");
-  const mode = env.QQ_MESSAGE_MODE === "markdown" ? "markdown" : "text";
-  const qq = env.QQ_APP_ID && env.QQ_APP_SECRET ? { appId: env.QQ_APP_ID, appSecret: env.QQ_APP_SECRET, sandbox: bool(env.QQ_SANDBOX), messageMode: mode as QqConfig["messageMode"], push: bool(env.QQ_PUSH) } : null;
+  const mode: QqConfig["messageMode"] = env.QQ_MESSAGE_MODE === "markdown" ? "markdown" : "text";
+  const qq: QqConfig | null =
+    env.QQ_APP_ID && env.QQ_APP_SECRET
+      ? { appId: env.QQ_APP_ID, appSecret: env.QQ_APP_SECRET, sandbox: bool(env.QQ_SANDBOX), messageMode: mode, push: bool(env.QQ_PUSH), tokenUrl: env.QQ_TOKEN_URL?.trim() || null, apiBase: env.QQ_API_BASE?.trim() || null }
+      : null;
   return {
     port,
     host: env.HOST || "0.0.0.0",

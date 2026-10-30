@@ -6,7 +6,9 @@
 import { readFileSync, unwatchFile, watchFile } from "node:fs";
 import { createServer as createHttp, type Server } from "node:http";
 import { createServer as createHttps, type Server as HttpsServer } from "node:https";
-import { createApp, nodeHandler } from "./app";
+import { createApp, nodeHandler, type BotRoute } from "./app";
+import { HttpQqApi } from "./bot/qq/api";
+import { QqBot } from "./bot/qq/bot";
 import { ConfigError, configFromEnv, type ServerConfig } from "./config";
 import { appContext, openCore, type Core } from "./context";
 
@@ -23,7 +25,13 @@ function readTls(config: ServerConfig) {
 export async function start(config: ServerConfig, opts: { log?: (line: string) => void; sweepMs?: number } = {}): Promise<Running> {
   const log = opts.log ?? ((line: string) => console.log(`${new Date().toISOString()} ${line}`));
   const core = openCore(config, { log });
-  const bots = {};
+  const bots: Record<string, BotRoute> = {};
+  let bot: QqBot | null = null;
+  if (config.qq) {
+    const api = new HttpQqApi({ appId: config.qq.appId, appSecret: config.qq.appSecret, sandbox: config.qq.sandbox, tokenUrl: config.qq.tokenUrl ?? undefined, apiBase: config.qq.apiBase ?? undefined, log });
+    bot = new QqBot({ config: config.qq, publicOrigin: config.publicOrigin, sessionSecret: config.sessionSecret, db: core.db, guilds: core.guilds, api, now: core.now, log });
+    bots.qq = bot.webhook();
+  }
   const app = createApp(appContext(core, bots));
   const handler = nodeHandler(app, log);
   let server: Server | HttpsServer;
@@ -57,7 +65,7 @@ export async function start(config: ServerConfig, opts: { log?: (line: string) =
     server.listen(config.port, config.host, () => resolve());
   });
   const scheme = config.tls ? "https" : "http";
-  log(`ARPS 服务器 ${config.version} 在 ${scheme}://${config.host}:${config.port} 上（对外：${config.publicOrigin}）· ${core.guilds.list().length} 个工会 · 机器人：${config.qq ? "QQ" : "没开"}`);
+  log(`ARPS 服务器 ${config.version} 在 ${scheme}://${config.host}:${config.port} 上（对外：${config.publicOrigin}）· ${core.guilds.list().length} 个工会 · 机器人：${config.qq ? `QQ（回调 ${config.publicOrigin}/bot/qq${config.qq.push ? "，主动推送开着" : ""}）` : "没开"}`);
   if (config.localhostOrigin) log(`只在本机用（${config.publicOrigin}）：本机开发，或者从自己电脑用 SSH 隧道连过来。手机和 QQ 机器人连不到这里。`);
   if (!core.guilds.list().length) log(config.setupToken ? "服务器上还没有工会：打开页面，用 SETUP_TOKEN 建第一个管理员（只能用一次）。" : "服务器上还没有工会：先运行 cli init 或 cli import（或者配 SETUP_TOKEN）。");
   if (!config.staticDir) log("（没有 STATIC_DIR：只开接口，不出页面）");
@@ -69,11 +77,15 @@ export async function start(config: ServerConfig, opts: { log?: (line: string) =
     );
   }, opts.sweepMs ?? 60_000);
   sweep.unref();
+  // 主动推送（默认关）：每 10 分钟看一次
+  const push = bot && config.qq?.push ? setInterval(() => void bot!.pushTick().catch((e) => log(`[qq] 推送出错：${e instanceof Error ? e.message : String(e)}`)), 10 * 60_000) : null;
+  push?.unref();
   return {
     server,
     core,
     close: async () => {
       clearInterval(sweep);
+      if (push) clearInterval(push);
       for (const c of cleanups) c();
       await new Promise<void>((resolve) => server.close(() => resolve()));
       core.db.close();
