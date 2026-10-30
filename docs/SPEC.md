@@ -557,7 +557,7 @@
 ### 19.3 接口（前缀 `/api`，JSON；除 health 和 bind 以外都要会话）
 | 接口 | 作用 |
 |---|---|
-| `GET /api/health` | `{ ok, mode: "server", version, setup, guild? }`。前端靠它认出「从服务器打开」；`setup`：`ready`（有工会）· `token`（空服务器，等 SETUP_TOKEN）· `uninitialized`（空服务器，页面只显示「还没初始化」，没有注册入口） |
+| `GET /api/health` | `{ ok, mode: "server", version, setup, session, guild? }`。前端靠它认出「从服务器打开」；`session` = 这个浏览器的会话还能不能用（先看它，免得一上来就请求 `/api/auth/me` 吃一个 401）；`setup`：`ready`（有工会）· `token`（空服务器，等 SETUP_TOKEN）· `uninitialized`（空服务器，页面只显示「还没初始化」，没有注册入口） |
 | `POST /api/auth/bind` | `{ code, nickname?, link? }` → 用掉一次邀请码，建会话（HttpOnly · Secure · SameSite=Lax，30 天；只有 localhost 不带 Secure）；`link` 是机器人深链里带的平台身份，顺便写进 `bindings`。空服务器上 `code` 是 SETUP_TOKEN 时再带 `guild_name` + `nickname`：建工会和第一个管理员 |
 | `POST /api/auth/logout` · `POST /api/auth/logout_all` · `GET /api/auth/me` | 退出这一台 · **退出所有设备**（自己的会话全部作废）· 我是谁（成员 · 角色 · 工会 · 绑了哪些平台 · 几个会话） |
 | `POST /api/members/:id/reset` | 管理员重置一个成员：他的会话全部作废、平台绑定去掉；要再登录就发新邀请码（不能用来重置自己） |
@@ -565,7 +565,8 @@
 | `GET /api/journal?after=N` | N 之后的日志（一次最多 500 条，`more: true` 时接着拉） |
 | `POST /api/commands` | `[{ client_cmd_id, base_seq, command, input }]`，按顺序跑。**身份只看会话**，客户端传的 actor 一律不信；时间用服务器时间。每条回 `{ client_cmd_id, ok, seq }` 或 `{ client_cmd_id, ok: false, error: { code, key, params } }`（和 `src/domain/errors.ts` 同一个形状），另外回 `base_seq` 之后的新日志。同一个 `client_cmd_id` 再来一次回第一次的结果，不重复执行 |
 | `POST /api/files` | 上传一张缩略图（png / jpeg / webp，≤ 512 KB），回 `sha256` |
-| `GET /api/files/:sha256` | 取缩略图（同一工会的成员才行） |
+| `GET /api/files/:sha256` · `GET /api/files` | 取缩略图（同一工会的成员才行）· 这个工会在服务器上有哪些缩略图（客户端只去拿有的） |
+| `GET /api/wait?after=N` | 长轮询：`head` 比 N 大就马上回，不然等到有人写进新的一条（最多 25 秒）再回 `{ head }`。电脑端和 H5 收到就去拉 `journal`，别人做的一步几乎马上看到（5 秒一次的拉照旧，当兜底） |
 | `POST /api/invites` · `GET /api/invites` · `DELETE /api/invites/:id` | 管理员发 / 看 / 作废邀请码：给一个角色（管理员 / 审核员 / 成员）的新成员，或者绑到一个已有成员；默认用一次、7 天过期（最长 30 天，没有「永不过期」）；库里只存哈希，原文只在发的那一次返回，不进日志 |
 | `GET /api/qq/groups` · `PUT /api/qq/groups/:id` | 管理员看机器人见过的 QQ 群，把一个群绑到一个项目、起备注名、开关这个群的推送 |
 | `GET /t/:token` | 机器人深链：短期（10 分钟）、加密（AES-256-GCM，openid 不以明文出现在网址里）；已登录的浏览器顺手绑定平台身份、进 H5 对应页，没登录的进绑定页并带上它。深链本身不能登录 |
