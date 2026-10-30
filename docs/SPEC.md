@@ -533,7 +533,7 @@
 ### 19.1 目录和运行
 - `server/`：Node 22（≥ 22.13，用自带的 `node:sqlite`，不装原生依赖）+ TypeScript；一个进程里跑 HTTP（`node:http`，不用框架）和机器人适配器。打包成 `dist-server/`（esbuild），生产用 `node --max-old-space-size=384 dist-server/main.js`。
 - 服务器直接引用 `src/domain` 的命令、查询、`dispatch`、重放和完整性检查，**不另写规则**。
-- 配置全走环境变量（`.env.example` 列全，**不放真值**）：`PORT`（默认 8787）· `HOST`（默认 `0.0.0.0`）· `DATA_DIR` · `PUBLIC_ORIGIN`（大家打开的地址，可以带端口，例 `https://example.com` · `https://example.com:8443`；深链和回调地址都从它拼）· `SESSION_SECRET`（≥ 32 字符）· `TLS_CERT_FILE` / `TLS_KEY_FILE` · `TRUST_PROXY` · `SETUP_TOKEN` · `STATIC_DIR`（默认 `./dist`）· `QQ_APP_ID` · `QQ_APP_SECRET` · `QQ_SANDBOX`（`1` = 沙箱）· `QQ_MESSAGE_MODE`（`text` / `markdown`）· `QQ_PUSH`（主动推送，默认关）。
+- 配置全走环境变量（`.env.example` 列全，**不放真值**）：`PORT`（默认 8787）· `HOST`（默认 `0.0.0.0`；`PUBLIC_ORIGIN` 是 `http://localhost` 时默认 `127.0.0.1`，而且只能是本机地址，写成对外的就不启动）· `DATA_DIR` · `PUBLIC_ORIGIN`（大家打开的地址，可以带端口，例 `https://example.com` · `https://example.com:8443`；深链和回调地址都从它拼）· `SESSION_SECRET`（≥ 32 字符）· `TLS_CERT_FILE` / `TLS_KEY_FILE` · `TRUST_PROXY` · `SETUP_TOKEN` · `STATIC_DIR`（默认 `./dist`）· `QQ_APP_ID` · `QQ_APP_SECRET` · `QQ_SANDBOX`（`1` = 沙箱）· `QQ_MESSAGE_MODE`（`text` / `markdown`）· `QQ_PUSH`（主动推送，默认关）。
 - **只开一个端口**：Node 自己出静态文件（`/` = H5，`/app/` = 电脑端），`/api`、`/bot`、`/t` 也在这个端口上。
 - **正式和测试都要 HTTPS**，三种跑法，别的情况一律不启动、说清楚为什么：
   - A. Node 直接用公网端口：一定要有证书（`TLS_CERT_FILE` + `TLS_KEY_FILE`），Node 开 HTTPS；证书文件变了或者收到 `SIGHUP` 就重新读，不用重启。
@@ -580,7 +580,7 @@
 ### 19.4 第一次开工会（命令行）
 - `node dist-server/cli.js init --name "工会名" --admin "管理员昵称"`：建一个空工会和管理员，打印一个一次性的管理员邀请码。
 - `node dist-server/cli.js import <备份.json>`：把电脑端导出的工会备份（含示范工会）导入成服务器上的工会，保留全部日志。
-- `node dist-server/cli.js invite --member <昵称或 id>` · `invite --role member`：发邀请码。`backup <目录>`：做一份 SQLite 备份（`VACUUM INTO`，不用停服务）。`list`：有哪些工会。
+- `node dist-server/cli.js invite --member <昵称或 id>` · `invite --role member`：发邀请码（`--days` 1–30，默认 7；和网页上一样，没有「永不过期」）。`backup <目录>`：做一份 SQLite 备份（`VACUUM INTO`，不用停服务）。`list`：有哪些工会。
 - 也可以不用命令行：服务器是空的、配了 `SETUP_TOKEN` 时，绑定页上输这个口令（加工会名字和自己的昵称）就建好工会和第一个管理员；**只能用一次**，用过就记在库里，以后就算环境变量里还有也不认。没配 `SETUP_TOKEN`、也没 `cli init` 的空服务器，页面上只显示「还没初始化」。
 - `init` / `import` 在服务器停着的时候跑（服务器启动时从库里读工会）；`invite`、`backup` 随时能跑。
 

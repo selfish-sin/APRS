@@ -79,6 +79,12 @@ describe("health · 命令行", () => {
     const inv = await runCli(["invite", "--role", "member", "--uses", "2"], env);
     expect(inv.code).toBe(0);
     expect(inv.out[0]).toMatch(/能用 2 次/);
+    // 邀请码一定会过期：--days 只认 1–30
+    for (const bad of ["0", "-1", "31", "1.5", "abc"]) {
+      const r = await runCli(["invite", "--role", "member", "--days", bad], env);
+      expect(r.code).toBe(1);
+      expect(r.out.join("\n")).toMatch(/--days 要是 1–30 的整数/);
+    }
     const backup = await runCli(["backup", `${s.dir}/backups`], env);
     expect(backup.code).toBe(0);
     expect(backup.out[0]).toMatch(/arps-.*\.sqlite$/);

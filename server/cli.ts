@@ -95,8 +95,10 @@ export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.en
       case "invite": {
         const guildId = pickGuild(core, args);
         const state = core.guilds.state(guildId)!;
+        // 邀请码一定会过期：默认 7 天，最多 30 天（和网页上发的一样）；不给「永不过期」。
         const days = Number(flag(args, "days") ?? 7);
-        const expiresAt = Number.isFinite(days) && days > 0 ? new Date(Date.parse(now) + days * 86400_000).toISOString() : null;
+        if (!Number.isInteger(days) || days < 1 || days > 30) throw new Error("--days 要是 1–30 的整数（默认 7）");
+        const expiresAt = new Date(Date.parse(now) + days * 86400_000).toISOString();
         const who = flag(args, "member");
         if (who) {
           const members = Object.values(state.members).filter((m) => !m.archivedAt);

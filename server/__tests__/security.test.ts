@@ -102,6 +102,15 @@ describe("启动配置：正式和测试都要 HTTPS", () => {
       expect(c).toMatchObject({ localhostOrigin: true, cookieSecure: false, host: "127.0.0.1", publicOrigin: origin });
     }
   });
+
+  it("本机开发 / SSH 隧道只听本机：HOST 没写默认 127.0.0.1；写成对外的地址就不启动", () => {
+    expect(configFromEnv({ ...BASE_ENV, PUBLIC_ORIGIN: "http://localhost:8787" }, tempDir()).host).toBe("127.0.0.1");
+    for (const host of ["0.0.0.0", "::", "203.0.113.7"]) {
+      expect(configError({ PUBLIC_ORIGIN: "http://localhost:8787", HOST: host })).toMatch(/只能听本机：HOST 写 127\.0\.0\.1/);
+    }
+    // 对外 HTTPS 的跑法不受影响：HOST 没写还是 0.0.0.0
+    expect(configFromEnv({ ...BASE_ENV, PUBLIC_ORIGIN: "https://example.com", TRUST_PROXY: "1" }, tempDir()).host).toBe("0.0.0.0");
+  });
 });
 
 describe("SSH 隧道（方式 C）", () => {

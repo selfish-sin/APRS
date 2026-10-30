@@ -193,10 +193,14 @@ export function SubmitPage() {
         </SelectField>
         <div className="field">
           <span className="field-label">{L.h5.pickFile}</span>
+          {/* 浏览器自带的文件按钮文字跟系统语言走（中文界面里会出现 Choose File），所以藏起来，用自己的按钮。 */}
+          <span className="row">
+            <Button Label={read ? L.h5.changeFile : L.h5.pickFile} Size="Small" Style="Secondary" disabled={reading} onClick={() => input.current?.click()} data-testid="h5-file-button" />
+          </span>
           <input
             ref={input}
             type="file"
-            className="h5-file-input"
+            hidden
             accept=".clip,image/*"
             onChange={(e) => {
               const file = e.target.files?.[0];

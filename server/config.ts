@@ -54,6 +54,8 @@ function bool(v: string | undefined): boolean {
 }
 
 export const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
+/** 明文 localhost 模式下 HOST 只能是这些（只听本机）。 */
+export const LOOPBACK_BIND = ["127.0.0.1", "::1", "localhost"];
 
 export function configFromEnv(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()): ServerConfig {
   const port = Number(env.PORT ?? 8787);
@@ -85,6 +87,14 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env, cwd = proces
   if (!tls && !trustProxy && !localhostOrigin) {
     throw new ConfigError("PUBLIC_ORIGIN 是 https://，可是没有证书：直接用公网端口要填 TLS_CERT_FILE / TLS_KEY_FILE；放在已有的 HTTPS 反向代理后面请写 TRUST_PROXY=1。");
   }
+  // 本机开发 / SSH 隧道（明文 http://localhost）：只许听本机。HOST 没写就默认 127.0.0.1；
+  // 写了别的（例 0.0.0.0）就不启动，免得明文端口对外开着。
+  const hostEnv = env.HOST?.trim() || "";
+  const plainLocal = localhostOrigin && !tls;
+  if (plainLocal && hostEnv && !LOOPBACK_BIND.includes(hostEnv)) {
+    throw new ConfigError(`PUBLIC_ORIGIN 是 ${originUrl.origin}（本机开发 / SSH 隧道，不加密），这时只能听本机：HOST 写 127.0.0.1（现在是「${hostEnv}」）。要让别人连进来，用 HTTPS（证书或反向代理）。`);
+  }
+  const host = hostEnv || (plainLocal ? "127.0.0.1" : "0.0.0.0");
   const setupToken = env.SETUP_TOKEN?.trim() || null;
   if (setupToken && setupToken.length < 16) throw new ConfigError("SETUP_TOKEN 至少 16 个字符（用 `openssl rand -hex 16` 生成）");
   const dataDir = resolve(cwd, env.DATA_DIR || "./data");
@@ -96,7 +106,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env, cwd = proces
       : null;
   return {
     port,
-    host: env.HOST || "0.0.0.0",
+    host,
     dataDir,
     publicOrigin: originUrl.origin,
     sessionSecret,
