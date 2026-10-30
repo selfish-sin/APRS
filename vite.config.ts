@@ -50,18 +50,21 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
-  // 只管自己的文件（字体断网时用系统字体）。
-  if (!sameOrigin) return;
+  // 只管自己的文件（字体断网时用系统字体）。服务器的接口、深链、机器人回调一律不碰、不缓存（SPEC §19）。
+  if (!sameOrigin || ["/api/", "/t/", "/bot/"].some((p) => url.pathname.startsWith(p))) return;
   if (req.mode === "navigate") {
-    // 页面：先上网拿新的，断网用缓存里的那一份。
+    // 页面：先上网拿新的（按地址存一份），断网用缓存里的；都没有就用这个 service worker 管的那一页（/ = 手机 H5，/app/ = 电脑端）。
+    const key = url.origin + url.pathname;
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("./index.html", copy)).catch(() => undefined);
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(key, copy)).catch(() => undefined);
+          }
           return res;
         })
-        .catch(() => caches.match("./index.html").then((hit) => hit || caches.match("./")))
+        .catch(() => caches.match(key).then((hit) => hit || caches.match(self.registration.scope)).then((hit) => hit || caches.match("./index.html")))
     );
     return;
   }

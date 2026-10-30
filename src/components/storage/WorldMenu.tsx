@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { daysSince } from "@/lib/storage/local";
 import { useStore } from "@/lib/store";
+import { useServer } from "@/lib/server/ServerStore";
 import { backupLabel, usageLabel, useStorageUi } from "./StorageUi";
 import { U, useI18n } from "@/i18n/I18n";
 import type { ReactNode } from "react";
@@ -12,6 +13,7 @@ type Item = { id: string; Label: string; Meta: ReactNode; onSelect: () => void }
 /** The popover under the sidebar's world capsule: export · import · storage. Closes on outside click / Escape. */
 export function WorldMenu({ open, onClose, worldTitle }: { open: boolean; onClose: () => void; worldTitle: string }) {
   const { storage, exportWorld, leaveGuild } = useStore();
+  const server = useServer();
   const { L, f, r, ph } = useI18n();
   const ui = useStorageUi();
   const root = useRef<HTMLDivElement>(null);
@@ -34,7 +36,7 @@ export function WorldMenu({ open, onClose, worldTitle }: { open: boolean; onClos
 
   if (!open) return null;
   const days = daysSince(storage.lastBackupAt, new Date().toISOString());
-  const items: Item[] = [
+  const all: Item[] = [
     {
       id: "export",
       Label: L.storage.exportBackup,
@@ -74,6 +76,8 @@ export function WorldMenu({ open, onClose, worldTitle }: { open: boolean; onClos
       },
     },
   ];
+  // 服务器模式：正本在服务器上，只留导出备份；导入、存储、换工会都不在这里做
+  const items = server ? all.filter((i) => i.id === "export") : all;
 
   return (
     <div ref={root} className="storage-menu">

@@ -30,18 +30,24 @@ import type { Say } from "@/domain/text";
 import { makePasscode, passcodeProblem } from "@/lib/passcode";
 import { navigate, useRoute } from "@/lib/router";
 import { useGuild } from "@/lib/store";
+import { useServer } from "@/lib/server/ServerStore";
 import { NewProjectForm } from "./ProjectSetup";
+import { InvitesTab, QqTab, ServerMemberActions } from "./AdminServer";
 
-const TABS = ["new", "dispatch", "ruling", "members", "rates"] as const;
+const TABS = ["new", "dispatch", "ruling", "members", "invites", "qq", "rates"] as const;
+/** 只在服务器模式出现的几页。 */
+const SERVER_TABS = new Set<string>(["invites", "qq"]);
 
 type Tab = (typeof TABS)[number];
 
 export function AdminPage() {
   const { me } = useGuild();
+  const server = useServer();
   const { L } = useI18n();
   const route = useRoute();
-  const tab = (TABS.find((t) => t === route.query.get("tab")) ?? "new") as Tab;
-  const label: Record<Tab, string> = { new: L.admin.tabNew, dispatch: L.admin.tabDispatch, ruling: L.admin.tabRuling, members: L.admin.tabMembers, rates: L.admin.tabRates };
+  const tabs = TABS.filter((t) => server || !SERVER_TABS.has(t));
+  const tab = (tabs.find((t) => t === route.query.get("tab")) ?? "new") as Tab;
+  const label: Record<Tab, string> = { new: L.admin.tabNew, dispatch: L.admin.tabDispatch, ruling: L.admin.tabRuling, members: L.admin.tabMembers, invites: L.server.tabInvites, qq: L.server.tabQq, rates: L.admin.tabRates };
   if (!isAdmin(me)) {
     return (
       <section className="card">
@@ -59,7 +65,7 @@ export function AdminPage() {
         </div>
       </div>
       <div className="tabs" role="tablist" aria-label={L.admin.title}>
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => navigate(`/admin?tab=${t}`, { replace: true })}>
             {label[t]}
           </button>
@@ -69,6 +75,8 @@ export function AdminPage() {
       {tab === "dispatch" ? <Dispatch /> : null}
       {tab === "ruling" ? <Rulings /> : null}
       {tab === "members" ? <Members /> : null}
+      {tab === "invites" && server ? <InvitesTab /> : null}
+      {tab === "qq" && server ? <QqTab /> : null}
       {tab === "rates" ? <Rates /> : null}
     </>
   );
@@ -408,6 +416,7 @@ function PasscodeDialog({ title, onSave, onClose }: { title: string; onSave: (sa
 
 function Members() {
   const { world, me, dispatch, notify } = useGuild();
+  const server = useServer();
   const { L, f, t2, err } = useI18n();
   const list = members(world);
   const [nickname, setNickname] = useState("");
@@ -448,7 +457,7 @@ function Members() {
               <tr>
                 <th>{L.admin.members}</th>
                 <th>{L.admin.role}</th>
-                <th>{L.admin.account}</th>
+                {server ? null : <th>{L.admin.account}</th>}
                 <th />
               </tr>
             </thead>
@@ -481,9 +490,11 @@ function Members() {
                         ))}
                       </select>
                     </td>
-                    <td>{acc ? <span className="num">{acc.login}</span> : <span className="muted">{L.admin.noAccount}</span>}</td>
+                    {server ? null : <td>{acc ? <span className="num">{acc.login}</span> : <span className="muted">{L.admin.noAccount}</span>}</td>}
                     <td>
-                      {acc ? (
+                      {server ? (
+                        <ServerMemberActions member={m} />
+                      ) : acc ? (
                         <Button Label={m.id === me.id ? L.admin.changeMyPasscode : L.admin.resetPasscode} Size="Small" Style="Ghost" onClick={() => setResetFor({ accountId: acc.id, name: m.id === me.id ? L.admin.changeMyPasscode : f(L.admin.resetPasscodeFor, { name: m.nickname }) })} />
                       ) : (
                         <Button Label={L.admin.createAccount} Size="Small" Style="Secondary" onClick={() => { setAccountFor({ memberId: m.id, name: m.nickname }); setAccountLogin(""); }} />
@@ -507,13 +518,13 @@ function Members() {
               </option>
             ))}
           </SelectField>
-          <TextField label={L.admin.loginOptional} value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="off" />
-          {login ? <TextField label={L.admin.passcode} type="password" autoComplete="new-password" value={passcode} onChange={(e) => setPasscode(e.target.value)} hint={L.admin.passcodeHint} /> : null}
+          {server ? null : <TextField label={L.admin.loginOptional} value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="off" />}
+          {login && !server ? <TextField label={L.admin.passcode} type="password" autoComplete="new-password" value={passcode} onChange={(e) => setPasscode(e.target.value)} hint={L.admin.passcodeHint} /> : null}
         </div>
         {error ? <p className="error-text">{error}</p> : null}
         <div className="form-actions">
           <Button Label={L.admin.addGo} Style="Accent" onClick={() => void add()} />
-          <span className="label">{L.admin.addNote}</span>
+          <span className="label">{server ? L.server.addNote : L.admin.addNote}</span>
         </div>
       </section>
       {resetFor ? (

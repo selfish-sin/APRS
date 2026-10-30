@@ -148,6 +148,7 @@
 | Level | `app/bits.tsx` | 「Lv N」 | 等级 |
 | Stat | `app/bits.tsx` | 一个数字 + 一行小字 | 计数块 |
 | Tag | `app/bits.tsx` | 默认 / danger / warning / success / info / inverse / lilac / sky | 行内小提醒（缺人、退回 1、快超时……） |
+| SyncStrip | `app/sync.tsx` | 已同步（实心圆 + 对勾 · 绿）/ 还有 N 步（半实心圆 · 蓝）/ 离线（虚线圆 · 灰）/ 被拒（三角感叹号 · 红，带原因和「知道了」） | 服务器模式页面顶上的同步状态（SPEC §19.5） |
 
 **环节路线**（`src/components/app/route.tsx`）
 

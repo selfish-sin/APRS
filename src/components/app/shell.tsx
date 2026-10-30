@@ -13,7 +13,9 @@ import type { Id } from "@/domain/model";
 import { Link, navigate, useRoute } from "@/lib/router";
 import { useGuild, useStore } from "@/lib/store";
 import { DEMO_TITLE } from "@/lib/worlds";
+import { useServer } from "@/lib/server/ServerStore";
 import { MemberAvatar } from "./bits";
+import { ServerSyncStrip } from "./sync";
 
 interface NavItem {
   to: string;
@@ -31,6 +33,7 @@ const isReview = (p: string) => p.startsWith("/review");
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { world, me, logout, base } = useGuild();
+  const server = useServer();
   const { L, f } = useI18n();
   const route = useRoute();
   const [navOpen, setNavOpen] = useState(false);
@@ -85,7 +88,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <strong>
                 <U>{title}</U>
               </strong>
-              <span className="label">{L.nav.onThisDevice}</span>
+              <span className="label">{server ? L.server.onServer : L.nav.onThisDevice}</span>
             </span>
           </button>
           <WorldMenu open={menuOpen} onClose={() => setMenuOpen(false)} worldTitle={title} />
@@ -132,18 +135,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             className="inline-link label"
             onClick={() => {
+              if (server) {
+                void server.signOut();
+                return;
+              }
               logout();
               navigate("/login", { replace: true });
             }}
             data-testid="logout"
           >
-            {L.nav.switchUser}
+            {server ? L.server.signOut : L.nav.switchUser}
           </button>
         </div>
         <LangSwitch className="sidebar-lang" />
       </aside>
       <main className="main">
-        <div className="main-inner">{children}</div>
+        <div className="main-inner">
+          <ServerSyncStrip />
+          {children}
+        </div>
       </main>
       <nav className="tabbar" aria-label={L.nav.tabs}>
         <Tab to="/hall" label={L.nav.hall} icon={<HomeIcon />} current={!navOpen && isHall(route.path)} badge={inbox} testId="tab-hall" />

@@ -83,6 +83,8 @@ export const LIMITS = {
   inviteMaxUses: 100,
   jsonBody: 64 * 1024,
   botBody: 256 * 1024,
+  /** 长轮询最多等多久。 */
+  waitMs: 25_000,
 };
 
 class HttpError extends Error {
@@ -167,6 +169,29 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
     const memberId = (entry.created?.memberId ?? (entry.payload as { memberId?: string } | null)?.memberId) as Id | undefined;
     if (memberId) resetMember(db, guildId, memberId, ctx.now());
   });
+
+  // 等新日志的请求（长轮询）：工会写进新的一条就叫醒它们
+  const waiters = new Map<Id, Set<() => void>>();
+  guilds.subscribe((guildId) => {
+    const set = waiters.get(guildId);
+    if (!set) return;
+    waiters.delete(guildId);
+    for (const wake of Array.from(set)) wake();
+  });
+
+  function waitForChange(guildId: Id, ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      let set = waiters.get(guildId);
+      if (!set) waiters.set(guildId, (set = new Set()));
+      const done = () => {
+        clearTimeout(timer);
+        waiters.get(guildId)?.delete(done);
+        resolve();
+      };
+      const timer = setTimeout(done, ms);
+      set.add(done);
+    });
+  }
 
   function clientIp(req: RawRequest): string {
     if (config.trustProxy) {
@@ -259,7 +284,8 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
     if (p === "/api/health" && m === "GET") {
       const list = guilds.list();
       const setup = setupState(db, config.setupToken, list.length);
-      return json(200, { ok: true, mode: "server", version: config.version, setup, ...(list.length === 1 ? { guild: { id: list[0].id, name: list[0].name } } : {}) });
+      // session：这个浏览器的会话还能不能用（前端先看它，免得一上来就请求 /api/auth/me 吃一个 401）
+      return json(200, { ok: true, mode: "server", version: config.version, setup, session: !!session(req), ...(list.length === 1 ? { guild: { id: list[0].id, name: list[0].name } } : {}) });
     }
 
     if (p === "/api/auth/bind" && m === "POST") {
@@ -356,6 +382,15 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
       return json(200, guilds.journalAfter(s.guildId, Math.floor(after)));
     }
 
+    // 长轮询：head 比 after 大就马上回；不然等到有新的一条（最多 LIMITS.waitMs）再回。客户端收到就去拉 journal。
+    if (p === "/api/wait" && m === "GET") {
+      const s = mustSession(req);
+      const after = Number(url.searchParams.get("after") ?? 0);
+      if (!Number.isFinite(after) || after < 0) fail(400, "invalid", "bad_request", { why: "after" });
+      if ((guilds.info(s.guildId)?.head ?? 0) <= after) await waitForChange(s.guildId, LIMITS.waitMs);
+      return json(200, { ok: true, head: guilds.info(s.guildId)?.head ?? 0 });
+    }
+
     if (p === "/api/commands" && m === "POST") {
       const s = mustSession(req);
       const body = parseJson(req, LIMITS.commandBody);
@@ -386,6 +421,12 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
         if (key === "file_too_large") fail(413, "invalid", "file_too_large", { max: MAX_THUMB_BYTES / 1024 });
         throw e;
       }
+    }
+
+    // 这个工会在服务器上有哪些缩略图（客户端只去拿有的，免得一堆 404）
+    if (p === "/api/files" && m === "GET") {
+      const s = mustSession(req);
+      return json(200, { ok: true, files: db.all<{ sha256: string; size: number; mime: string }>("SELECT sha256, size, mime FROM files WHERE guild_id = ? ORDER BY created_at", s.guildId) });
     }
 
     const fileMatch = p.match(/^\/api\/files\/([0-9a-f]{64})$/);

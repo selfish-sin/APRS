@@ -17,6 +17,7 @@ import tokens from "../tokens.json";
 import { Level, Stat, Tag, XpBar, toneOf } from "@/components/app/bits";
 import { QuestCard } from "@/components/app/quest";
 import { PeopleStack, RouteBar, RouteLegend, RouteStatusBadge } from "@/components/app/route";
+import { SyncStrip } from "@/components/app/sync";
 import { AuditBadge, Hatch, MarkIcon, Thumb, WallTile, type WallSize } from "@/components/audit/parts";
 import { Avatar, AvatarStack, AvatarTile, Button, Chip, EmptyState, IdentityPill, Input, Menu, StatusPill, Toast } from "@/components/ui";
 import { ICONS } from "@/components/ui/icons";
@@ -102,6 +103,8 @@ const G = {
     tag: "标签色",
     route: "环节路线",
     routeBadge: "环节状态（5 种）",
+    syncStrip: "同步状态（服务器模式，4 种）",
+    syncReason: "这一张已经有人审过了",
     plain: "不带底色（路线的行里）",
     legend: "图例",
     bar: "进度条",
@@ -180,6 +183,8 @@ const G = {
     tag: "Tag tones",
     route: "Stage route",
     routeBadge: "Stage status (5)",
+    syncStrip: "Sync status (server mode, 4)",
+    syncReason: "Someone already reviewed this one",
     plain: "Plain (inside route rows)",
     legend: "Legend",
     bar: "Progress bar",
@@ -669,6 +674,14 @@ function Gallery() {
       </Section>
 
       <Section id="route" title={g.route}>
+        <Spec name="SyncStrip" title={g.syncStrip} path="src/components/app/sync.tsx">
+          <div className="stack">
+            <SyncStrip state="synced" />
+            <SyncStrip state="pending" pending={2} onSync={() => undefined} />
+            <SyncStrip state="offline" pending={1} onSync={() => undefined} />
+            <SyncStrip state="rejected" rejected={1} reason={g.syncReason} onDismiss={() => undefined} />
+          </div>
+        </Spec>
         <Spec name="RouteStatusBadge" title={g.routeBadge} path="src/components/app/route.tsx">
           <div className="stack">
             <div className="gallery-row">

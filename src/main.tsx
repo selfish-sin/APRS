@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { detectBoot } from "./lib/server/ServerStore";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/typography.css";
@@ -8,7 +9,8 @@ import "./components/storage/storage.css";
 import "./styles/app.css";
 import "./components/library/library.css";
 
-createRoot(document.getElementById("root")!).render(<App />);
+// 从服务器的 /app/ 打开 = 服务器模式（先问 /api/health）；别的（本机、单文件、静态站）= 本机模式，不问。
+detectBoot("app").then((boot) => createRoot(document.getElementById("root")!).render(<App boot={boot} />));
 
 // 装到桌面 / 手机主屏幕以后断网也能打开（单文件预览不用）。
 if (!__SINGLE__ && import.meta.env.PROD && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {

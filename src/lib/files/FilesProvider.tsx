@@ -61,6 +61,17 @@ export interface FilesApi {
 
 const FilesContext = createContext<FilesApi | null>(null);
 
+/**
+ * 服务器模式（SPEC §19.5）：服务器上有的缩略图（手机上交一版时传的），这台设备上没有就去拿一份放进仓里（以后断网也能看）。
+ * 本机模式没有它。只去拿服务器列出来有的，不乱请求。
+ */
+export interface RemoteFiles {
+  list: () => Promise<string[]>;
+  get: (sha256: string) => Promise<Blob | null>;
+}
+
+export const RemoteFilesContext = createContext<RemoteFiles | null>(null);
+
 function pageLang(): "zh" | "en" {
   return typeof document !== "undefined" && document.documentElement.lang && !document.documentElement.lang.startsWith("zh") ? "en" : "zh";
 }
@@ -81,6 +92,9 @@ function guessMime(name: string, given: string): string {
 
 export function FilesProvider({ children }: { children: ReactNode }) {
   const { world, base, dispatch } = useStore();
+  const remote = useContext(RemoteFilesContext);
+  /** 问过服务器的（sha → 什么时候）：一分钟内不再问同一张。 */
+  const tried = useRef(new Map<string, number>());
   const [store, setStore] = useState<FileStore | null>(null);
   const [present, setPresent] = useState<ReadonlySet<string>>(new Set());
   const [urls, setUrls] = useState<ReadonlyMap<string, string>>(new Map());
@@ -134,6 +148,35 @@ export function FilesProvider({ children }: { children: ReactNode }) {
       alive = false;
     };
   }, [store, world, base, present]);
+
+  // 服务器上有、这台设备上没有的缩略图：拿下来放进仓里。
+  useEffect(() => {
+    if (!remote || !store || !world) return;
+    const now = Date.now();
+    const want = usedShas(world)
+      .map((f) => f.sha256)
+      .filter((sha) => !present.has(sha) && now - (tried.current.get(sha) ?? 0) > 60_000);
+    if (!want.length) return;
+    let alive = true;
+    const t = setTimeout(async () => {
+      for (const sha of want) tried.current.set(sha, Date.now());
+      const there = new Set(await remote.list().catch(() => [] as string[]));
+      const got: string[] = [];
+      for (const sha of want) {
+        if (!there.has(sha)) continue;
+        const blob = await remote.get(sha);
+        if (!blob) continue;
+        const data = await blob.arrayBuffer();
+        await store.put({ sha256: sha, mime: blob.type || "image/jpeg", size: data.byteLength, data }).catch(() => undefined);
+        got.push(sha);
+      }
+      if (alive && got.length) setPresent((prev) => new Set([...Array.from(prev), ...got]));
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [remote, store, world, present]);
 
   const refreshUsage = useCallback(() => {
     if (!store) return;

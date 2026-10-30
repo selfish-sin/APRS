@@ -16,10 +16,13 @@ import { GROUPS } from "@/domain/templates";
 import { makePasscode, passcodeProblem } from "@/lib/passcode";
 import { Link, useRoute } from "@/lib/router";
 import { useGuild } from "@/lib/store";
+import { useServer } from "@/lib/server/ServerStore";
+import { AccountCard } from "./AdminServer";
 import { NotFound } from "./NotFound";
 
 export function MemberPage() {
   const { world, me } = useGuild();
+  const server = useServer();
   const { L, f, r: rich, ph, date, dateTime, num, stage: stageEl } = useI18n();
   const route = useRoute();
   const id = route.path === "/me" ? me.id : route.segments[1];
@@ -48,7 +51,7 @@ export function MemberPage() {
         {self ? (
           <div className="page-head-actions">
             <Button Label={L.member.editProfile} Style="Secondary" onClick={() => setEditing("profile")} />
-            {accountOfMember(world, me.id) ? <Button Label={L.member.changePasscode} Style="Secondary" onClick={() => setEditing("passcode")} /> : null}
+            {accountOfMember(world, me.id) && !server ? <Button Label={L.member.changePasscode} Style="Secondary" onClick={() => setEditing("passcode")} /> : null}
           </div>
         ) : null}
       </div>
@@ -79,6 +82,7 @@ export function MemberPage() {
             </div>
             {growth.onTime.total ? <p className="label">{f(L.member.onTimeNote, { total: growth.onTime.total, n: growth.onTime.onTime })}</p> : null}
           </section>
+          {self && server ? <AccountCard /> : null}
 
           <section className="card" aria-labelledby="ledger-title">
             <h2 id="ledger-title" className="t-heading-18">

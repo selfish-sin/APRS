@@ -290,6 +290,28 @@ describe("snapshot · journal · 命令", () => {
   });
 });
 
+describe("长轮询", () => {
+  it("/api/wait：已经有新的就马上回；没有就等到有人写进一条", async () => {
+    const s = server();
+    const g = s.importDemo();
+    const me = s.memberId(g, "木星");
+    const cookie = await s.bindAs(g, me);
+    const head = s.core.guilds.info(g)!.head;
+    expect((await s.call("GET", `/api/wait?after=${head - 1}`, { cookie })).body).toMatchObject({ ok: true, head });
+    let woke = false;
+    const waiting = s.call("GET", `/api/wait?after=${head}`, { cookie }).then((r) => {
+      woke = true;
+      return r;
+    });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(woke).toBe(false);
+    const tone = s.core.guilds.state(g)!.members[me].tone === "peach" ? "lilac" : "peach";
+    await s.call("POST", "/api/commands", { cookie, json: [{ client_cmd_id: cmdId(), base_seq: head, command: "member.update", input: { memberId: me, tone } }] });
+    expect((await waiting).body).toMatchObject({ ok: true, head: head + 1 });
+    expect((await s.call("GET", "/api/wait?after=0")).status).toBe(401);
+  });
+});
+
 describe("缩略图", () => {
   it("只收 png / jpeg / webp、≤ 512 KB；同一个工会的成员才拿得到；别的工会拿不到", async () => {
     const s = server();

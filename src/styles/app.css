@@ -6001,3 +6001,76 @@ button.cut-chip {
     margin-left: 0;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * 服务器模式（SPEC §19.5）：同步状态条 · 绑定页 · 邀请码
+ * ------------------------------------------------------------------------- */
+
+.sync-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-height: 32px;
+  margin-bottom: var(--space-4);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--leading-caption-12);
+}
+
+.sync-strip[data-state="synced"] .sync-glyph {
+  color: var(--color-status-success);
+}
+
+.sync-strip[data-state="pending"] {
+  background: var(--color-status-info-bg);
+  color: var(--color-status-info);
+}
+
+.sync-strip[data-state="offline"] {
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+}
+
+.sync-strip[data-state="rejected"] {
+  background: var(--color-status-danger-bg);
+  color: var(--color-status-danger);
+}
+
+.sync-strip-text {
+  flex: 1 1 12em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sync-strip .ui-button {
+  flex: none;
+}
+
+.invite-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-inverse);
+  color: var(--color-text-on-inverse);
+}
+
+.invite-code-value {
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+
+.invite-code .label {
+  color: var(--color-text-on-inverse-secondary);
+}
+
+.bind-state {
+  display: grid;
+  gap: var(--space-3);
+}

@@ -4,9 +4,9 @@
  *   push(entries)    把这台设备上新的日志条目（命令）交给对面
  *   pull(afterSeq)   拿对面 seq 之后的日志
  *
- * 现在有两个实现：本机（存在 localStorage 里，就是现在用的）和 HTTP（
- * 形状：POST /api/worlds/:id/commands · GET /api/worlds/:id/journal?after=N）。
- * 界面上不放「连接」按钮——还没有主服务器。
+ * 两个实现：本机（存在 localStorage 里，本机模式用的）和 HTTP（服务器的真接口，SPEC §19.3：
+ * POST /api/commands · GET /api/journal?after=N）。服务器模式的页面用 src/lib/server/engine.ts，说的是同一套接口，
+ * 另外带乐观执行和待上传队列。
  */
 import type { Id, JournalEntry } from "@/domain/model";
 

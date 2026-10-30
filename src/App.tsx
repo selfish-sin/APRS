@@ -1,9 +1,15 @@
-/** 页面路由（hash）：没打开工会 → 进门；没登录 → 登录；登录了 → 外壳 + 各页。 */
-import { useEffect } from "react";
+/**
+ * 页面路由（hash）：
+ *   本机模式：没打开工会 → 进门；没登录 → 登录；登录了 → 外壳 + 各页。
+ *   服务器模式（SPEC §19.5，从服务器的 /app/ 打开）：没有会话 → 绑定页；读到工会 → 外壳 + 各页，顶上一条同步状态。
+ */
+import { useEffect, useMemo } from "react";
 import { FilesNotice, StorageNotices, StorageUiProvider } from "@/components/storage";
 import { AppShell, Toasts } from "@/components/app/shell";
 import { navigate, useRoute, useScrollTopOnRoute } from "@/lib/router";
-import { FilesProvider } from "@/lib/files/FilesProvider";
+import { FilesProvider, RemoteFilesContext, type RemoteFiles } from "@/lib/files/FilesProvider";
+import { ServerStoreProvider, useServer, type Boot, type ServerBoot } from "@/lib/server/ServerStore";
+import { BindPage, ServerLoading } from "@/pages/Bind";
 import { I18nProvider, useI18n } from "@/i18n/I18n";
 import { StoreProvider, useStore } from "@/lib/store";
 import { AdminPage } from "@/pages/Admin";
@@ -98,7 +104,62 @@ function Routes() {
   );
 }
 
-export function App() {
+/** 服务器模式的路由：没会话 → 绑定页；工会还没读到 → 等一下；其余和本机模式一样。 */
+function ServerRoutes() {
+  const { world, session } = useStore();
+  const server = useServer()!;
+  const { L } = useI18n();
+  const route = useRoute();
+  useScrollTopOnRoute(route.path);
+  const first = route.segments[0] ?? "";
+  const loggedIn = !!server.me && !!world && !!session?.memberId;
+  const key = (route.segments[0] === "project" && route.segments[2] === "stage" ? "stage" : route.segments[0] === "project" && route.segments[2] === "audit" ? "audit" : TITLE_KEYS.find((k) => k === first)) as TitleKey | "stage" | "audit" | undefined;
+  const pageTitle = key ? L.nav[key] : null;
+  useEffect(() => {
+    document.title = `${pageTitle ? `${pageTitle} · ` : ""}${L.nav.appName}`;
+  }, [pageTitle, L]);
+  useEffect(() => {
+    if (loggedIn && (first === "" || first === "login" || first === "bind")) navigate("/hall", { replace: true });
+  }, [loggedIn, first]);
+  if (!server.me) return <BindPage />;
+  if (!loggedIn) return <ServerLoading />;
+  return (
+    <AppShell>
+      <Page />
+    </AppShell>
+  );
+}
+
+function ServerApp({ boot }: { boot: ServerBoot }) {
+  const remote = useMemo<RemoteFiles>(
+    () => ({
+      list: async () => {
+        const r = await boot.api.files();
+        return r.ok ? r.files.map((f) => f.sha256) : [];
+      },
+      get: (sha) => boot.api.file(sha),
+    }),
+    [boot.api]
+  );
+  return (
+    <ServerStoreProvider boot={boot}>
+      <I18nProvider>
+        <RemoteFilesContext.Provider value={remote}>
+          <FilesProvider>
+            <StorageUiProvider>
+              <ServerRoutes />
+              <FilesNotice />
+              <Toasts />
+            </StorageUiProvider>
+          </FilesProvider>
+        </RemoteFilesContext.Provider>
+      </I18nProvider>
+    </ServerStoreProvider>
+  );
+}
+
+export function App({ boot }: { boot?: Boot } = {}) {
+  if (boot?.mode === "server") return <ServerApp boot={boot} />;
   return (
     <StoreProvider>
       <I18nProvider>

@@ -9,11 +9,13 @@ import { useFiles } from "@/lib/files/FilesProvider";
 import { daysSince } from "@/lib/storage/local";
 import { navigate } from "@/lib/router";
 import { useGuild } from "@/lib/store";
+import { useServer } from "@/lib/server/ServerStore";
 import { U, useI18n } from "@/i18n/I18n";
 
 export function BackupPage() {
   const { world, me, base, storage, exportWorld, exportText, resetDemo, leaveGuild, notify } = useGuild();
   const ui = useStorageUi();
+  const server = useServer();
   const { L, f, r: rich, ph } = useI18n();
   const [confirmReset, setConfirmReset] = useState(false);
   const [copyText, setCopyText] = useState<string | null>(null);
@@ -57,7 +59,7 @@ export function BackupPage() {
         <div className="page-head-text">
           <span className="label">{L.backup.title}</span>
           <h1 className="t-title-32">{L.backup.title}</h1>
-          <p className="muted">{rich(L.backup.lead, { title: <U>{title}</U> })}</p>
+          <p className="muted">{server ? L.server.backupLead : rich(L.backup.lead, { title: <U>{title}</U> })}</p>
         </div>
       </div>
       <div className="cards">
@@ -74,13 +76,20 @@ export function BackupPage() {
             <Button Label={busy ? L.backup.exporting : L.backup.exportGo} Style="Accent" data-testid="export" disabled={busy} onClick={() => void doExport()} />
           </div>
         </section>
-        <section className="card" aria-label={L.backup.importTitle}>
-          <h2 className="t-heading-18">{L.backup.importTitle}</h2>
-          <p className="muted">{L.backup.importLead}</p>
-          <div className="form-actions">
-            <Button Label={L.backup.pickFile} Style="Secondary" onClick={ui.pickImport} data-testid="import" />
-          </div>
-        </section>
+        {server ? (
+          <section className="card" aria-label={L.backup.importTitle}>
+            <h2 className="t-heading-18">{L.backup.importTitle}</h2>
+            <p className="muted">{L.server.importServer}</p>
+          </section>
+        ) : (
+          <section className="card" aria-label={L.backup.importTitle}>
+            <h2 className="t-heading-18">{L.backup.importTitle}</h2>
+            <p className="muted">{L.backup.importLead}</p>
+            <div className="form-actions">
+              <Button Label={L.backup.pickFile} Style="Secondary" onClick={ui.pickImport} data-testid="import" />
+            </div>
+          </section>
+        )}
         <section className="card" aria-label={L.backup.copyTitle}>
           <h2 className="t-heading-18">{L.backup.copyTitle}</h2>
           <p className="muted">{L.backup.copyLead}</p>
@@ -118,6 +127,8 @@ export function BackupPage() {
               onFocus={(e) => e.currentTarget.select()}
             />
           ) : null}
+          {server ? null : (
+          <>
           <textarea
             id="backup-paste-text"
             className="field-control"
@@ -140,7 +151,11 @@ export function BackupPage() {
               }}
             />
           </div>
+          </>
+          )}
         </section>
+        {server ? null : (
+        <>
         <section className="card" aria-label={L.backup.storageTitle}>
           <h2 className="t-heading-18">{L.backup.storageTitle}</h2>
           <p className="muted" data-testid="usage-records">
@@ -180,7 +195,9 @@ export function BackupPage() {
             />
           </div>
         </section>
-        {base === "demo" && isAdmin(me) ? (
+        </>
+        )}
+        {base === "demo" && isAdmin(me) && !server ? (
           <section className="card" aria-label={L.backup.resetTitle}>
             <h2 className="t-heading-18">{L.backup.resetTitle}</h2>
             <p className="muted">{L.backup.resetLead}</p>

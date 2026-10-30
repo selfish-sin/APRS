@@ -38,37 +38,49 @@ describe("HttpSyncAdapter", () => {
     return { f, calls };
   }
 
-  it("push：每条命令 POST 一次，带上浏览器给的 id", async () => {
+  it("push：一批 POST /api/commands，client_cmd_id = 浏览器那条日志的 id，不带 actor", async () => {
     const { f, calls } = fakeFetch((c) => {
-      const body = JSON.parse(String(c.init?.body));
-      return { status: 200, body: { ok: true, entries: [entry(body.clientCmdId, body.baseSeq + 1)] } };
+      const ops = JSON.parse(String(c.init?.body)) as { client_cmd_id: string; base_seq: number }[];
+      return { status: 200, body: { ok: true, results: ops.map((o, i) => ({ client_cmd_id: o.client_cmd_id, ok: true, seq: o.base_seq + i + 1 })), entries: ops.map((o, i) => entry(o.client_cmd_id, o.base_seq + i + 1)), head: 402, more: false } };
     });
     const a = new HttpSyncAdapter({ baseUrl: "https://server.example.com/", worldId: DEMO_WORLD_ID, fetch: f });
     const r = await a.push([entry("jnl_a", 401), entry("jnl_b", 402)]);
     expect(r).toMatchObject({ ok: true, headSeq: 402 });
-    expect(calls[0].url).toBe(`https://server.example.com/api/worlds/${DEMO_WORLD_ID}/commands`);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe("https://server.example.com/api/commands");
     expect(calls[0].init?.method).toBe("POST");
-    expect(calls[0].init?.credentials).toBe("include");
-    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ clientCmdId: "jnl_a", baseSeq: 400, name: "thread.open", input: { text: "jnl_a" }, ids: { threadId: "thr_jnl_a" }, actorMemberId: "mem_a" });
+    expect(calls[0].init?.credentials).toBe("same-origin");
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual([
+      { client_cmd_id: "jnl_a", base_seq: 400, command: "thread.open", input: { text: "jnl_a" } },
+      { client_cmd_id: "jnl_b", base_seq: 400, command: "thread.open", input: { text: "jnl_b" } },
+    ]);
   });
 
-  it("被拒时把服务器的中文原因带回来；连不上、登录过期也说清楚", async () => {
-    const rejected = new HttpSyncAdapter({ baseUrl: "https://s.example.com", worldId: "w", fetch: fakeFetch(() => ({ status: 409, body: { ok: false, error: { code: "conflict", message: "别人刚改过这里，请刷新后再试" } } })).f });
+  it("被拒时把原因带回来（按词典 key）；连不上、会话失效也说清楚", async () => {
+    const rejected = new HttpSyncAdapter({
+      baseUrl: "https://s.example.com",
+      worldId: "w",
+      fetch: fakeFetch(() => ({ status: 200, body: { ok: true, results: [{ client_cmd_id: "jnl_a", ok: false, error: { code: "conflict", key: "conflict" } }], entries: [], head: 0, more: false } })).f,
+    });
     expect(await rejected.push([entry("jnl_a", 1, "w")])).toEqual({ ok: false, message: "别人刚改过这里，请刷新后再试", code: "conflict" });
     const offline = new HttpSyncAdapter({ baseUrl: "https://s.example.com", worldId: "w", fetch: (async () => { throw new TypeError("Failed to fetch"); }) as typeof fetch });
     expect(await offline.push([entry("jnl_a", 1, "w")])).toMatchObject({ ok: false, code: "network" });
     expect(await offline.pull(0)).toMatchObject({ ok: false, code: "network" });
-    const expired = new HttpSyncAdapter({ baseUrl: "https://s.example.com", worldId: "w", fetch: fakeFetch(() => ({ status: 401, body: {} })).f });
+    const expired = new HttpSyncAdapter({ baseUrl: "https://s.example.com", worldId: "w", fetch: fakeFetch(() => ({ status: 401, body: { ok: false, error: { code: "forbidden", key: "session_required" } } })).f });
     expect(await expired.pull(0)).toMatchObject({ ok: false, code: "unauthorized" });
   });
 
-  it("pull：GET journal?after=N，按 seq 排好", async () => {
-    const { f, calls } = fakeFetch(() => ({ status: 200, body: { entries: [entry("jnl_c", 12), entry("jnl_b", 11), entry("jnl_a", 10)] } }));
+  it("pull：GET /api/journal?after=N，按 seq 排好；more 时接着拉", async () => {
+    const pages: Record<string, unknown> = {
+      "10": { ok: true, entries: [entry("jnl_b", 12), entry("jnl_a", 11)], head: 13, more: true },
+      "12": { ok: true, entries: [entry("jnl_c", 13)], head: 13, more: false },
+    };
+    const { f, calls } = fakeFetch((c) => ({ status: 200, body: pages[new URL(c.url).searchParams.get("after")!] }));
     const a = new HttpSyncAdapter({ baseUrl: "https://s.example.com", worldId: "w", fetch: f });
     const r = await a.pull(10);
-    expect(calls[0].url).toBe("https://s.example.com/api/worlds/w/journal?after=10");
-    expect(r.ok && r.entries.map((e) => e.seq)).toEqual([11, 12]);
-    expect(r).toMatchObject({ headSeq: 12 });
+    expect(calls.map((c) => c.url)).toEqual(["https://s.example.com/api/journal?after=10", "https://s.example.com/api/journal?after=12"]);
+    expect(r.ok && r.entries.map((e) => e.seq)).toEqual([11, 12, 13]);
+    expect(r).toMatchObject({ headSeq: 13 });
     const bad = new HttpSyncAdapter({ baseUrl: "https://s.example.com", worldId: "w", fetch: fakeFetch(() => ({ status: 200, body: { nope: 1 } })).f });
     expect(await bad.pull(0)).toMatchObject({ ok: false });
   });

@@ -648,6 +648,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   return <StoreContext.Provider value={api}>{children}</StoreContext.Provider>;
 }
 
+/** 别的 store 实现（服务器模式）用它把同一套 StoreApi 交给页面。 */
+export function StoreApiProvider({ value, children }: { value: StoreApi; children: React.ReactNode }) {
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+export { EMPTY_STATUS };
+
 export function useStore(): StoreApi {
   const ctx = useContext(StoreContext);
   if (!ctx) throw new Error("useStore must be used within StoreProvider");
