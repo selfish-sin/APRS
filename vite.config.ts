@@ -30,7 +30,7 @@ function serviceWorker(build: string): Plugin {
     apply: "build",
     generateBundle(_options, bundle) {
       const files = Object.keys(bundle).filter((f) => !f.endsWith(".map"));
-      const precache = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png", ...files.map((f) => `./${f}`)];
+      const precache = ["./", "./index.html", "./h5.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png", ...files.map((f) => `./${f}`)];
       const unique = Array.from(new Set(precache));
       const source = `/* ARPS制作工会 · 离线缓存（构建 ${build}，自动生成） */
 const CACHE = "arps-static-${build}-${unique.length}";
@@ -125,6 +125,8 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: single ? "dist-single" : "dist",
+      // 两个入口：电脑端（index.html，服务器上在 /app/）· 手机 H5（h5.html，服务器上在 /）。单文件版只有电脑端。
+      rollupOptions: single ? undefined : { input: { index: fileURLToPath(new URL("./index.html", import.meta.url)), h5: fileURLToPath(new URL("./h5.html", import.meta.url)) } },
       emptyOutDir: true,
       copyPublicDir: !single,
       sourcemap: false,

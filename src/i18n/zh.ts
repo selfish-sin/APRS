@@ -28,6 +28,7 @@ import { zh as admin } from "./ns/admin";
 import { zh as storage } from "./ns/storage";
 import { zh as entry } from "./ns/entry";
 import { zh as server } from "./ns/server";
+import { zh as h5 } from "./ns/h5";
 
 export const zh = {
   nav,
@@ -56,6 +57,7 @@ export const zh = {
   storage,
   entry,
   server,
+  h5,
   common: {
     language: "界面语言",
     save: "保存",

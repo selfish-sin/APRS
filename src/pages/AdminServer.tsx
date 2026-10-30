@@ -65,7 +65,7 @@ export function InvitesTab() {
           <SelectField label={L.server.inviteFor} value={forWho} onChange={(e) => setForWho(e.target.value)} data-testid="invite-for">
             <option value="new">{L.server.inviteNew}</option>
             {list.map((m) => (
-              <option key={m.id} value={m.id}>
+              <option key={m.id} value={m.id} data-uc="">
                 {f(L.server.inviteExisting, { name: m.nickname })}
               </option>
             ))}

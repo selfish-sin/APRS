@@ -1,0 +1,129 @@
+/* 手机 H5（SPEC §19.6）：顶上一条 · 内容一列 · 底部三个标签。只用 tokens（DESIGN.md §12）。 */
+
+.h5 {
+  --gutter: var(--space-4);
+  min-height: 100vh;
+  background: var(--color-canvas);
+}
+
+.h5-top {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--gutter);
+  background: var(--color-canvas);
+}
+
+.h5-top .guild-mark {
+  width: 32px;
+  height: 32px;
+  font-size: var(--font-size-caption);
+}
+
+.h5-top-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.h5-top-link {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+.h5-main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-3) var(--gutter) calc(80px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.h5-main .sync-strip {
+  margin-bottom: 0;
+}
+
+.h5-tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom));
+  background: var(--color-surface);
+  box-shadow: 0 -1px 0 var(--color-border-subtle);
+}
+
+.h5-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  height: 52px;
+  color: var(--color-text-nav);
+  font-size: var(--font-size-caption);
+  line-height: 16px;
+  text-decoration: none;
+}
+
+.h5-tab > span {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.h5-tab[aria-current="page"] {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.h5-tab:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+  border-radius: var(--radius-md);
+}
+
+.h5 .toast-stack {
+  bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+.h5-file-input {
+  max-width: 100%;
+  font: inherit;
+  font-size: var(--font-size-body);
+}
+
+.h5-read {
+  display: grid;
+  grid-template-columns: minmax(0, 120px) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.h5-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+/* 黑卡在手机上：一屏一张，里面的块竖着排 */
+.h5 .quest {
+  margin: 0;
+}

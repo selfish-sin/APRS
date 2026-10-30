@@ -20,7 +20,8 @@ import { Link } from "@/lib/router";
 import { useGuild } from "@/lib/store";
 import { SelectField, TextArea, TextField, copyText } from "./bits";
 
-export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true }: { quest: Quest; eyebrow?: string; showCutLink?: boolean; actions?: boolean }) {
+/** onSubmit：点「交」时不开这里的对话框，交给调用方（手机 H5 去「交一版」页）。 */
+export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, onSubmit }: { quest: Quest; eyebrow?: string; showCutLink?: boolean; actions?: boolean; onSubmit?: () => void }) {
   const { view, indicator } = quest;
   const { task, stage, project, cut } = view;
   const { notify } = useGuild();
@@ -177,7 +178,7 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true }
 
       {actions ? (
         <div className="quest-actions">
-          {inHand ? <Button Label={task.status === "returned" ? L.quest.resubmit : L.quest.submit} Style="Accent" onClick={() => setDialog("submit")} /> : null}
+          {inHand ? <Button Label={task.status === "returned" ? L.quest.resubmit : L.quest.submit} Style="Accent" onClick={() => (onSubmit ? onSubmit() : setDialog("submit"))} data-testid="quest-submit" /> : null}
           <Button Label={L.quest.ask} Style="Secondary" onClick={() => setDialog("ask")} />
           {inHand ? <Button Label={L.quest.release} Style="Secondary" onClick={() => setDialog("release")} /> : null}
           {showCutLink && cut ? (
