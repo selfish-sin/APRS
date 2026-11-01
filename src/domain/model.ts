@@ -135,6 +135,8 @@ export interface WorldRules {
   expiryPenalty?: boolean;
   /** 管理员改过的工时与系数：组 → 环节 key → 覆盖值。 */
   rates?: Partial<Record<Group, Record<string, RateOverride>>>;
+  /** 核对周期（SPEC §20.4）：每天 / 每周 / 每两周，改了只影响以后；提前结束的那几次。没写 = 每周。 */
+  checkPeriod?: CheckPeriodRules;
   [key: string]: unknown;
 }
 
@@ -744,6 +746,126 @@ export interface AuditRow extends RowHeader {
 }
 
 // ---------------------------------------------------------------------------
+// 人工核对（SPEC §20）：核对周期 · 导入别人的核对文件 · 拍板
+// ---------------------------------------------------------------------------
+
+/** 核对周期多长：每天 · 每周（周一 0:00 到周日 24:00，默认）· 每两周。 */
+export const CHECK_PERIOD_KIND = ["day", "week", "fortnight"] as const;
+export type CheckPeriodKind = (typeof CHECK_PERIOD_KIND)[number];
+
+/** 从哪个时刻起用哪一种（第一段 from = null：一开始就是）。改周期 = 在「这一期结束以后」加一段。 */
+export interface CheckPeriodSegment {
+  from: IsoDateTime | null;
+  kind: CheckPeriodKind;
+  /** 谁、什么时候改的（第一段没有）。 */
+  byMemberId: Id | null;
+  at: IsoDateTime | null;
+}
+
+/** 「现在结束这一期」：那一期到这里为止，这一期剩下的时间另算一期（编号后面加 .2）。 */
+export interface CheckPeriodClose {
+  at: IsoDateTime;
+  byMemberId: Id;
+}
+
+export interface CheckPeriodRules {
+  segments: CheckPeriodSegment[];
+  closes: CheckPeriodClose[];
+}
+
+/** 一期：编号（2026-W45 · 2026-11-04 · 2026-W45-W46；提前结束后剩下的 2026-W45.2）· 起止（止不含）。 */
+export interface CheckPeriodRef {
+  id: string;
+  kind: CheckPeriodKind;
+  start: IsoDateTime;
+  end: IsoDateTime;
+}
+
+/** 一条核对的结论：对 · 不对（原因）· 改归属（到哪）。「加这一卡」算对，「不要」算不对（原因 drop）。 */
+export const CHECK_VERDICT = ["ok", "wrong", "moved"] as const;
+export type CheckVerdict = (typeof CHECK_VERDICT)[number];
+export const CHECK_REASON = ["not_cut", "not_stage", "old", "unfinished", "other", "drop"] as const;
+export type CheckReason = (typeof CHECK_REASON)[number];
+
+/** 改归属到哪（照命名规范的样子写，换一台电脑也看得懂）。 */
+export interface CheckPlace {
+  stageKey: string | null;
+  cut: number | null;
+  cutSuffix: string;
+  layer: string | null;
+  version: number | null;
+}
+
+export interface CheckConclusion {
+  verdict: CheckVerdict;
+  reason: CheckReason | null;
+  place: CheckPlace | null;
+}
+
+/** 核对文件（arps-check v1）里的一条 = 一版。 */
+export interface CheckEntry extends CheckConclusion {
+  /** 作品 key：项目代号 · 集 · 场 · 卡 · 层 · 流程 · 版本，照命名规范读出来（ANDLC_EP01_SC001_CUT005_A_ANI_v04）；读不出来就是文件名。 */
+  key: string;
+  name: string;
+  path: string | null;
+  size: number | null;
+  mtime: IsoDateTime | null;
+  /** 内容指纹（§20.3）；只有名字的是 null。 */
+  contentHash: string | null;
+  /** 这一版有几种格式（扩展名）。 */
+  formats: string[];
+  /** 「不对」时写的那一句。 */
+  note: string | null;
+  /** 什么时候核的。 */
+  at: IsoDateTime;
+  /** 写回了什么（只有主检查员的有）：核实 · 补录 · 打回 · 加卡，和什么时候。 */
+  written: { action: "verify" | "backfill" | "redo" | "add_cut"; at: IsoDateTime } | null;
+}
+
+/** 导入的一份别人的核对文件（同一个检查员同一期只留最新的一份；旧的归档）。 */
+export interface CheckImportRow extends RowHeader {
+  projectId: Id;
+  periodId: string;
+  period: CheckPeriodRef;
+  /** 检查员（文件里写的成员 id 和昵称；成员 id 不一定在这台设备的工会里）。 */
+  inspectorId: Id;
+  inspectorName: string;
+  /** 文件的生成时间（那台电脑的世界时间）。 */
+  generatedAt: IsoDateTime;
+  /** 那台电脑的时区。 */
+  timeZone: string;
+  checkCode: string;
+  checksum: string;
+  entries: CheckEntry[];
+  fileName: string | null;
+  /** 谁导入的、什么时候（世界时间）。 */
+  byMemberId: Id;
+  at: IsoDateTime;
+}
+
+/** 主检查员处理对不上 / 没对应上的那几条：拍板（定成哪个结论）· 留着（写回的不动，写一句为什么）· 撤销这一条写回。 */
+export const CHECK_RULING = ["decide", "keep", "undo"] as const;
+export type CheckRulingAction = (typeof CHECK_RULING)[number];
+
+export interface CheckRulingRow extends RowHeader {
+  projectId: Id;
+  periodId: string;
+  key: string;
+  action: CheckRulingAction;
+  /** 拍板定成的结论。 */
+  decided: CheckConclusion | null;
+  why: string | null;
+  /** 拍板时这一行的样子（谁核的 · 内容指纹 · 结论）；之后变了（又导入了一份新的）要重新处理。 */
+  basis: string;
+  byMemberId: Id;
+  at: IsoDateTime;
+  /** 留着 / 撤销的是哪几条（主检查员那一版的盘点条目）。 */
+  itemIds: Id[];
+  /** 撤销这一条时退回去的那一份写回（§18.8 的单位）。 */
+  reverted: AuditUnit | null;
+}
+
+// ---------------------------------------------------------------------------
 // 表
 // ---------------------------------------------------------------------------
 
@@ -767,6 +889,8 @@ export interface Tables {
   blocks: BlockRow;
   audits: AuditRow;
   auditItems: AuditItemRow;
+  checkImports: CheckImportRow;
+  checkRulings: CheckRulingRow;
 }
 
 export type TableName = keyof Tables;
@@ -791,6 +915,8 @@ export const TABLE_NAMES: TableName[] = [
   "blocks",
   "audits",
   "auditItems",
+  "checkImports",
+  "checkRulings",
 ];
 
 /** Fields a command may never patch. */

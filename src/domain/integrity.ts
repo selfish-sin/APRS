@@ -30,6 +30,8 @@ const REFS: Partial<Record<TableName, Record<string, TableName>>> = {
   blocks: { pageId: "pages", byMemberId: "members" },
   audits: { projectId: "projects", byMemberId: "members" },
   auditItems: { auditId: "audits", projectId: "projects", taskId: "tasks" },
+  checkImports: { projectId: "projects", byMemberId: "members" },
+  checkRulings: { projectId: "projects", byMemberId: "members" },
 };
 
 const REQUIRED = new Set([
@@ -59,6 +61,10 @@ const REQUIRED = new Set([
   "audits.byMemberId",
   "auditItems.auditId",
   "auditItems.projectId",
+  "checkImports.projectId",
+  "checkImports.byMemberId",
+  "checkRulings.projectId",
+  "checkRulings.byMemberId",
 ]);
 
 const SUBJECT_TABLE = { project: "projects", cut: "cuts", task: "tasks", block: "blocks" } as const;
@@ -144,6 +150,19 @@ export function checkIntegrity(state: WorldState): IntegrityProblem[] {
     if (it.origin === "cell" && !it.taskId) problems.push({ table: "auditItems", id: it.id, field: "taskId", problem: "cell decision without a task" });
     const t = it.taskId ? state.tasks[it.taskId] : undefined;
     if (t && t.projectId !== it.projectId) problems.push({ table: "auditItems", id: it.id, field: "taskId", problem: "task is in another project" });
+  }
+  // 人工核对（SPEC §20）：核对码 · 校验码的样子；拍板挂的盘点条目在同一个项目里。
+  for (const c of Object.values(state.checkImports ?? {})) {
+    if (!/^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){3}$/.test(c.checkCode)) problems.push({ table: "checkImports", id: c.id, field: "checkCode", problem: "not a check code" });
+    if (!/^[0-9a-f]{64}$/.test(c.checksum)) problems.push({ table: "checkImports", id: c.id, field: "checksum", problem: "not a sha256" });
+    if (c.period.id !== c.periodId) problems.push({ table: "checkImports", id: c.id, field: "periodId", problem: "period id differs from period" });
+  }
+  for (const r of Object.values(state.checkRulings ?? {})) {
+    for (const id of r.itemIds) {
+      const it = state.auditItems?.[id];
+      if (!it) problems.push({ table: "checkRulings", id: r.id, field: "itemIds", problem: `→ auditItems/${id} does not exist` });
+      else if (it.projectId !== r.projectId) problems.push({ table: "checkRulings", id: r.id, field: "itemIds", problem: "item is in another project" });
+    }
   }
   for (const s of Object.values(state.submissions)) {
     for (const [field, ref] of [["backfill", s.backfill], ["verified", s.verified]] as const) {

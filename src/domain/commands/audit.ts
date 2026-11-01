@@ -549,7 +549,7 @@ export interface UndoPreview {
   relock: Id[];
 }
 
-function touched(rm: ReadModel, ref: AuditRef): boolean {
+export function touched(rm: ReadModel, ref: AuditRef): boolean {
   const row = rm.get(ref.table, ref.id) as { version: number; archivedAt: string | null } | undefined;
   return !row || row.version !== ref.version || (ref.prev === null && !!row.archivedAt);
 }
@@ -653,3 +653,76 @@ export function undoPreviewOf(rm: ReadModel, auditId: Id): UndoPreview | null {
   return undoPreview(rm, a);
 }
 
+
+// ---------------------------------------------------------------------------
+// 撤销一条写回（SPEC §20.5「撤销这一条」：照 §18.8 的撤销，只退回一个任务的那一份）
+// ---------------------------------------------------------------------------
+
+export interface UnitUndo {
+  changes: Change[];
+  unit: AuditUnit;
+  /** 因为这一条退回去、要锁回去的下游任务。 */
+  relock: Id[];
+}
+
+/**
+ * 只撤销一次盘点写回里的一份（核实 / 补录 / 打回某一个任务）：之后没人动过才能撤；
+ * 它解锁过的下游，上游不再都通过的锁回去（下游已经有人接着做了 → 不能撤）。
+ * 这次盘点的写回记录里去掉这一份（整批撤销时不会再退一次），条目上的「写回了什么」清掉。
+ */
+export function undoOneUnit(rm: ReadModel, a: AuditRow, taskId: Id, kind: AuditUnit["kind"]): UnitUndo {
+  if (kind === "add_cut" || kind === "unlock") rejectT("state", "check_undo_kind");
+  const units = a.written?.units ?? [];
+  const idx = units.findIndex((u) => u.kind === kind && u.taskId === taskId);
+  if (a.status !== "written" || idx < 0) rejectT("state", "check_undo_gone");
+  const unit = units[idx];
+  if (unit.refs.some((r) => touched(rm, r))) rejectT("state", "check_undo_touched");
+  const stages = rm.where("stages", { projectId: a.projectId });
+  const stagesByKey = new Map(stages.map((x) => [x.templateKey, x]));
+  const stageById = new Map(stages.map((x) => [x.id, x]));
+  const simulated = new Map<Id, TaskRow>(rm.where("tasks", { projectId: a.projectId }).map((t) => [t.id, t]));
+  for (const r of unit.refs) if (r.table === "tasks" && r.prev) simulated.set(r.id, { ...simulated.get(r.id)!, ...(r.prev as Partial<TaskRow>) });
+  const byStage = new Map<Id, TaskRow[]>();
+  for (const t of Array.from(simulated.values())) byStage.set(t.stageId, [...(byStage.get(t.stageId) ?? []), t]);
+  const unlockAt = units.findIndex((u) => u.kind === "unlock");
+  const relock: Id[] = [];
+  for (const ref of unlockAt >= 0 ? units[unlockAt].refs : []) {
+    if (ref.table !== "tasks") continue;
+    const t = simulated.get(ref.id);
+    const stage = t ? stageById.get(t.stageId) : undefined;
+    if (!t || !stage || upstreamReady(t, stage, stagesByKey, byStage)) continue;
+    if (touched(rm, ref)) rejectT("state", "check_undo_downstream");
+    relock.push(t.id);
+  }
+  const changes: Change[] = [];
+  for (const ref of unit.refs) {
+    const row = rm.get(ref.table as TableName, ref.id);
+    if (!row) continue;
+    if (ref.prev) {
+      const c = update(ref.table as TableName, row as never, ref.prev as never);
+      if (c) changes.push(c);
+    } else changes.push(archive(ref.table as TableName, row as never));
+  }
+  for (const id of relock) {
+    const t = rm.get("tasks", id);
+    const c = t ? update("tasks", t, { status: "locked" }) : null;
+    if (c) changes.push(c);
+  }
+  for (const it of rm.where("auditItems", { auditId: a.id })) {
+    if (!it.written || it.written.taskId !== taskId || it.written.action !== kind) continue;
+    const c = update("auditItems", it, { written: null });
+    if (c) changes.push(c);
+  }
+  const relocked = new Set(relock);
+  const rest = units
+    .filter((_, i) => i !== idx)
+    .map((u) => (u.kind === "unlock" ? { ...u, refs: u.refs.filter((r) => !(r.table === "tasks" && relocked.has(r.id))) } : u))
+    .filter((u) => u.kind !== "unlock" || u.refs.length);
+  const counts = { ...a.written!.counts };
+  if (kind === "verify") counts.verify = Math.max(0, counts.verify - 1);
+  if (kind === "backfill") counts.backfill = Math.max(0, counts.backfill - 1);
+  if (kind === "redo") counts.redo = Math.max(0, counts.redo - 1);
+  const ac = update("audits", a, { written: { ...a.written!, counts, units: rest } });
+  if (ac) changes.push(ac);
+  return { changes, unit, relock };
+}

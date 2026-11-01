@@ -25,6 +25,8 @@ export const ID_PREFIX = {
   blocks: "blk",
   audits: "aud",
   auditItems: "aui",
+  checkImports: "chi",
+  checkRulings: "chr",
   journal: "jnl",
 } as const;
 

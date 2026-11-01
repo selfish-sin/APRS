@@ -21,7 +21,10 @@ function MyQuests() {
 `cuts`（卡：集 · 场 · 卡号 · 层和张数 · 秒数 · 原画张数）· `tasks`（锁住 · 可接 · 已接 · 待审 · 退回 · 通过 · 收回）·
 `submissions`（版本：版本号 `versionNo` · 规范文件名 · 飞书链接 · 说明 · 谁交的 · 是不是自修 · 准不准时）·
 `reviews`（通过 / 退回 / 自修后通过 · 质量系数 · 意见：层 · 张号 · 标签 · 文字）· `threads`（意见 · 提问上游 · 设定问题 · 要补）·
-`rulings`（拍板 · 要补的卡）· `ledger`（活力点流水：审核那一刻按当时的工时和系数算好落表）。
+`rulings`（拍板 · 要补的卡）· `ledger`（活力点流水：审核那一刻按当时的工时和系数算好落表）·
+`audits` · `auditItems`（交付物盘点，§18；条目多一个 `contentHash` 内容指纹，§20.3）·
+`checkImports`（导入的别人的核对文件，§20.5）· `checkRulings`（核对周期里的拍板 · 留着 · 撤销这一条）；
+核对周期的设置在 `worlds.rules.checkPeriod`（§20.4）。
 
 时间两种：行头的 `createdAt` / `updatedAt` 是真实时间；`at` · `joinedAt` · `claimedAt` · `dueAt` 是**世界时间**
 （`clock.ts` 的 `worldNow`；示范工会冻结在 2026-10-23 10:00 北京时间）。日志每条也有 `worldAt`。
@@ -66,6 +69,11 @@ function MyQuests() {
 | `stage.set_reviewer` · `template.set_rate` · `hub.dispatch` | 管理员 | 指定审核员 · 改工时与系数 · 枢纽派发 |
 | `thread.open` · `thread.reply` · `thread.resolve` | 任何人 | 留意见 / 问上游 / 设定问题 · 回复 · 关掉（要补 = 补好了） |
 | `ruling.make` | 管理员 | 拍板 |
+| `audit.start` · `audit.add` · `audit.step` · `audit.review` · `audit.decide` · `audit.regroup` | 审核员 · 管理员 | 盘点：开始 · 放进来 · 复查（§18） |
+| `audit.write` · `audit.undo` | 管理员 | 写回项目 · 整批撤销 |
+| `check.setPeriod` · `check.closePeriod` | 管理员（主检查员） | 改核对周期（只影响以后）· 现在结束这一期（§20.4） |
+| `check.import` | 审核员 · 管理员 | 导入别人的核对文件（不改项目）（§20.5） |
+| `check.rule` | 管理员（主检查员） | 拍板（对不上的）· 留着 · 撤销这一条写回（§20.5） |
 
 每个命令都有测试（`__tests__/commands.*.test.ts`）；测试里每跑一步都查一遍引用完整性（`integrity.ts`）。
 
@@ -75,6 +83,10 @@ function MyQuests() {
 `questFor` / `questOf`（任务单：工作量 · 倒计时 · 奖励 · 指示器）· `indicatorOf`（收什么、从哪个上游版本收、交到哪个文件夹、规范文件名、交给谁）·
 `reviewQueue` / `canReview` · `growthOf` · `collaboratorsOf` · `timelineOfCut` · `inboxOf`（退回的 · 被问到的 · 要补的）·
 `feedOf`（工会动态）· `enrollOptions`（报到页）· `dispatchPlan` / `estimateOf`（枢纽派发和人数天数估算）· `rateTable` · `overdueTasks` …
+
+人工核对（§20，`check/`，纯函数）：`period.ts`（`periodAt` · `withPeriodKind` · `withClose`，ISO 周）·
+`file.ts`（`liveEntries` 一个检查员一期的核对 · `buildCheckFile` · `readCheckFile` · `checkCodeOf` 核对码 · `checksumOf` 校验码）·
+`brief.ts`（`checkBrief` 简报 .md，字从词典传进来 · `pathCheck`）· `align.ts`（`alignmentOf` 对照表 · `periodAlignments` · `checkMarksOf` 每一版的核对标记 · `unalignedWrites`）。
 
 ## 示范工会（`src/data/demo.ts`）
 

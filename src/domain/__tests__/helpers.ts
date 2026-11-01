@@ -13,12 +13,14 @@ export const SALT = "00112233445566778899aabbccddeeff";
 
 export class TestGuild {
   state: WorldState = emptyWorldState();
-  private ids = seededIds(7);
+  private ids: ReturnType<typeof seededIds>;
   now: IsoDateTime = atWorldClock("2026-10-01", "10:00");
   admin: Id = "";
   adminAccount: Id = "";
 
-  constructor() {
+  /** seed：两份「同一个工会」（一份导入了另一份的备份）各自往下跑时用不同的种子，新 id 不会撞。 */
+  constructor(seed = 7) {
+    this.ids = seededIds(seed);
     const r = this.run(null, "guild.create", { title: "测试工会", nickname: "管理", login: "boss", salt: SALT, hash: hashPasscodeSync(SALT, "secret-1") });
     this.admin = r.memberId;
     this.adminAccount = r.accountId;

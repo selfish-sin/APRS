@@ -17,6 +17,7 @@ import { assignRole, publishTask, setStageLock, setStagePeriod, setStageRate, un
 import { addBlock, archivePage, createPage, moveBlock, removeBlock, renamePage, updateBlock } from "./page";
 import { assignStagePerson, setSetupStep, unassignStagePerson } from "./route";
 import { addAuditItems, decideAuditCell, regroupAudit, reviewAudit, setAuditStep, startAudit, undoAudit, writeAudit } from "./audit";
+import { closeCheckPeriod, importCheck, ruleCheck, setCheckPeriod } from "./check";
 
 export const COMMANDS = {
   "guild.create": createGuild,
@@ -99,6 +100,10 @@ export const COMMANDS = {
   "audit.regroup": regroupAudit,
   "audit.write": writeAudit,
   "audit.undo": undoAudit,
+  "check.setPeriod": setCheckPeriod,
+  "check.closePeriod": closeCheckPeriod,
+  "check.import": importCheck,
+  "check.rule": ruleCheck,
 } as const;
 
 export type CommandName = keyof typeof COMMANDS;
