@@ -8,6 +8,8 @@ import type { DeliveryMark, ThumbRef, WallCell } from "@/domain/audit/deliveries
 import type { AuditThumb } from "@/domain/model";
 import { useI18n } from "@/i18n/I18n";
 import { useFileUrl } from "@/lib/files/FilesProvider";
+import { CheckBadge } from "@/components/check/parts";
+import type { CheckMark } from "@/domain/check/align";
 
 /** 五种状态的图形：✓ · 眼睛 · 文件 · 三角 · 斜线。 */
 export function MarkIcon({ mark, size = 12 }: { mark: DeliveryMark; size?: number }) {
@@ -103,7 +105,7 @@ export function Thumb({ thumb, alt, caption, className }: { thumb: Pick<ThumbRef
 export type WallSize = "s" | "m" | "l";
 
 /** 交付物墙的一格（一卡 × 一环节；几层的卡显示 A 层的图，标「A · B」，旁边每层一个小点）。 */
-export function WallTile({ cell, size, onOpen, label, testId = "wall-cell" }: { cell: WallCell; size: WallSize; onOpen?: () => void; label: string; testId?: string }) {
+export function WallTile({ cell, size, onOpen, label, testId = "wall-cell", check = null }: { cell: WallCell; size: WallSize; onOpen?: () => void; label: string; testId?: string; check?: CheckMark | null }) {
   const { L, f } = useI18n();
   const shown = cell.shown;
   const mark = cell.mark;
@@ -131,13 +133,20 @@ export function WallTile({ cell, size, onOpen, label, testId = "wall-cell" }: { 
       data-mark={mark}
       data-size={size}
       onClick={onOpen}
-      aria-label={`${label} · ${L.audit.mark[mark]}${version ? ` · ${version}` : ""}`}
+      aria-label={`${label} · ${L.audit.mark[mark]}${version ? ` · ${version}` : ""}${check ? ` · ${f(L.check.markAria, { mark: L.check.mark[check] })}` : ""}`}
       data-testid={testId}
       data-stage={cell.stage.templateKey}
       data-cut={cell.cut?.number ?? ""}
+      data-check={check ?? undefined}
     >
       {body}
       <AuditBadge mark={mark} compact={size === "s"} />
+      {/* 这一版的核对标记（§20.6）：左上角（右上角是交付物标记），只有大格子写字 */}
+      {check ? (
+        <span className="audit-tile-check">
+          <CheckBadge kind={check} compact={size !== "l"} testId="tile-check" />
+        </span>
+      ) : null}
       {version && size !== "s" ? <span className="audit-tile-version num">{version}</span> : null}
       {layers.length > 1 ? (
         <span className="audit-tile-layers" aria-label={f(L.audit.layerDots, { list: layers.map((l) => `${l.layer} ${L.audit.mark[l.mark]}`).join(" · ") })}>

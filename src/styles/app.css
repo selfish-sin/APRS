@@ -6074,3 +6074,285 @@ button.cut-chip {
   display: grid;
   gap: var(--space-3);
 }
+
+/* ===========================================================================
+ * 人工核对（SPEC §20）：核对标记 · 一期的状态 · 周期列表 · 对照表 · 简报预览
+ * 只用 tokens.css 的变量；状态 = 字 + 颜色 + 图形（图形在 components/check/parts.tsx）。
+ * ======================================================================== */
+
+.label[data-tone="warning"],
+.t-body-14m[data-tone="warning"] {
+  color: var(--color-status-warning);
+}
+
+.label[data-tone="info"] {
+  color: var(--color-status-info);
+}
+
+.t-body-14m[data-tone="success"] {
+  color: var(--color-status-success);
+}
+
+.t-body-14m[data-tone="danger"] {
+  color: var(--color-status-danger);
+}
+
+/* —— 核对标记 / 归类 —— */
+.check-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-caption);
+  line-height: 1;
+  white-space: nowrap;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+}
+
+.check-badge[data-compact="yes"] {
+  width: 20px;
+  padding: 0;
+  justify-content: center;
+}
+
+.check-badge[data-kind="checked"] {
+  background: var(--color-status-info-bg);
+  color: var(--color-status-info);
+}
+
+.check-badge[data-kind="matched"] {
+  background: var(--color-status-success-bg);
+  color: var(--color-status-success);
+}
+
+.check-badge[data-kind="conflict"] {
+  background: var(--color-status-danger-bg);
+  color: var(--color-status-danger);
+}
+
+.check-badge[data-kind="newer"] {
+  background: var(--color-status-warning-bg);
+  color: var(--color-status-warning);
+}
+
+.check-badge[data-kind="nameOnly"] {
+  background: var(--color-tone-stone-bg);
+  color: var(--color-tone-stone-fg);
+}
+
+.check-icon {
+  flex: none;
+}
+
+.audit-tile-check {
+  position: absolute;
+  left: var(--space-1);
+  top: var(--space-1);
+  display: inline-flex;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+
+.audit-version-label {
+  gap: var(--space-1);
+}
+
+/* —— 一期的状态 —— */
+.period-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-caption);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.period-status[data-status="open"] {
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
+}
+
+.period-status[data-status="waiting"] {
+  background: var(--color-status-warning-bg);
+  color: var(--color-status-warning);
+}
+
+.period-status[data-status="aligned"] {
+  background: var(--color-status-success-bg);
+  color: var(--color-status-success);
+}
+
+/* —— 盘点页：盘点 / 核对周期 两个视图 —— */
+.audit-view-switch {
+  margin-bottom: var(--space-4);
+}
+
+/* —— 周期列表 —— */
+.check-kind {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.check-period-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-period-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.check-period-row > .stack {
+  min-width: 0;
+}
+
+.check-period-counts {
+  overflow-wrap: anywhere;
+}
+
+/* —— 一期的对照表 —— */
+.check-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.check-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+.check-sheets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-sheet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+}
+
+.check-code {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: var(--font-size-body);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.check-table-card {
+  gap: var(--space-3);
+}
+
+.check-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--font-size-body);
+}
+
+.check-table th,
+.check-table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.check-table thead th {
+  font-size: var(--font-size-caption);
+  font-weight: 500;
+  color: var(--color-text-label);
+  white-space: nowrap;
+}
+
+.check-key {
+  min-width: 220px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.check-cell {
+  min-width: 150px;
+}
+
+.check-table .stack {
+  align-items: flex-start;
+}
+
+.check-cell-none {
+  color: var(--color-text-disabled);
+}
+
+.check-table tr[data-needs="yes"][data-handled="no"] > th {
+  box-shadow: inset 3px 0 0 var(--color-status-warning);
+}
+
+.check-decide {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.check-brief {
+  margin: 0;
+  max-height: 420px;
+  overflow: auto;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-caption);
+  line-height: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 599px) {
+  .check-kind {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .check-period-row {
+    padding: var(--space-3);
+  }
+
+  .check-key {
+    min-width: 160px;
+    max-width: 200px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

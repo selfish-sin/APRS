@@ -24,6 +24,10 @@ import { useFiles } from "@/lib/files/FilesProvider";
 import { Link, navigate, useRoute } from "@/lib/router";
 import { useGuild } from "@/lib/store";
 import { ReviewStep, WriteStep } from "./AuditSteps";
+import { CheckPeriodsView, periodsPath } from "./AuditPeriods";
+import { unalignedWrites } from "@/domain/check/align";
+import { checkPeriodRules, periodAt } from "@/domain/check/period";
+import { theWorld } from "@/domain/queries";
 
 export const AUDIT_STEPS = ["intake", "check", "review", "write"] as const;
 export type AuditStepKey = (typeof AUDIT_STEPS)[number];
@@ -43,8 +47,29 @@ export function reviewProgress(c: AuditCheck): { done: number; total: number } {
 }
 
 export function AuditTab({ project, auditId }: { project: ProjectRow; auditId: Id | null }) {
+  const route = useRoute();
   if (auditId) return <AuditRun project={project} auditId={auditId} />;
-  return <AuditOverview project={project} />;
+  // 盘点页两个视图：盘点（§18）· 核对周期（§20.5）
+  const view = route.query.get("view") === "periods" ? "periods" : "audits";
+  return (
+    <>
+      <AuditViewSwitch project={project} view={view} />
+      {view === "periods" ? <CheckPeriodsView project={project} /> : <AuditOverview project={project} />}
+    </>
+  );
+}
+
+function AuditViewSwitch({ project, view }: { project: ProjectRow; view: "audits" | "periods" }) {
+  const { L } = useI18n();
+  return (
+    <div className="chips audit-view-switch" role="group" aria-label={L.check.viewAria}>
+      {(["audits", "periods"] as const).map((v) => (
+        <button key={v} type="button" className="ui-chip" aria-pressed={view === v} onClick={() => navigate(v === "periods" ? periodsPath(project.id) : `/project/${project.id}/audit`, { replace: true })} data-testid={`audit-view-${v}`}>
+          {L.check.view[v]}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -52,7 +77,7 @@ export function AuditTab({ project, auditId }: { project: ProjectRow; auditId: I
 // ---------------------------------------------------------------------------
 
 function AuditOverview({ project }: { project: ProjectRow }) {
-  const { world, me, dispatch, notify } = useGuild();
+  const { world, me, now, dispatch, notify } = useGuild();
   const { L, f, err, monthDay, stageName } = useI18n();
   const route = useRoute();
   const d = useDeliveries(project.id);
@@ -71,6 +96,9 @@ function AuditOverview({ project }: { project: ProjectRow }) {
     return inputs ? reviewProgress(checkAudit(inputs)) : { done: 0, total: 0 };
   };
   const latestP = latest ? progressOf(latest) : null;
+  // 写回了、那一期还没对齐的（§20.7）：历次盘点里标「待对齐」
+  const unaligned = new Set(me ? unalignedWrites(memoryReadModel(world), project.id, me.id, now).map((x) => x.period.id) : []);
+  const periodRules = checkPeriodRules(theWorld(world));
   const start = () => {
     const r = dispatch("audit.start", { projectId: project.id, stageKey: fromStage?.templateKey ?? null }, { quiet: true });
     if (!r.ok) return notify(err(r.error), "Error");
@@ -158,6 +186,11 @@ function AuditOverview({ project }: { project: ProjectRow }) {
                       <span className="label">{a.status === "written" && a.written ? f(L.audit.histWritten, a.written.counts) : f(L.audit.histChecked, p)}</span>
                       {undo?.kept.length ? <span className="label">{f(L.audit.histKept, { n: undo.kept.length })}</span> : null}
                       {a.undone.length ? <span className="label">{f(L.audit.histUndone, { n: a.undone.length })}</span> : null}
+                      {a.status === "written" && a.written && unaligned.has(periodAt(periodRules, a.written.at).id) ? (
+                        <Link to={periodsPath(project.id, periodAt(periodRules, a.written.at).id)} className="tag" data-tone="warning" data-testid="history-pending" aria-label={f(L.check.pendingTagAria, { period: periodAt(periodRules, a.written.at).id })}>
+                          {f(L.check.pendingTag, { period: periodAt(periodRules, a.written.at).id })}
+                        </Link>
+                      ) : null}
                     </li>
                   );
                 })}

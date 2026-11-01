@@ -20,6 +20,9 @@ import { ZeroWizard } from "./ZeroWizard";
 import { LibraryPage } from "./Library";
 import { isAdmin, isReviewer } from "@/domain/commands/core";
 import { AuditTab } from "./Audit";
+import { periodsPath } from "./AuditPeriods";
+import { unalignedWrites } from "@/domain/check/align";
+import { memoryReadModel } from "@/domain/readmodel";
 import { DeliveryWall, useDeliveries, WallViewer, type WallPick } from "@/components/audit/wall";
 import type { DeliveryMark } from "@/domain/audit/deliveries";
 import type { ProjectRow, TaskRow } from "@/domain/model";
@@ -34,13 +37,15 @@ export const PROJECT_TABS = ["route", "grid", "schedule", "library", "activity",
 export type ProjectTab = (typeof PROJECT_TABS)[number];
 
 export function ProjectPage() {
-  const { world, me } = useGuild();
-  const { L, date } = useI18n();
+  const { world, me, now } = useGuild();
+  const { L, f, date } = useI18n();
   const route = useRoute();
   const id = route.segments[1];
   const [reporting, setReporting] = useState(false);
   const project = projectById(world, id);
   const pipeline = useMemo(() => (project ? pipelineOf(world, project.id) : null), [world, project]);
+  // 写回了、那一期还没对齐的（§20.7）：项目页上标「待对齐」
+  const unaligned = useMemo(() => (project && me ? unalignedWrites(memoryReadModel(world), project.id, me.id, now) : []), [world, project, me, now]);
   if (!project || !pipeline) return <NotFound what="project" />;
   if (project.status === "zero") return <ZeroWizard project={project} />;
   const q = route.query.get("tab");
@@ -73,6 +78,17 @@ export function ProjectPage() {
             </span>
             {pipeline.overdue ? <Tag tone="danger">{L.project.overdue}</Tag> : null}
             <Tag tone={project.status === "active" ? "sky" : undefined}>{L.labels.projectStatus[project.status]}</Tag>
+            {unaligned.map((a) =>
+              isReviewer(me) ? (
+                <Link key={a.period.id} to={periodsPath(project.id, a.period.id)} className="tag" data-tone="warning" data-testid="project-check-pending" aria-label={f(L.check.pendingTagAria, { period: a.period.id })}>
+                  {f(L.check.pendingTag, { period: a.period.id })}
+                </Link>
+              ) : (
+                <Tag key={a.period.id} tone="warning">
+                  {f(L.check.pendingTag, { period: a.period.id })}
+                </Tag>
+              )
+            )}
           </div>
           {tab !== "route" ? <RouteHeadline projectId={project.id} /> : null}
         </div>

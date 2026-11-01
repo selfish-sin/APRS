@@ -33,6 +33,9 @@ import { useGuild } from "@/lib/store";
 import { useServer } from "@/lib/server/ServerStore";
 import { NewProjectForm } from "./ProjectSetup";
 import { InvitesTab, QqTab, ServerMemberActions } from "./AdminServer";
+import { CHECK_PERIOD_KIND } from "@/domain/model";
+import { checkPeriodRules, kindAt, pendingSegment, periodAt } from "@/domain/check/period";
+import { localDate } from "@/domain/clock";
 
 const TABS = ["new", "dispatch", "ruling", "members", "invites", "qq", "rates"] as const;
 /** 只在服务器模式出现的几页。 */
@@ -595,6 +598,51 @@ function AccountDialog({ name, login, setLogin, onSave, onClose }: { name: strin
 }
 
 // ---------------------------------------------------------------------------
+// 核对周期（SPEC §20.4）：每天 / 每周 / 每两周；改了只影响以后
+// ---------------------------------------------------------------------------
+
+function CheckPeriodCard() {
+  const { world, now, dispatch, notify } = useGuild();
+  const { L, f, err, monthDay } = useI18n();
+  const rules = checkPeriodRules(theWorld(world));
+  const kind = kindAt(rules, now);
+  const pending = pendingSegment(rules, now);
+  const shown = pending?.kind ?? kind;
+  return (
+    <section className="card" aria-labelledby="check-period-title" data-testid="check-period-settings">
+      <h2 id="check-period-title" className="t-heading-18">
+        {L.check.settingsTitle}
+      </h2>
+      <p className="label">{L.check.settingsLead}</p>
+      <div className="chips" role="group" aria-label={L.check.settingsAria}>
+        {CHECK_PERIOD_KIND.map((k) => (
+          <button
+            key={k}
+            type="button"
+            className="ui-chip"
+            aria-pressed={shown === k}
+            data-testid={`check-period-${k}`}
+            onClick={() => {
+              if (k === shown) return;
+              const r = dispatch("check.setPeriod", { kind: k }, { quiet: true });
+              if (!r.ok) return notify(err(r.error), "Error");
+              const next = pendingSegment(checkPeriodRules(theWorld(r.state)), now);
+              notify(next?.from ? f(L.check.settingsSaved, { date: monthDay(localDate(next.from)), kind: L.check.kind[next.kind] }) : L.check.settingsCancelled, "Neutral");
+            }}
+          >
+            {L.check.kind[k]}
+          </button>
+        ))}
+      </div>
+      <p className="label" data-testid="check-period-now">
+        {f(L.check.settingsNow, { kind: L.check.kind[kind], period: periodAt(rules, now).id })}
+        {pending?.from ? ` · ${f(L.check.settingsPending, { date: monthDay(localDate(pending.from)), kind: L.check.kind[pending.kind] })}` : ""}
+      </p>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // 工时与系数
 // ---------------------------------------------------------------------------
 
@@ -608,6 +656,7 @@ function Rates() {
   const [factor, setFactor] = useState(String(deadlineFactor(world)));
   return (
     <div className="stack">
+      <CheckPeriodCard />
       <section className="card" aria-label={L.admin.rules}>
         <h2 className="t-heading-18">{L.admin.rules}</h2>
         <div className="form-grid">

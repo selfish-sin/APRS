@@ -19,6 +19,8 @@ import { QuestCard } from "@/components/app/quest";
 import { PeopleStack, RouteBar, RouteLegend, RouteStatusBadge } from "@/components/app/route";
 import { SyncStrip } from "@/components/app/sync";
 import { AuditBadge, Hatch, MarkIcon, Thumb, WallTile, type WallSize } from "@/components/audit/parts";
+import { CHECK_BADGE_KINDS, CheckBadge, CheckIcon, PeriodStatusBadge } from "@/components/check/parts";
+import { PERIOD_STATUSES } from "@/domain/check/align";
 import { Avatar, AvatarStack, AvatarTile, Button, Chip, EmptyState, IdentityPill, Input, Menu, StatusPill, Toast } from "@/components/ui";
 import { ICONS } from "@/components/ui/icons";
 import { AVATAR_TONES } from "@/components/ui/avatarTone";
@@ -43,7 +45,12 @@ const G = {
   zh: {
     title: "ARPS · 组件陈列",
     lead: "这里放的就是页面里用的组件和样式，不是截图。颜色、字号、间距、圆角、动效来自 design-system/tokens.json（由 src/styles/tokens.css 生成）；例子里的人和任务来自示范工会。",
-    nav: { foundations: "基础", icons: "图标", base: "基础组件", game: "游戏感", route: "环节路线", audit: "盘点" },
+    nav: { foundations: "基础", icons: "图标", base: "基础组件", game: "游戏感", route: "环节路线", audit: "盘点", check: "人工核对" },
+    check: "人工核对：核对标记 · 一期的状态",
+    checkBadge: "核对标记（5 种 · 加上对照表里的「只核了名字」· 正常 / 只有图形）",
+    checkIcon: "图形：放大镜 · 双勾 · 不等号 · 向上箭头 · 虚线圆 · 名签",
+    periodStatus: "一期的状态（3 种，图形和环节路线同一套）",
+    tileWithCheck: "墙上一格带核对标记（左上角）",
     foundations: "基础：颜色 · 文字 · 间距 · 圆角 · 动效",
     colors: "颜色",
     colorsLead: "名字 · 值 · 用途。状态都是 字 + 颜色 + 图形 一起表示，不只靠颜色。",
@@ -123,7 +130,12 @@ const G = {
   en: {
     title: "ARPS · Component gallery",
     lead: "These are the real components and styles used by the pages, not screenshots. Colors, type sizes, spacing, radii and motion come from design-system/tokens.json (generated from src/styles/tokens.css); people and tasks in the examples come from the demo guild.",
-    nav: { foundations: "Foundations", icons: "Icons", base: "Base", game: "Game feel", route: "Stage route", audit: "Audit" },
+    nav: { foundations: "Foundations", icons: "Icons", base: "Base", game: "Game feel", route: "Stage route", audit: "Audit", check: "Human check" },
+    check: "Human check: check marks · period status",
+    checkBadge: "Check mark (5 · plus “name only” in the comparison · normal / glyph only)",
+    checkIcon: "Glyphs: magnifier · double tick · not-equal · up arrow · dashed circle · name tag",
+    periodStatus: "Period status (3, same glyphs as the stage route)",
+    tileWithCheck: "Wall tile with a check mark (top left)",
     foundations: "Foundations: color · type · spacing · radius · motion",
     colors: "Colors",
     colorsLead: "Name · value · purpose. Every state is shown with text + color + a glyph, never color alone.",
@@ -437,7 +449,7 @@ function Gallery() {
   const g: GText = G[lang];
   const ex = useExamples();
   const [menu, setMenu] = useState("cut");
-  const sections = ["foundations", "icons", "base", "game", "route", "audit"] as const;
+  const sections = ["foundations", "icons", "base", "game", "route", "audit", "check"] as const;
   const group = ex.project?.group ?? "animation";
   const people = ex.people.slice(0, 5).map((m) => ({ id: m.id, Initials: m.nickname, Tone: toneOf(m), title: m.nickname }));
   const tileLabel = (wc: WallCell) => `${wc.cut ? cutOf(wc.cut, group) : ""} · ${stageName(group, wc.stage)}`;
@@ -798,6 +810,56 @@ function Gallery() {
                 })}
               </div>
             ))}
+          </div>
+        </Spec>
+      </Section>
+
+      <Section id="check" title={g.check}>
+        <div className="gallery-two">
+          <Spec name="CheckBadge" title={g.checkBadge} path="src/components/check/parts.tsx">
+            <div className="stack">
+              <div className="gallery-row">
+                {CHECK_BADGE_KINDS.map((k) => (
+                  <CheckBadge key={k} kind={k} testId="gallery-check-badge" />
+                ))}
+              </div>
+              <div className="gallery-row">
+                {CHECK_BADGE_KINDS.map((k) => (
+                  <CheckBadge key={k} kind={k} compact testId="gallery-check-badge" />
+                ))}
+              </div>
+            </div>
+          </Spec>
+          <Spec name="CheckIcon · PeriodStatusBadge" title={`${g.checkIcon} · ${g.periodStatus}`} path="src/components/check/parts.tsx">
+            <div className="stack">
+              <div className="gallery-row">
+                {CHECK_BADGE_KINDS.map((k) => (
+                  <Labeled key={k} label={k}>
+                    <span className="check-badge" data-kind={k} data-compact="yes">
+                      <CheckIcon kind={k} size={16} />
+                    </span>
+                  </Labeled>
+                ))}
+              </div>
+              <div className="gallery-row">
+                {PERIOD_STATUSES.map((st) => (
+                  <PeriodStatusBadge key={st} status={st} />
+                ))}
+              </div>
+            </div>
+          </Spec>
+        </div>
+        <Spec name="WallTile · check" title={g.tileWithCheck} path="src/components/audit/parts.tsx">
+          <div className="gallery-row gallery-tiles">
+            {(["checked", "matched", "conflict", "newer", "alone"] as const).map((k) => {
+              const wc = ex.byMark.get("verified") ?? ex.byMark.get("pending");
+              return (
+                <figure key={k} className="gallery-tile" data-size="m">
+                  {wc ? <WallTile cell={wc} size="m" label={tileLabel(wc)} testId="gallery-wall-tile" check={k} /> : <span className="label">{g.noData}</span>}
+                  <figcaption className="label">{k}</figcaption>
+                </figure>
+              );
+            })}
           </div>
         </Spec>
       </Section>

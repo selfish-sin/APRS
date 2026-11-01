@@ -13,6 +13,7 @@ import { memberById, stageRouteOf } from "@/domain/queries";
 import { localDate } from "@/domain/clock";
 import { U, useI18n } from "@/i18n/I18n";
 import { useGuild } from "@/lib/store";
+import { CheckBadge, useCheckMarks } from "@/components/check/parts";
 
 export function useDeliveries(projectId: Id): Deliveries | null {
   const { world } = useGuild();
@@ -161,6 +162,7 @@ export function DeliveryWall({
   testId?: string;
 }) {
   const { L, f, stage: stageEl, stageName, cut: cutOf } = useI18n();
+  const checkOf = useCheckMarks(d.facts.project.id);
   const [size, setSize] = useState<WallSize>(initialSize);
   const [folded, setFolded] = useState(true);
   const no = useRouteNo(d.facts.project.id);
@@ -232,7 +234,7 @@ export function DeliveryWall({
                       const c = wallCell(d, s, null);
                       return (
                         <figure key={s.id} className="audit-wall-pcell" data-dim={filter !== "all" && c.mark !== filter ? "yes" : undefined}>
-                          <WallTile cell={c} size={size} label={label(s, null)} onOpen={() => onOpen({ stageId: s.id, cutId: null })} testId="wall-pcell" />
+                          <WallTile cell={c} size={size} label={label(s, null)} onOpen={() => onOpen({ stageId: s.id, cutId: null })} testId="wall-pcell" check={checkOf(c.shown)?.mark ?? null} />
                           <figcaption className="label">{stageEl(group, s)}</figcaption>
                         </figure>
                       );
@@ -248,7 +250,7 @@ export function DeliveryWall({
                 </th>
                 {cutCells(cut).map((c) => (
                   <td key={c.stage.id} data-dim={filter !== "all" && c.mark !== filter ? "yes" : undefined}>
-                    <WallTile cell={c} size={size} label={label(c.stage, cut)} onOpen={() => onOpen({ stageId: c.stage.id, cutId: cut.id })} />
+                    <WallTile cell={c} size={size} label={label(c.stage, cut)} onOpen={() => onOpen({ stageId: c.stage.id, cutId: cut.id })} check={checkOf(c.shown)?.mark ?? null} />
                   </td>
                 ))}
               </tr>
@@ -267,6 +269,7 @@ export function DeliveryWall({
 interface VersionTile {
   key: string;
   label: string;
+  version: number | null;
   thumb: { sha256: string } | null;
   name: string | null;
   info: string | null;
@@ -286,12 +289,12 @@ function versionsOf(d: Deliveries, c: DeliveryCell, i18n: ReturnType<typeof useI
     const meta = info
       ? [info.canvas ? f(L.audit.info.canvas, { w: info.canvas.width, h: info.canvas.height }) : null, info.fps ? f(L.audit.info.fps, { fps: info.fps }) : null, info.seconds != null ? f(L.audit.info.seconds, { s: info.seconds.toFixed(1) }) : null].filter(Boolean).join(" · ")
       : null;
-    out.push({ key: e.key, label, thumb: it.thumb, name: it.name, info: meta || null });
+    out.push({ key: e.key, label, version: e.place.version, thumb: it.thumb, name: it.name, info: meta || null });
   }
   for (const s of d.facts.subsByTask.get(c.task.id) ?? []) {
     if (seen.has(`v${s.versionNo}`)) continue;
     // 系统里的这一版：只用它自己的图（没附图就是「没有图」的占位，不借盘点里新版本的图）
-    out.push({ key: s.id, label: vLabel(s.versionNo), thumb: c.subThumbs.get(s.id) ?? null, name: s.fileName, info: i18n.f(i18n.L.audit.sysVersion, { version: vLabel(s.versionNo) }) });
+    out.push({ key: s.id, label: vLabel(s.versionNo), version: s.versionNo, thumb: c.subThumbs.get(s.id) ?? null, name: s.fileName, info: i18n.f(i18n.L.audit.sysVersion, { version: vLabel(s.versionNo) }) });
   }
   return out.sort((a, b) => a.label.localeCompare(b.label));
 }
@@ -299,6 +302,7 @@ function versionsOf(d: Deliveries, c: DeliveryCell, i18n: ReturnType<typeof useI
 export function WallViewer({ d, group, pick, onClose }: { d: Deliveries; group: Group; pick: WallPick; onClose: () => void }) {
   const i18n = useI18n();
   const { L, f, stageName, cut: cutOf } = i18n;
+  const checkOf = useCheckMarks(d.facts.project.id);
   const [pos, setPos] = useState<WallPick>(pick);
   const [layer, setLayer] = useState<string | null>(null);
   const [version, setVersion] = useState<string | null>(null);
@@ -398,7 +402,13 @@ export function WallViewer({ d, group, pick, onClose }: { d: Deliveries; group: 
               {vs.map((v) => (
                 <button key={v.key} type="button" className="audit-version" aria-pressed={v === cur} onClick={() => setVersion(v.key)} data-testid="viewer-version">
                   <Thumb thumb={v.thumb} alt={v.label} caption={v.thumb ? undefined : L.audit.noPicture} />
-                  <span className="num label">{v.label}</span>
+                  <span className="row audit-version-label">
+                    <span className="num label">{v.label}</span>
+                    {(() => {
+                      const m = shown ? checkOf(shown, v.version) : null;
+                      return m ? <CheckBadge kind={m.mark} compact testId="viewer-version-check" /> : null;
+                    })()}
+                  </span>
                 </button>
               ))}
             </div>
@@ -474,6 +484,7 @@ export function CutFilmstrip({ d, cut, group }: { d: Deliveries; cut: CutRow; gr
   const { world } = useGuild();
   const { L, f, stage: stageEl, stageName, cut: cutOf } = useI18n();
   const no = useRouteNo(d.facts.project.id);
+  const checkOf = useCheckMarks(d.facts.project.id);
   const [reviews, setReviews] = useState(false);
   const layers = cut.layers.map((l) => l.name);
   const [layer, setLayer] = useState<string | null>(layers[0] ?? null);
@@ -511,7 +522,7 @@ export function CutFilmstrip({ d, cut, group }: { d: Deliveries; cut: CutRow; gr
               <span className="label">
                 <span className="num">{no.get(s.id) ?? ""}</span> {stageEl(group, s)}
               </span>
-              <WallTile cell={single} size="m" label={`${cutOf(cut, group)} · ${stageName(group, s)}`} onOpen={() => setPick({ stageId: s.id, cutId: cut.id })} />
+              <WallTile cell={single} size="m" label={`${cutOf(cut, group)} · ${stageName(group, s)}`} onOpen={() => setPick({ stageId: s.id, cutId: cut.id })} check={checkOf(c)?.mark ?? null} />
               <figcaption className="label">{c ? captionOf(c, L) : L.audit.stillNothing}</figcaption>
             </figure>
           );
@@ -524,6 +535,7 @@ export function CutFilmstrip({ d, cut, group }: { d: Deliveries; cut: CutRow; gr
               <th scope="col">{L.audit.tableCols.stage}</th>
               <th scope="col">{L.audit.tableCols.system}</th>
               <th scope="col">{L.audit.tableCols.audit}</th>
+              <th scope="col">{L.check.colCheck}</th>
               <th scope="col">{L.audit.tableCols.latest}</th>
               <th scope="col">{L.audit.tableCols.who}</th>
             </tr>
@@ -546,6 +558,12 @@ export function CutFilmstrip({ d, cut, group }: { d: Deliveries; cut: CutRow; gr
                   </td>
                   <td>
                     <AuditBadge mark={c.mark} />
+                  </td>
+                  <td data-testid="cut-check-cell">
+                    {(() => {
+                      const m = checkOf(c);
+                      return m ? <CheckBadge kind={m.mark} /> : <span className="label">—</span>;
+                    })()}
                   </td>
                   <td className="label">{c.fileName ? <U>{c.fileName}</U> : "—"}</td>
                   <td className="label">
@@ -573,6 +591,7 @@ function captionOf(c: DeliveryCell, L: ReturnType<typeof useI18n>["L"]): string 
 export function StageWall({ d, stage, group }: { d: Deliveries; stage: StageRow; group: Group }) {
   const { world } = useGuild();
   const { L, f, cut: cutOf, monthDay, stageName } = useI18n();
+  const checkOf = useCheckMarks(d.facts.project.id);
   const [filter, setFilter] = useState<DeliveryMark | "all">("all");
   const [pick, setPick] = useState<WallPick | null>(null);
   const cuts = stage.grain === "project" ? [null] : d.facts.cuts;
@@ -599,7 +618,7 @@ export function StageWall({ d, stage, group }: { d: Deliveries; stage: StageRow;
             const layers = c.layers.map((l) => l.layer).filter(Boolean);
             return (
               <figure key={c.cut?.id ?? "p"} className="stage-wall-cell" data-testid="stage-wall-cell" data-mark={c.mark} data-cut={c.cut?.number ?? ""}>
-                <WallTile cell={c} size="m" label={c.cut ? cutOf(c.cut, group) : stageName(group, stage)} onOpen={() => setPick({ stageId: stage.id, cutId: c.cut?.id ?? null })} />
+                <WallTile cell={c} size="m" label={c.cut ? cutOf(c.cut, group) : stageName(group, stage)} onOpen={() => setPick({ stageId: stage.id, cutId: c.cut?.id ?? null })} check={checkOf(c.shown)?.mark ?? null} />
                 <figcaption className="stack" data-gap="tight">
                   <span className="row" data-justify="between">
                     <span className="t-body-14m">

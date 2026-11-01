@@ -119,6 +119,22 @@ describe("worlds.rules.checkPeriod：check.setPeriod · check.closePeriod", () =
     expect(periods).toEqual(["2026-11-10", "2026-W45"]);
   });
 
+  it("以后的盘点再核一次同一版：落在新的周期里，以前那一期的核对不变", () => {
+    const { a, p } = twoInspectors();
+    const aud = a.run(a.admin, "audit.start", { projectId: p }).auditId;
+    a.run(a.admin, "audit.add", { auditId: aud, source: { kind: "files", label: null }, items: [item(N(1), H("1"))] });
+    a.run(a.admin, "audit.review", { auditId: aud, itemIds: ids(a, aud, N(1)), verdict: "ok" });
+    setNow(a, at("2026-11-12"));
+    const aud2 = a.run(a.admin, "audit.start", { projectId: p }).auditId;
+    a.run(a.admin, "audit.add", { auditId: aud2, source: { kind: "files", label: null }, items: [item(N(1), H("2"))] });
+    a.run(a.admin, "audit.review", { auditId: aud2, itemIds: ids(a, aud2, N(1)), verdict: "wrong", reason: "old" });
+    const rm = memoryReadModel(a.state);
+    const [w46, w45] = checkPeriodsOf(rm, p, a.now);
+    expect([w46.id, w45.id]).toEqual(["2026-W46", "2026-W45"]);
+    expect(liveEntries(rm, p, a.admin, w45)).toMatchObject([{ key: N(1), verdict: "ok", contentHash: H("1"), at: at("2026-11-04") }]);
+    expect(liveEntries(rm, p, a.admin, w46)).toMatchObject([{ key: N(1), verdict: "wrong", contentHash: H("2"), at: at("2026-11-12") }]);
+  });
+
   it("现在结束这一期：这一期截在这一刻（马上变「等对齐」）；之后的核对落进剩下的那一期（.2）；同一刻再结束 → 被拒", () => {
     const { a, p } = twoInspectors();
     mainChecks(a, p);

@@ -4,6 +4,7 @@ import type { zh } from "./zh";
 
 import { en as nav } from "./ns/nav";
 import { en as audit } from "./ns/audit";
+import { en as check } from "./ns/check";
 import { en as wizard } from "./ns/wizard";
 import { en as profile } from "./ns/profile";
 import { en as stagePage } from "./ns/stagePage";
@@ -33,6 +34,7 @@ import { en as h5 } from "./ns/h5";
 export const en: Shape<typeof zh> = {
   nav,
   audit,
+  check,
   wizard,
   profile,
   stagePage,

@@ -4,6 +4,7 @@
  */
 import { zh as nav } from "./ns/nav";
 import { zh as audit } from "./ns/audit";
+import { zh as check } from "./ns/check";
 import { zh as wizard } from "./ns/wizard";
 import { zh as profile } from "./ns/profile";
 import { zh as stagePage } from "./ns/stagePage";
@@ -33,6 +34,7 @@ import { zh as h5 } from "./ns/h5";
 export const zh = {
   nav,
   audit,
+  check,
   wizard,
   profile,
   stagePage,

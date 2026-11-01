@@ -117,7 +117,8 @@ function extOf(name: string): string {
 
 /**
  * 一个检查员在一期里的核对：这个项目里他复查过的（确认 · 改归属 · 不对 · 加这一卡 · 不要；跳过的不算），
- * 复查的时刻在这一期里，或者写回的时刻在这一期里。同一版核了几次（几次盘点）算最后那次。按作品 key 排（ASCII）。
+ * 复查的时刻在这一期里，或者写回的时刻在这一期里。只看落在这一期里的那几次：以后的盘点再核一次，以前那一期不变。
+ * 同一版这一期里核了几次（几次盘点）算最后那次；这一期里写回过就写上「写回了什么」。按作品 key 排（ASCII）。
  * 「系统说交了没找到」那几格的结论不进来（没有文件可对）。
  */
 export function liveEntries(rm: ReadModel, projectId: Id, memberId: Id, period: Pick<CheckPeriodRef, "start" | "end">): LiveCheckEntry[] {
@@ -125,9 +126,14 @@ export function liveEntries(rm: ReadModel, projectId: Id, memberId: Id, period: 
   if (!facts) return [];
   const ctx = nameContext(facts);
   const audits = new Map(rm.where("audits", { projectId }).map((a) => [a.id, a]));
+  const writtenAt = (it: AuditItemRow): IsoDateTime | null => {
+    const a = audits.get(it.auditId);
+    return it.written && a?.written ? a.written.at : null;
+  };
   const groups = new Map<string, AuditItemRow[]>();
   for (const it of rm.where("auditItems", { projectId })) {
     if (it.origin === "cell" || !it.review || it.review.byMemberId !== memberId || !COUNTED.has(it.review.verdict) || !audits.has(it.auditId)) continue;
+    if (!inPeriod(period, it.review.at) && !inPeriod(period, writtenAt(it))) continue;
     const key = workKey(it.name, ctx);
     const list = groups.get(key);
     if (list) list.push(it);
@@ -135,7 +141,7 @@ export function liveEntries(rm: ReadModel, projectId: Id, memberId: Id, period: 
   }
   const out: LiveCheckEntry[] = [];
   for (const [key, items] of Array.from(groups.entries())) {
-    // 最后那次复查（时刻 → 盘点 id，都只比 ASCII）
+    // 这一期里最后那次复查（时刻 → 盘点 id，都只比 ASCII）
     let last = items[0];
     for (const it of items) {
       const d = Date.parse(it.review!.at) - Date.parse(last.review!.at);
@@ -146,10 +152,10 @@ export function liveEntries(rm: ReadModel, projectId: Id, memberId: Id, period: 
     const review = rep.review!;
     const conclusion = conclusionOf(review);
     if (!conclusion) continue;
-    const audit = audits.get(rep.auditId)!;
-    const w = same.find((i) => i.written)?.written ?? null;
-    const writtenAt = w && audit.written ? audit.written.at : null;
-    if (!inPeriod(period, review.at) && !inPeriod(period, writtenAt)) continue;
+    // 这一期里写回过的那一次（可能是更早那次盘点的）
+    const w = items
+      .filter((i) => inPeriod(period, writtenAt(i)))
+      .sort((a, b) => Date.parse(writtenAt(b)!) - Date.parse(writtenAt(a)!) || cmpStr(b.id, a.id))[0];
     out.push({
       key,
       name: rep.name,
@@ -161,8 +167,8 @@ export function liveEntries(rm: ReadModel, projectId: Id, memberId: Id, period: 
       ...conclusion,
       note: review.text,
       at: review.at,
-      written: w && writtenAt && inPeriod(period, writtenAt) ? { action: w.action, at: writtenAt } : null,
-      itemIds: same.map((i) => i.id).sort(cmpStr),
+      written: w ? { action: w.written!.action, at: writtenAt(w)! } : null,
+      itemIds: Array.from(new Set([...same.map((i) => i.id), ...(w ? items.filter((i) => i.auditId === w.auditId && i.written).map((i) => i.id) : [])])).sort(cmpStr),
       auditId: rep.auditId,
     });
   }
