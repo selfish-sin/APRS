@@ -1,4 +1,5 @@
 /** 盘点测试用：示范工会上跑命令 · 把 tests/fixtures/audit 的假文件夹变成「放进来」的条目（只有名字 · 路径 · 大小，和 zip 里的目录）。 */
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { expect } from "vitest";
@@ -75,7 +76,9 @@ export async function fixtureItems(): Promise<AuditItemInput[]> {
       const c = await readClip(bytesSource(new Uint8Array(readFileSync(p))));
       if (c) info = { kind, canvas: c.canvas, fps: c.fps, frames: c.frames, seconds: c.seconds, folders: c.folders };
     }
-    out.push({ name, path: rel, size, mtime: "2026-10-20T06:00:00.000Z", origin: "file", fingerprint: `${size}:${rel}`, thumb: null, info });
+    // 内容指纹（§20.3）：假文件都不到 2 MB，就是整个文件的 SHA-256
+    const contentHash = `${size}:${createHash("sha256").update(readFileSync(p)).digest("hex")}`;
+    out.push({ name, path: rel, size, mtime: "2026-10-20T06:00:00.000Z", origin: "file", fingerprint: `${size}:${rel}`, contentHash, thumb: null, info });
     if (name.endsWith(".zip")) {
       const entries = await readZipDirectory(bytesSource(new Uint8Array(readFileSync(p))));
       const inside = zipItems({ name, path: rel }, entries ?? []);

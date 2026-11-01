@@ -33,6 +33,7 @@ import type { ReadModel } from "../readmodel";
 import { hoursOf, taskPoints, taskRate } from "../rules";
 import { auditInputs, checkAudit, guessPlace, nameContext, projectFacts } from "../audit/check";
 import { parseName } from "../audit/names";
+import { cleanContentHash } from "../audit/contentHash";
 import { planIsEmpty, writePlan } from "../audit/plan";
 import { addCuts } from "./edit";
 import { archive, guarded, insert, isReviewer, mustAdmin, mustBeOneOf, mustGet, mustMember, ok, optText, rejectT, round1, update, type Ctx } from "./core";
@@ -99,6 +100,8 @@ export interface AuditItemInput {
   origin: "file" | "paste" | "zip";
   container?: string | null;
   fingerprint?: string | null;
+  /** 内容指纹（SPEC §20.3）：只有拖 / 选进来的文件才有。 */
+  contentHash?: string | null;
   thumb?: AuditThumb | null;
   originalSha?: string | null;
   info?: AuditFileInfo | null;
@@ -187,6 +190,7 @@ export const addAuditItems = guarded<AddAuditInput>((rm, input, ctx) => {
       mtime,
       container: cleanName(raw.container, 255),
       fingerprint,
+      contentHash: origin === "file" ? cleanContentHash(raw.contentHash) : null,
       thumb: cleanThumb(raw.thumb),
       originalSha: typeof raw.originalSha === "string" && SHA_RE.test(raw.originalSha) ? raw.originalSha : null,
       info: cleanInfo(raw.info),
@@ -328,6 +332,7 @@ export const decideAuditCell = guarded<DecideCellInput>((rm, input, ctx) => {
       mtime: null,
       container: null,
       fingerprint: null,
+      contentHash: null,
       thumb: null,
       originalSha: null,
       info: null,

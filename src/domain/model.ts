@@ -669,6 +669,11 @@ export interface AuditItemRow extends RowHeader {
   container: string | null;
   /** 指纹 = 大小 + 修改时间 + 缩略图的 SHA-256（认重复、比上次多了什么）。 */
   fingerprint: string | null;
+  /**
+   * 内容指纹（SPEC §20.3）= 大小 + 头尾各 1 MB 的 SHA-256，换一台电脑算出来也一样（`<大小>:<sha256>`）。
+   * 只有名字的（粘贴 · zip 里的 · 格子的结论）是 null；以前的记录没有这个字段 = null。
+   */
+  contentHash?: string | null;
   thumb: AuditThumb | null;
   /** 勾了「小图连原图一起存」：原图在文件仓里的 SHA-256。 */
   originalSha: string | null;

@@ -317,3 +317,48 @@ describe("缩略图只用那一版自己的图", () => {
     expect(cell.subThumbs.get(sub.id)?.sha256).toBe(withFile.sha256);
   });
 });
+
+describe("内容指纹（SPEC §20.3）", () => {
+  it("拖 / 选进来的文件带内容指纹；粘贴的、zip 里的、格子的结论没有（null）；不像内容指纹的值收成 null", async () => {
+    const { d, p, a } = await opened();
+    const items = Object.values(d.state.auditItems).filter((i) => i.auditId === a);
+    const clip = items.find((i) => i.name === "ANDLC_EP01_SC001_CUT001_LO_v01.clip")!;
+    expect(clip.contentHash).toMatch(/^\d+:[0-9a-f]{64}$/);
+    expect(clip.contentHash!.split(":")[0]).toBe(String(clip.size));
+    for (const z of items.filter((i) => i.origin === "zip")) expect(z.contentHash).toBeNull();
+    d.run(d.admin, "audit.add", {
+      auditId: a,
+      source: { kind: "paste", label: null },
+      items: [
+        { name: "ANDLC_EP01_SC001_CUT012_A_ANI_v01.clip", origin: "paste", contentHash: `1:${"a".repeat(64)}` },
+        { name: "ANDLC_EP01_SC001_CUT013_A_ANI_v01.clip", origin: "file", size: 5, contentHash: "not-a-hash" },
+      ],
+    });
+    const after = Object.values(d.state.auditItems).filter((i) => i.auditId === a);
+    expect(after.find((i) => i.name === "ANDLC_EP01_SC001_CUT012_A_ANI_v01.clip")!.contentHash).toBeNull();
+    expect(after.find((i) => i.name === "ANDLC_EP01_SC001_CUT013_A_ANI_v01.clip")!.contentHash).toBeNull();
+    d.run(d.admin, "audit.decide", { auditId: a, taskId: taskOf(d, p, "layout", 11).id, verdict: "elsewhere", link: "https://example.com/drive/folder/LO" });
+    const cell = Object.values(d.state.auditItems).find((i) => i.auditId === a && i.origin === "cell")!;
+    expect(cell.contentHash).toBeNull();
+  });
+
+  it("以前的日志里没有内容指纹：照样重放，读出来当 null（只核了名字）", async () => {
+    const { d, a } = await opened();
+    const base = buildDemoWorld();
+    const entries = d.state.journal.slice(base.journal.length).map((e) => ({
+      ...e,
+      changes: e.changes.map((ch) => {
+        if (ch.op !== "insert" || ch.table !== "auditItems") return ch;
+        const row = { ...ch.row } as Record<string, unknown>;
+        delete row.contentHash;
+        return { ...ch, row } as unknown as typeof ch;
+      }),
+    }));
+    const r = replay(base, entries);
+    expect(r.skipped).toEqual([]);
+    const old = Object.values(r.state.auditItems).filter((i) => i.auditId === a);
+    expect(old.length).toBe(30);
+    expect(old.every((i) => !("contentHash" in i))).toBe(true);
+    expect(old.every((i) => (i.contentHash ?? null) === null)).toBe(true);
+  });
+});

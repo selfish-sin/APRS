@@ -4,6 +4,7 @@
  *   - 文件本身默认不进浏览器：只读名字 · 路径 · 大小 · 修改时间 · 缩略图 · 读出来的信息；
  *   - 缩略图：图片和 .clip 预览缩到长边 640 像素再存（文件仓 = IndexedDB，按内容的 SHA-256，和资料库同一套）；
  *   - 指纹 = 大小 + 修改时间 + 缩略图的 SHA-256（不为了算指纹去读整个大文件）；
+ *   - 内容指纹（SPEC §20.3）= 大小 + 头尾各 1 MB 的 SHA-256：换一台电脑也一样，跨电脑核对用（最多读 2 MB）；
  *   - 一次最多同时读 4 个，能取消；读不出来的当「只有名字」，不报错、不卡住。
  * 纯的部分（认扩展名 · zip 里的条目 · 粘贴的名字 · 指纹）在上面，浏览器里才跑的（画缩略图 · 视频取帧）在下面。
  */
@@ -13,6 +14,7 @@ import { namesFromPaste, splitExt } from "@/domain/audit/names";
 import { blobSource, bytesSource } from "./bytes";
 import { readClip } from "./clip";
 import { readPsdThumbnail, readZipDirectory, type ZipEntry } from "./archive";
+import { contentHashOf } from "./contentHash";
 
 export const THUMB_SIDE = 640;
 export const CONCURRENCY = 4;
@@ -241,6 +243,7 @@ export async function readOne(f: IntakeFile, opts: Pick<IntakeOptions, "store" |
     mtime: file.lastModified ? new Date(file.lastModified).toISOString() : null,
     origin: "file",
     fingerprint: null,
+    contentHash: null,
     thumb: null,
     info: { kind },
   };
@@ -296,6 +299,7 @@ export async function readOne(f: IntakeFile, opts: Pick<IntakeOptions, "store" |
     state = "nameOnly";
   }
   base.fingerprint = fingerprintOf(file.size, file.lastModified || null, base.thumb?.sha256 ?? null, f.path ?? file.name);
+  base.contentHash = await contentHashOf(blobSource(file));
   return { items: [base, ...extra], line: { name: file.name, size: file.size, state, thumb: base.thumb ?? null, info: base.info ?? null } };
 }
 
