@@ -22,7 +22,7 @@ pnpm test           # 数据层 + 存储 + 同步 + 口令 + 服务器（Vitest�
 pnpm build          # → dist/：静态站，Vercel 直接托管；带 manifest.webmanifest + service worker（断网能开）
 pnpm build:single   # → dist-single/index.html：一个文件，JS / CSS 全部内联，用来发预览
 pnpm preview        # 在 4173 端口看 dist
-pnpm smoke          # Playwright 冒烟 + 端到端（先 pnpm build；单文件那项要先 pnpm build:single）
+pnpm smoke          # Playwright 冒烟 + 端到端（先 pnpm build；单文件那项要先 pnpm build:single）；人工核对那项顺手截图到 artifacts/hitl/
 pnpm shots          # 主要页面的截图 → artifacts/shots/（不进仓库）
 pnpm server:build   # → dist-server/：服务器（esbuild 打包，SPEC §19）
 pnpm server:dev     # 本机开发用的服务器 http://localhost:8787（先 pnpm build）
@@ -56,7 +56,7 @@ pnpm server:e2e     # 服务器端到端：H5 375 · 电脑端 · 离线 · 冲�
 | `src/lib/server/` · `src/h5/` | 服务器模式的客户端（同步：乐观执行 + 待上传队列，IndexedDB）· 手机 H5（`h5.html`：我的任务 · 交一版 · 收到的意见） |
 | `deploy/` | 部署的例子（Caddy · nginx · systemd · 备份 · `ssh-deploy.sh`）和「部署（服务器待定）」说明 |
 | `tests/server/` | Playwright：服务器端到端（`playwright.server.config.ts`） |
-| `tests/smoke/` | Playwright：每页打开 0 报错（三套设置）· 端到端主流程 · 断网 · 单文件 · English 每页扫汉字 · 设计稿里的 7 处界面（`ports.spec.ts`）· 交付物盘点（`audit.spec.ts`） |
+| `tests/smoke/` | Playwright：每页打开 0 报错（三套设置）· 端到端主流程 · 断网 · 单文件 · English 每页扫汉字 · 设计稿里的 7 处界面（`ports.spec.ts`）· 交付物盘点（`audit.spec.ts`）· 人工核对（`hitl.spec.ts`：两个浏览器环境当两个检查员，假时钟定在 2026-W45；截图到 `artifacts/hitl/`） |
 
 ## 新依赖
 

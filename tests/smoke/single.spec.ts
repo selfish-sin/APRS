@@ -45,6 +45,43 @@ test("单文件：直接打开，进示范工会，口令错有提示，对的�
   expectClean(errors, "单文件");
 });
 
+test("单文件：核对文件能导出（.json + .md 两个）也能导入（SPEC §20）", async ({ page }, info) => {
+  test.skip(!existsSync(FILE), "没有 dist-single/index.html（先 pnpm build:single）");
+  test.skip(info.project.name !== "zh-CN Asia/Shanghai", "只在一套设置里跑");
+  test.skip(!HAS_PASS, "没有设 ARPS_PASS_ADMIN / ARPS_PASS_MEMBER，跳过");
+  await noExternal(page);
+  const errors = watch(page);
+  await page.goto(`file://${FILE}`, { waitUntil: "networkidle" });
+  await page.getByTestId("open-demo").click();
+  await page.getByTestId("account-admin").click();
+  await page.getByTestId("passcode").fill(PASS.admin);
+  await page.getByTestId("login-submit").click();
+  await expect(page).toHaveURL(/#\/hall/);
+  await page.goto(`file://${FILE}#/projects`, { waitUntil: "networkidle" });
+  const href = (await page.locator("a.project-card:not([data-zero])").first().getAttribute("href")) ?? "";
+  await page.goto(`file://${FILE}${href}/audit?view=periods`, { waitUntil: "networkidle" });
+  await page.getByTestId("check-period-open").first().click();
+  await expect(page.getByTestId("check-detail")).toBeVisible();
+  // 导出：一次两个下载（按内容认 .json / .md）
+  const got: import("@playwright/test").Download[] = [];
+  page.on("download", (d) => got.push(d));
+  await page.getByTestId("check-export").click();
+  await expect.poll(() => got.length, { timeout: 15_000 }).toBe(2);
+  const texts = await Promise.all(got.map(async (d) => readFileSync((await d.path())!, "utf8")));
+  const json = texts.find((t) => t.trimStart().startsWith("{"))!;
+  const md = texts.find((t) => !t.trimStart().startsWith("{"))!;
+  expect(JSON.parse(json)).toMatchObject({ format: "arps-check", formatVersion: 1 });
+  expect(md).toContain(`\`${JSON.parse(json).checkCode}\``);
+  await expect(page.getByTestId("check-brief-md")).toBeVisible();
+  // 导入：读得出来、校验得了（自己的那份不用导；改过一个字的不导）
+  await page.getByTestId("check-import-file").setInputFiles({ name: "mine.json", mimeType: "application/json", buffer: Buffer.from(json) });
+  await expect(page.getByText("这是你自己的核对文件，不用导入").first()).toBeVisible();
+  await page.getByTestId("check-import-paste").fill(json.replace(/"nickname": "([^"]*)"/, '"nickname": "$1x"'));
+  await page.getByTestId("check-import-paste-go").click();
+  await expect(page.getByText("这份核对文件不完整或被改过，没有导入").first()).toBeVisible();
+  expectClean(errors, "单文件 · 核对文件");
+});
+
 test("单文件：不连外网，数字字体内联在文件里", async ({ page }, info) => {
   test.skip(!existsSync(FILE), "没有 dist-single/index.html（先 pnpm build:single）");
   test.skip(info.project.name !== "zh-CN Asia/Shanghai", "只在一套设置里跑");

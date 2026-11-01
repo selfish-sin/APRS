@@ -3,6 +3,9 @@
  * 盘点（SPEC §18.9）测试用的假文件：一整棵假的文件夹树，全是代码画的色块图 + 字「TEST」，不是任何人的作品。
  *
  *   node scripts/make-audit-fixtures.mjs        → tests/fixtures/audit/
+ *   node scripts/make-audit-fixtures.mjs --hitl <目录>  → <目录>/A/EP01/… 和 <目录>/B/EP01/…（SPEC §20.10 冒烟：两个检查员）
+ *       两边是同一套假文件里挑出来的几个；B 那边「换成新的一版」：LO 第 2 卡的图重画了一张（名字不变、内容和修改时间变了）。
+ *       生成到 artifacts/ 下面（不进仓库）。
  *
  * 里面有：假的 .clip（照真实结构拼出 CSFCHUNK · CHNKHead · 几块 CHNKExta · CHNKSQLi · CHNKFoot；
  * SQLite 用 node:sqlite 建，CanvasPreview.ImageData 大到要用溢出页，Layer 表多到要用内部页）· png · 假 psd（图像资源 1036 是一张 JPEG）·
@@ -405,6 +408,35 @@ const files = [
   ["EP01/.DS_Store", Buffer.from([0, 0, 0, 1, 0x42, 0x75, 0x64, 0x31, 0, 0, 0x10, 0])],
   ["EP01/IMG_0001.png", pic("LO", "IMG")],
 ];
+
+// —— §20.10：两个检查员的那两份（只在 --hitl 时写，不动 tests/fixtures）——
+const HITL_PICK = [
+  "EP01/LO/SC001/CUT001/ANDLC_EP01_SC001_CUT001_LO_v01.clip",
+  "EP01/LO/SC001/CUT002/ANDLC_EP01_SC001_CUT002_LO_v01.png",
+  "EP01/LO/SC001/CUT003/ANDLC_EP01_SC001_CUT3_LO_v01.png",
+  "EP01/H/SC001/CUT001/ANDLC_EP01_SC001_CUT001_H_v01.psd",
+  "EP01/BG/SC001/CUT001/ANDLC_EP01_SC001_CUT001_BG_v01.png",
+];
+const HITL_NEWER = { rel: "EP01/LO/SC001/CUT002/ANDLC_EP01_SC001_CUT002_LO_v01.png", data: () => png(picture(320, 180, [176, 196, 222], "LO 002 B", 5)), mtime: new Date("2026-11-03T02:00:00Z") };
+
+if (process.argv[2] === "--hitl") {
+  const dir = process.argv[3];
+  if (!dir) throw new Error("用法：node scripts/make-audit-fixtures.mjs --hitl <目录>");
+  rmSync(dir, { recursive: true, force: true });
+  const byRel = new Map(files);
+  for (const side of ["A", "B"]) {
+    for (const rel of HITL_PICK) {
+      const p = join(dir, side, rel);
+      mkdirSync(dirname(p), { recursive: true });
+      const newer = side === "B" && rel === HITL_NEWER.rel;
+      writeFileSync(p, newer ? HITL_NEWER.data() : byRel.get(rel));
+      const t = newer ? HITL_NEWER.mtime : MTIME;
+      utimesSync(p, t, t);
+    }
+  }
+  console.log(`写好了两个检查员的假文件夹 → ${dir}/A · ${dir}/B（B 的 LO 第 2 卡换成了新的一版）`);
+  process.exit(0);
+}
 
 rmSync(OUT, { recursive: true, force: true });
 for (const [rel, data] of files) {
