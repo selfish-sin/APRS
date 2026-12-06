@@ -19,6 +19,7 @@ import { useStore } from "@/lib/store";
 import { base64ToBytes, bytesToBase64, sha256OfBytes } from "./sha";
 import { imageInfo } from "./image";
 import { openFileStore, type FileStore } from "./store";
+import { desktopVault, isDesktop } from "@/lib/desktop/vault";
 
 export interface AddTarget {
   subjectType: FileSubject;
@@ -90,8 +91,18 @@ function guessMime(name: string, given: string): string {
   return map[ext] ?? "";
 }
 
+/** 桌面版用工会文件夹里的仓（没文件夹的工会落回 IndexedDB）；网页版照旧。 */
+async function openStore(): Promise<FileStore> {
+  const base = await openFileStore();
+  const vault = desktopVault();
+  if (!vault) return base;
+  const { VaultFileStore } = await import("@/lib/desktop/fileStore");
+  const { tauriFs } = await import("@/lib/desktop/tauriFs");
+  return new VaultFileStore(tauriFs, () => vault.currentPath(), base);
+}
+
 export function FilesProvider({ children }: { children: ReactNode }) {
-  const { world, base, dispatch } = useStore();
+  const { world, worldId, base, dispatch } = useStore();
   const remote = useContext(RemoteFilesContext);
   /** 问过服务器的（sha → 什么时候）：一分钟内不再问同一张。 */
   const tried = useRef(new Map<string, number>());
@@ -110,9 +121,11 @@ export function FilesProvider({ children }: { children: ReactNode }) {
   const worldRef = useRef(world);
   worldRef.current = world;
 
+  // 桌面版：文件存在每个工会自己的文件夹里，换了工会要重新打开仓（SPEC §21）。
+  const vaultKey = isDesktop() ? worldId ?? "none" : "browser";
   useEffect(() => {
     let alive = true;
-    openFileStore().then(async (s) => {
+    openStore().then(async (s) => {
       if (!alive) return;
       let keys: string[] = [];
       try {
@@ -127,7 +140,7 @@ export function FilesProvider({ children }: { children: ReactNode }) {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [vaultKey]);
 
   // 示范图放进仓里（示范工会，或者记录里用到了示范图的工会）。
   useEffect(() => {

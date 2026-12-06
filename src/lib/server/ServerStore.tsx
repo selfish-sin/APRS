@@ -342,6 +342,8 @@ export function ServerStoreProvider({ boot, children }: { boot: ServerBoot; chil
       logout: () => void signOut(),
       openDemo: () => undefined,
       openGuild: () => false,
+      openFolder: async () => ({ ok: false, reason: "failed" }),
+      forgetGuild: () => undefined,
       leaveGuild: () => undefined,
       createGuild: async () => ({ ok: false, message: no }),
       resetDemo: () => undefined,

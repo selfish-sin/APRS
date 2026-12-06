@@ -50,7 +50,7 @@ export function LoginPage() {
             <U>{title}</U>
           </span>
           <h1 className="t-title-32">{L.entry.loginTitle}</h1>
-          <p className="muted">{L.entry.loginLead}</p>
+          <p className="muted">{base === "demo" ? L.entry.demoNoPass : L.entry.loginLead}</p>
         </header>
         <form
           className="card"
@@ -100,6 +100,7 @@ export function LoginPage() {
               })}
             </div>
           )}
+          {base === "demo" ? null : (
           <TextField
             label={L.entry.passcode}
             type="password"
@@ -112,8 +113,14 @@ export function LoginPage() {
             error={error ? ph(error) : null}
             data-testid="passcode"
           />
+          )}
+          {base === "demo" && error ? (
+            <p className="error-text" role="alert">
+              {ph(error)}
+            </p>
+          ) : null}
           <div className="form-actions">
-            <Button Label={busy ? L.entry.checking : L.entry.signIn} Style="Accent" type="submit" disabled={busy || !list.length} data-testid="login-submit" />
+            <Button Label={busy ? L.entry.checking : base === "demo" ? L.entry.demoEnterAs : L.entry.signIn} Style="Accent" type="submit" disabled={busy || !list.length} data-testid="login-submit" />
             <Button
               Label={L.entry.otherGuild}
               Style="Ghost"

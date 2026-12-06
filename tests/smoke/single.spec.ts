@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
-import { HAS_PASS, PASS, expectClean, noExternal, watch } from "./helpers";
+import { HAS_PASS, PASS, expectClean, noExternal, watch, fillPasscode } from "./helpers";
 
 const FILE = resolve(process.cwd(), "dist-single/index.html");
 
@@ -19,11 +19,10 @@ test("单文件：直接打开，进示范工会，口令错有提示，对的�
   expect(await page.locator('link[rel="manifest"]').count()).toBe(0);
   await page.getByTestId("open-demo").click();
   await page.getByTestId("account-admin").click();
-  await page.getByTestId("passcode").fill("wrong-passcode");
-  await page.getByTestId("login-submit").click();
-  await expect(page.getByText("口令不对，再试一次")).toBeVisible();
+  // 示范工会不用口令：没有口令格子，点账号就能进（SPEC §21）。
+  await expect(page.getByTestId("passcode")).toHaveCount(0);
   if (HAS_PASS) {
-    await page.getByTestId("passcode").fill(PASS.admin);
+    await fillPasscode(page, PASS.admin);
     await page.getByTestId("login-submit").click();
     await expect(page).toHaveURL(/#\/hall/);
     await page.goto(`file://${FILE}#/projects`, { waitUntil: "networkidle" });
@@ -54,7 +53,7 @@ test("单文件：核对文件能导出（.json + .md 两个）也能导入（SP
   await page.goto(`file://${FILE}`, { waitUntil: "networkidle" });
   await page.getByTestId("open-demo").click();
   await page.getByTestId("account-admin").click();
-  await page.getByTestId("passcode").fill(PASS.admin);
+  await fillPasscode(page, PASS.admin);
   await page.getByTestId("login-submit").click();
   await expect(page).toHaveURL(/#\/hall/);
   await page.goto(`file://${FILE}#/projects`, { waitUntil: "networkidle" });

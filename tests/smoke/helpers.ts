@@ -1,8 +1,18 @@
 /** 冒烟共用：收报错、记下（并挡掉）对外网的请求、登录、看有没有横向滚动。不写死示范数据里的 id。 */
 import { expect, type Page } from "@playwright/test";
 
-export const PASS = { admin: process.env.ARPS_PASS_ADMIN ?? "", member01: process.env.ARPS_PASS_MEMBER ?? "" };
-export const HAS_PASS = !!PASS.admin && !!PASS.member01;
+/**
+ * 示范工会从 v1.4 起不用口令（SPEC §21）：没设环境变量时用一个测试口令（只给测试里新建的工会用）。
+ * 口令格子在示范工会里不显示，fillPasscode 看到才填。
+ */
+export const PASS = { admin: process.env.ARPS_PASS_ADMIN || "smoke-pass-1", member01: process.env.ARPS_PASS_MEMBER || "smoke-pass-2" };
+export const HAS_PASS = true;
+
+/** 有口令格子才填（示范工会没有）。 */
+export async function fillPasscode(page: Page, pass: string) {
+  const box = page.getByTestId("passcode");
+  if (await box.count()) await box.fill(pass);
+}
 
 export type Errors = { console: string[]; page: string[]; failed: string[]; external: string[] };
 
@@ -80,7 +90,7 @@ export async function enterDemo(page: Page) {
 export async function login(page: Page, who: "admin" | "member01", pass = PASS[who]) {
   await expect(page.getByRole("heading", { name: "选账号登录" })).toBeVisible();
   await page.getByTestId(`account-${who}`).click();
-  await page.getByTestId("passcode").fill(pass);
+  await fillPasscode(page, pass);
   await page.getByTestId("login-submit").click();
   await expect(page).toHaveURL(/#\/hall/);
 }

@@ -3,7 +3,7 @@
  * 不写死示范 id：项目、卡、成员都从页面里点进去。
  */
 import { expect, test } from "@playwright/test";
-import { HAS_PASS, createGuild, createProject, enterDemo, expectClean, expectNoPageScrollX, login, noExternal, open, openGrid, watch } from "./helpers";
+import { HAS_PASS, createGuild, createProject, enterDemo, expectClean, expectNoPageScrollX, login, logout, noExternal, open, openGrid, watch, fillPasscode } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await noExternal(page);
@@ -32,17 +32,26 @@ test("进门页：没打开工会时显示进门，版本号在页面里", async
   expectClean(errors, "进门");
 });
 
-test("口令错时有中文提示", async ({ page }) => {
+test("口令错时有中文提示（自己的工会）· 示范工会不用口令", async ({ page }) => {
   const errors = watch(page);
-  await enterDemo(page);
+  // 自己的工会：口令错 / 没填都有中文提示
+  await createGuild(page, "smoke-pass-1");
+  await logout(page);
   await page.getByTestId("account-admin").click();
-  await page.getByTestId("passcode").fill("not-the-passcode");
+  await fillPasscode(page, "not-the-passcode");
   await page.getByTestId("login-submit").click();
   await expect(page.getByText("口令不对，再试一次")).toBeVisible();
-  await page.getByTestId("passcode").fill("");
+  await fillPasscode(page, "");
   await page.getByTestId("login-submit").click();
   await expect(page.getByText("请输口令")).toBeVisible();
   await expectNoPageScrollX(page, "登录");
+  // 示范工会：没有口令格子，点账号直接进（SPEC §21）
+  await page.getByRole("button", { name: "换一个工会" }).click();
+  await page.getByTestId("open-demo").click();
+  await page.getByTestId("account-admin").click();
+  await expect(page.getByTestId("passcode")).toHaveCount(0);
+  await page.getByTestId("login-submit").click();
+  await expect(page).toHaveURL(/#\/hall/);
   expectClean(errors, "登录");
 });
 
@@ -259,7 +268,7 @@ test("管理员的其他操作：视频组项目、改项目、指派外包、�
   if (await menu.isVisible()) await menu.click();
   await page.getByTestId("logout").click();
   await page.getByTestId("account-newbie").click();
-  await page.getByTestId("passcode").fill("newbie-pass");
+  await fillPasscode(page, "newbie-pass");
   await page.getByTestId("login-submit").click();
   await expect(page).toHaveURL(/#\/hall/);
   await expect(page.getByRole("heading", { name: "你好，新同学" })).toBeVisible();

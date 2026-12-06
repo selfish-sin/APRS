@@ -9,7 +9,7 @@
  *   - 控制台 0 报错。
  */
 import { expect, test, type Page } from "@playwright/test";
-import { HAS_PASS, PASS, expectClean, expectNoPageScrollX, noExternal, open, watch } from "./helpers";
+import { HAS_PASS, PASS, expectClean, expectNoPageScrollX, noExternal, open, watch, fillPasscode } from "./helpers";
 
 const ORIGIN = new URL(process.env.SMOKE_BASE_URL ?? "http://localhost:4173").origin;
 const EMPTY = { cookies: [], origins: [] };
@@ -403,12 +403,10 @@ test.describe("English", () => {
       await page.getByTestId("open-demo").click();
       await expect(page.getByRole("heading", { name: "Choose an account" })).toBeVisible();
       await expectEnglish(page, "登录");
-      // 口令错：English 提示
+      // 示范工会不用口令（SPEC §21）：没有口令格子，English 的说明
       await page.getByTestId("account-admin").click();
-      await page.getByTestId("passcode").fill("not-the-passcode");
-      await page.getByTestId("login-submit").click();
-      await expect(page.getByText("Wrong passcode. Try again")).toBeVisible();
-      await page.getByTestId("passcode").fill(PASS.admin);
+      await expect(page.getByTestId("passcode")).toHaveCount(0);
+      await expect(page.getByText("The demo guild has no passcodes", { exact: false })).toBeVisible();
       await page.getByTestId("login-submit").click();
       await expect(page).toHaveURL(/#\/hall/);
       expectClean(errors, "登录");
@@ -443,7 +441,7 @@ test.describe("English", () => {
       await open(page, "/");
       await page.getByTestId("open-demo").click();
       await page.getByTestId("account-member01").click();
-      await page.getByTestId("passcode").fill(PASS.member01);
+      await fillPasscode(page, PASS.member01);
       await page.getByTestId("login-submit").click();
       await expect(page).toHaveURL(/#\/hall/);
       const quest = page.getByTestId("quest-card");

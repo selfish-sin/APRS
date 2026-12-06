@@ -18,6 +18,7 @@ import { useFiles, useFileUrl } from "@/lib/files/FilesProvider";
 import { useGuild } from "@/lib/store";
 import { FileFacts, FileImage, MissingPlaceholder, SaveFileButton } from "./tiles";
 import { SheetStage } from "./SheetView";
+import { ClipPlayer } from "./ClipPlayer";
 
 const MIN_SCALE = 0.05;
 const MAX_SCALE = 16;
@@ -54,6 +55,9 @@ export function Viewer({ files, startId, onClose, forReview = false, focusPinId 
   const [compareId, setCompareId] = useState<Id | null>(null);
   const [compareMode, setCompareMode] = useState<"side" | "slider">("side");
   const live = file ? world.files[file.id] ?? file : null;
+  const { present, getBlob } = useFiles();
+  const clipSha = live?.sha256 ?? null;
+  const clipBlob = useCallback(() => (clipSha ? getBlob(clipSha) : Promise.resolve(null)), [clipSha, getBlob]);
 
   const go = useCallback(
     (d: number) => {
@@ -131,6 +135,12 @@ export function Viewer({ files, startId, onClose, forReview = false, focusPinId 
         <SheetStage key={live.id} file={live} forReview={forReview} panel={panel} focusPinId={focusPinId} />
       ) : isImage ? (
         <ImageStage key={live.id} file={live} forReview={forReview} panel={panel} focusPinId={focusPinId} />
+      ) : fileKind(live) === "clip" && present.has(live.sha256) ? (
+        <div className="viewer-body">
+          <div className="viewer-stage viewer-stage-file">
+            <ClipPlayer key={live.id} getBlob={clipBlob} />
+          </div>
+        </div>
       ) : (
         <div className="viewer-body">
           <div className="viewer-stage viewer-stage-file">

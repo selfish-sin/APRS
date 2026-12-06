@@ -16,3 +16,8 @@ dist-gallery
 /dist-server
 /data
 /data-dev
+
+# 桌面版（Tauri）构建产物
+/dist-desktop
+/src-tauri/target
+/src-tauri/gen

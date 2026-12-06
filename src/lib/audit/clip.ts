@@ -7,7 +7,7 @@
  * 读不出来返回 null（当「只有名字」），不报错、不卡住。
  */
 import { ascii, beUint, type ByteSource } from "./bytes";
-import { openSqlite, type SqlRow, type SqlValue } from "./sqlite";
+import { openSqlite, type SqlRow, type SqliteDb, type SqlValue } from "./sqlite";
 
 /** 尾部先读多少（7 个真文件里 CHNKSQLi 是 0.5–2.4 MB）。 */
 export const CLIP_TAIL_BYTES = 2.5 * 1024 * 1024;
@@ -76,6 +76,24 @@ function topFolders(layers: SqlRow[], root: number | null): string[] {
   }
   const folders = out.filter((x) => x.folder);
   return (folders.length ? folders : out).map((x) => x.name);
+}
+
+/** 找到 .clip 里的 SQLite 并打开（试播也用，SPEC §21.4）。不是 .clip / 读不出来 → null。 */
+export async function loadClipDb(src: ByteSource): Promise<SqliteDb | null> {
+  if (src.size < HEADER + 16) return null;
+  const head = await src.read(0, 8);
+  if (ascii(head, 0, 8) !== "CSFCHUNK") return null;
+  const tailStart = Math.max(HEADER, src.size - CLIP_TAIL_BYTES);
+  const tail = await src.read(tailStart, src.size);
+  let at = findSqliteInTail(tail, tailStart, src.size);
+  let bytes: Uint8Array | null = null;
+  if (at && at.start >= tailStart) bytes = tail.subarray(at.start - tailStart, at.start - tailStart + at.length);
+  else {
+    at = await walkForSqlite(src);
+    if (!at || at.length > MAX_SQLITE || at.start + at.length > src.size) return null;
+    bytes = await src.read(at.start, at.start + at.length);
+  }
+  return openSqlite(bytes);
 }
 
 export async function readClip(src: ByteSource): Promise<ClipInfo | null> {

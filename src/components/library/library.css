@@ -1310,3 +1310,14 @@ table.sheet td[data-pinned="resolved"] {
     height: 44px;
   }
 }
+
+/* 试播（SPEC §21.4） */
+.clip-player { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; height: 100%; min-height: 0; }
+.clip-player-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.clip-player-canvas { max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; border: 1px solid rgba(0, 0, 0, 0.12); }
+.clip-player-bar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.clip-player-range { flex: 1; min-width: 160px; }
+.clip-player-count { font-variant-numeric: tabular-nums; min-width: 11em; }
+.clip-player-loop { display: inline-flex; align-items: center; gap: 4px; }
+.clip-player-note { margin: 0; }
+.clip-player-msg { padding: var(--space-5); text-align: center; }

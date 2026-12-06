@@ -19,6 +19,7 @@ import { accounts as accountsOf, memberById, nowOf, overdueTasks, theWorld } fro
 import { saveToDevice } from "@/lib/download";
 import type { EmbeddedFile, WorldBase, WorldFile } from "@/lib/migrations";
 import { makePasscode, verifyPasscode } from "@/lib/passcode";
+import { desktopVault } from "@/lib/desktop/vault";
 import type { Session } from "@/lib/session";
 import {
   BACKUP_REMIND_DAYS,
@@ -169,6 +170,8 @@ export interface CreateGuildForm {
   nickname: string;
   login: string;
   passcode: string;
+  /** 桌面版：工会存在哪个文件夹（选好的，空的或者还没有工会的）。 */
+  folder?: string;
 }
 
 export interface StoreApi {
@@ -192,6 +195,10 @@ export interface StoreApi {
   openGuild: (worldId: Id) => boolean;
   leaveGuild: () => void;
   createGuild: (form: CreateGuildForm) => Promise<{ ok: true } | { ok: false; message: Say }>;
+  /** 桌面版：打开一个工会文件夹（登记它，再进这个工会）。不是工会文件夹 → not_a_guild。 */
+  openFolder: (path: string) => Promise<{ ok: true } | { ok: false; reason: "not_a_guild" | "failed" }>;
+  /** 桌面版：从列表里拿掉这个工会（文件夹本身不动）。 */
+  forgetGuild: (worldId: Id) => void;
   resetDemo: () => void;
   lastError: DomainError | null;
   clearError: () => void;
@@ -265,7 +272,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   // —— 第一次打开：读目录，打开上次的工会 ——
   useEffect(() => {
-    const box = browserStorage();
+    // 桌面版：工会存在各自的文件夹里（SPEC §21）；网页版照旧用浏览器存储。
+    const vault = desktopVault();
+    const box = vault ? { storage: vault as StorageLike, persistent: true } : browserStorage();
     storageRef.current = box;
     const index = readIndex(box.storage);
     const entry = index.currentWorldId ? indexEntry(index, index.currentWorldId) : undefined;
@@ -385,8 +394,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!cur) return { ok: false, message: t2("还没有打开工会", "No guild is open yet") };
       const account = cur.world.accounts[accountId];
       if (!account || account.archivedAt) return { ok: false, message: t2("找不到这个账号", "Can't find this account") };
-      if (!passcode) return { ok: false, message: t2("请输口令", "Enter the passcode") };
-      const ok = await verifyPasscode(account, passcode);
+      // 示范工会不用口令（公开下载的人也要能进去看；示范数据本来就是编的）。
+      const demo = cur.base === "demo";
+      if (!demo && !passcode) return { ok: false, message: t2("请输口令", "Enter the passcode") };
+      const ok = demo || (await verifyPasscode(account, passcode));
       if (!ok) return { ok: false, message: t2("口令不对，再试一次", "Wrong passcode. Try again") };
       const latest = currentRef.current;
       if (!latest || latest.worldId !== cur.worldId) return { ok: false, message: t2("工会换了，请重新登录", "The guild changed. Please sign in again") };
@@ -446,11 +457,42 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         hash,
       });
       if (!r.ok) return { ok: false, message: errorSay(r.error) };
+      const vault = desktopVault();
+      if (vault && form.folder) await vault.register(worldId, form.folder);
       sweptFor.current = null;
       commit({ worldId, base: "empty", world: r.state, session: { worldId, accountId: r.created.accountId, memberId: r.created.memberId }, skipped: [] });
       return { ok: true };
     },
     [commit]
+  );
+
+  const openFolder = useCallback<StoreApi["openFolder"]>(
+    async (path) => {
+      const vault = desktopVault();
+      const box = storageRef.current;
+      if (!vault || !box) return { ok: false, reason: "failed" };
+      const file = await vault.peek(path);
+      if (!file) return { ok: false, reason: "not_a_guild" };
+      await vault.register(file.worldId, path);
+      const index = readIndex(box.storage);
+      writeIndex(box.storage, upsertIndexEntry(index, { id: file.worldId, title: file.title ?? "", kind: file.base, steps: file.journal.length }));
+      refreshGuilds();
+      return openGuild(file.worldId) ? { ok: true } : { ok: false, reason: "failed" };
+    },
+    [openGuild, refreshGuilds]
+  );
+
+  const forgetGuild = useCallback<StoreApi["forgetGuild"]>(
+    (worldId) => {
+      const box = storageRef.current;
+      const vault = desktopVault();
+      if (!box || !vault) return;
+      vault.forget(worldId);
+      const index = readIndex(box.storage);
+      writeIndex(box.storage, { ...index, worlds: index.worlds.filter((w) => w.id !== worldId), currentWorldId: index.currentWorldId === worldId ? null : index.currentWorldId });
+      refreshGuilds();
+    },
+    [refreshGuilds]
   );
 
   const resetDemo = useCallback(() => {
@@ -626,6 +668,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       logout,
       openDemo,
       openGuild,
+      openFolder,
+      forgetGuild,
       leaveGuild,
       createGuild,
       resetDemo,
@@ -642,7 +686,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       dismissReminder,
       dismissSkipped,
     }),
-    [ready, guilds, world, current?.worldId, current?.base, session, now, me, account, dispatch, login, logout, openDemo, openGuild, leaveGuild, createGuild, resetDemo, lastError, clearError, notice, notify, clearNotice, storageStatus, exportWorld, exportText, worldFile, importWorld, dismissReminder, dismissSkipped]
+    [ready, guilds, world, current?.worldId, current?.base, session, now, me, account, dispatch, login, logout, openDemo, openGuild, openFolder, forgetGuild, leaveGuild, createGuild, resetDemo, lastError, clearError, notice, notify, clearNotice, storageStatus, exportWorld, exportText, worldFile, importWorld, dismissReminder, dismissSkipped]
   );
 
   return <StoreContext.Provider value={api}>{children}</StoreContext.Provider>;
@@ -708,6 +752,8 @@ export function MemoryStoreProvider({ world: initial, worldId, base = "demo", me
       logout: () => undefined,
       openDemo: () => undefined,
       openGuild: () => false,
+      openFolder: async () => ({ ok: false, reason: "failed" }),
+      forgetGuild: () => undefined,
       leaveGuild: () => undefined,
       createGuild: async () => ({ ok: false, message: no }),
       resetDemo: () => undefined,

@@ -9,7 +9,7 @@
  * A = 示范工会里的木星（member01）；B = 测试里现建的成员（测试用口令，不是真的账号）。
  */
 import { expect, test, type Page } from "@playwright/test";
-import { HAS_PASS, createProject, enterDemo, expectClean, expectNoPageScrollX, login, logout, noExternal, open, openGrid, openStage, watch } from "./helpers";
+import { HAS_PASS, createProject, enterDemo, expectClean, expectNoPageScrollX, login, logout, noExternal, open, openGrid, openStage, watch, fillPasscode } from "./helpers";
 
 test.skip(!HAS_PASS, "没有设 ARPS_PASS_ADMIN / ARPS_PASS_MEMBER，跳过");
 
@@ -82,7 +82,7 @@ test("灵活性：指派职位 · 一批派 · 自己认领 · 锁环节 · 发�
   // —— 5. B 认领中割（没这个职位）→ 成功，多一条「自己认领」；认领作画监督被拒，看到中文原因 ——
   await logout(page);
   await page.getByTestId(`account-${B.login}`).click();
-  await page.getByTestId("passcode").fill(B.pass);
+  await fillPasscode(page, B.pass);
   await page.getByTestId("login-submit").click();
   await expect(page).toHaveURL(/#\/hall/);
   await open(page, "/enroll");
@@ -124,7 +124,7 @@ test("灵活性：指派职位 · 一批派 · 自己认领 · 锁环节 · 发�
   // —— 7. B 交 → 管理员审核通过 → C002 下游解锁 ——
   await logout(page);
   await page.getByTestId(`account-${B.login}`).click();
-  await page.getByTestId("passcode").fill(B.pass);
+  await fillPasscode(page, B.pass);
   await page.getByTestId("login-submit").click();
   await page.getByTestId("mini-quest").filter({ hasText: "分镜加一个镜头" }).click();
   const quest = page.getByTestId("quest-card").filter({ hasText: "分镜加一个镜头" });

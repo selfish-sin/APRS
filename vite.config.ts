@@ -1,6 +1,7 @@
 /**
  * 构建：
  *   pnpm build         → dist/（静态站，Vercel 能直接托管；带 manifest + service worker，断网能打开）
+ *   pnpm build:desktop → dist-desktop/（桌面版 Tauri 用的网页部分，没有 service worker）
  *   pnpm build:single  → dist-single/index.html（一个文件，JS / CSS 全部内联，用来发预览）
  *
  * 路由用 hash（#/hall），所以 base = "./"，放在任何路径下、甚至直接打开文件都能用。
@@ -110,23 +111,26 @@ function singleHtml(): Plugin {
 
 export default defineConfig(({ mode }) => {
   const single = mode === "single";
+  // 桌面版（Tauri，SPEC §21）：文件由程序自己带着，不要 service worker，也不要手机 H5 入口。
+  const desktop = mode === "desktop";
   const build = buildId();
   return {
     base: "./",
     plugins: [
       react(),
       { name: "arps-build-meta", transformIndexHtml: (html: string) => html.replace("%ARPS_BUILD%", build) },
-      ...(single ? [singleHtml(), viteSingleFile({ removeViteModuleLoader: true })] : [serviceWorker(build)]),
+      ...(single ? [singleHtml(), viteSingleFile({ removeViteModuleLoader: true })] : desktop ? [] : [serviceWorker(build)]),
     ],
     resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
     define: {
       __SINGLE__: JSON.stringify(single),
+      __DESKTOP__: JSON.stringify(desktop),
       __BUILD__: JSON.stringify(build),
     },
     build: {
-      outDir: single ? "dist-single" : "dist",
+      outDir: single ? "dist-single" : desktop ? "dist-desktop" : "dist",
       // 两个入口：电脑端（index.html，服务器上在 /app/）· 手机 H5（h5.html，服务器上在 /）。单文件版只有电脑端。
-      rollupOptions: single ? undefined : { input: { index: fileURLToPath(new URL("./index.html", import.meta.url)), h5: fileURLToPath(new URL("./h5.html", import.meta.url)) } },
+      rollupOptions: single || desktop ? undefined : { input: { index: fileURLToPath(new URL("./index.html", import.meta.url)), h5: fileURLToPath(new URL("./h5.html", import.meta.url)) } },
       emptyOutDir: true,
       copyPublicDir: !single,
       sourcemap: false,

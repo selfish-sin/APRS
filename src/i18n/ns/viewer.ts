@@ -80,6 +80,20 @@ export const zh = {
   noIssues: "没查出问题。",
   cellNotes: "格子上的意见",
   noCellNotes: "还没有。选一个格子，点「在这里留意见」。",
+  // 试播（SPEC §21.4）
+  clipTab: "试播",
+  clipLoading: "正在读这个 .clip…",
+  clipFailed: "这个文件试播不了（读不出动画）。可以下载下来用 CSP 打开。",
+  clipPlay: "播放",
+  clipPause: "暂停",
+  clipPrev: "上一帧",
+  clipNext: "下一帧",
+  clipFrame: "第几帧",
+  clipCount: "第 {n} / {total} 帧 · {s} 秒",
+  clipLoop: "循环",
+  clipFacts: "{w}×{h} · {fps} 帧/秒 · {n} 条动画轨",
+  clipPreparing: "正在准备 {n}/{total}",
+  clipNote: "预览：蒙版、特殊混合模式、摄像机移动不算",
 };
 
 export const en: Shape<typeof zh> = {
@@ -161,4 +175,17 @@ export const en: Shape<typeof zh> = {
   noIssues: "No problems found.",
   cellNotes: "Notes on cells",
   noCellNotes: "None yet. Select a cell, then click “Comment on …”.",
+  clipTab: "Play",
+  clipLoading: "Reading this .clip…",
+  clipFailed: "Can't play this file (no animation found). Download it and open it in CSP.",
+  clipPlay: "Play",
+  clipPause: "Pause",
+  clipPrev: "Previous frame",
+  clipNext: "Next frame",
+  clipFrame: "Frame",
+  clipCount: "Frame {n} / {total} · {s} s",
+  clipLoop: "Loop",
+  clipFacts: "{w}×{h} · {fps} fps · {n} animation tracks",
+  clipPreparing: "preparing {n}/{total}",
+  clipNote: "Preview: masks, special blend modes and camera moves are ignored",
 };

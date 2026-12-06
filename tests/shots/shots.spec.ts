@@ -1,4 +1,5 @@
 /** 主要页面的截图：artifacts/shots/<页>-<desktop|mobile>.png。页面里的口令框都是空的。 */
+import { fillPasscode } from "../smoke/helpers";
 import { expect, test, type Page } from "@playwright/test";
 import { HAS_PASS, enterDemo, login, logout, noExternal, open } from "../smoke/helpers";
 
@@ -173,7 +174,7 @@ test.describe("English", () => {
     const shot = (name: string) => page.screenshot({ path: `artifacts/shots/${name}-${tag}.png`, fullPage: true });
     const signIn = async (who: "admin" | "member01") => {
       await page.getByTestId(`account-${who}`).click();
-      await page.getByTestId("passcode").fill(who === "admin" ? process.env.ARPS_PASS_ADMIN! : process.env.ARPS_PASS_MEMBER!);
+      await fillPasscode(page, who === "admin" ? process.env.ARPS_PASS_ADMIN! : process.env.ARPS_PASS_MEMBER!);
       await page.getByTestId("login-submit").click();
       await expect(page).toHaveURL(/#\/hall/);
     };

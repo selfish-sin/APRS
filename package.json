@@ -1,6 +1,6 @@
 {
   "name": "arps-guild",
-  "version": "0.1.0",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.28.0",
@@ -21,15 +21,23 @@
     "gallery": "vite build -c vite.gallery.config.ts",
     "server:build": "node scripts/build-server.mjs",
     "server:dev": "node scripts/server-dev.mjs",
-    "server:e2e": "playwright test -c playwright.server.config.ts"
+    "server:e2e": "playwright test -c playwright.server.config.ts",
+    "build:desktop": "vite build --mode desktop",
+    "tauri": "tauri"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-fs": "^2.8.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "xlsx": "file:vendor/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
+    "@tauri-apps/cli": "^2.13.0",
     "@types/node": "^20.17.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",

@@ -136,8 +136,8 @@ test("主流程：开项目 → 派发 → 报到拿任务单 → 交 → 退回
   const file = await download.path();
   const text = readFileSync(file, "utf8");
   expect(JSON.parse(text)).toMatchObject({ format: "arps-guild-world", formatVersion: 1, base: "demo" });
-  expect(text).not.toContain(process.env.ARPS_PASS_ADMIN!);
-  expect(text).not.toContain(process.env.ARPS_PASS_MEMBER!);
+  if (process.env.ARPS_PASS_ADMIN) expect(text).not.toContain(process.env.ARPS_PASS_ADMIN);
+  if (process.env.ARPS_PASS_MEMBER) expect(text).not.toContain(process.env.ARPS_PASS_MEMBER);
   expectClean(errors, "主流程");
 
   const fresh = await browser.newContext({ baseURL: info.project.use.baseURL, locale: info.project.use.locale, timezoneId: info.project.use.timezoneId, serviceWorkers: "block", storageState: ZH_STATE });
