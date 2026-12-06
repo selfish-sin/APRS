@@ -113,3 +113,20 @@ export const PROJECT_TEMPLATES: Record<ProjectTemplateKey, ProjectTemplate> = {
 export function positionTemplate(tpl: ProjectTemplateKey | null | undefined, key: string): PositionTemplate | undefined {
   return tpl ? PROJECT_TEMPLATES[tpl]?.positions.find((x) => x.key === key) : undefined;
 }
+
+/**
+ * 工种（SPEC §22.1）：成员自己的长期分工，和权限（管理员 / 审核员 / 成员）分开。
+ * 默认 = 动画职位表 + 视频职位表（同 key 只留一个），按 统筹 / 前期 / 中期 / 后期 分组。
+ * 第一个是主工种。
+ */
+export const CRAFTS: PositionTemplate[] = (() => {
+  const out: PositionTemplate[] = [];
+  for (const p of [...ANIM_POSITIONS, ...VIDEO_POSITIONS]) if (!out.some((x) => x.key === p.key)) out.push(p);
+  return out;
+})();
+
+export const MAX_CRAFTS = 6;
+
+export function craftOf(key: string): PositionTemplate | undefined {
+  return CRAFTS.find((c) => c.key === key);
+}

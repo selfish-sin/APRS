@@ -2,9 +2,9 @@
  * 资料库的文件（SPEC §11.1）：文件本身在 IndexedDB，这里只记信息。
  *   file.add · file.rename · file.tag · file.move（换挂的地方）· file.archive
  */
-import { FILE_SUBJECT, type FileSubject, type Id } from "../model";
+import { FILE_SOURCE_KIND, FILE_SUBJECT, type FileSource, type FileSubject, type Id } from "../model";
 import type { ReadModel } from "../readmodel";
-import { guarded, insert, isReviewer, mustBeOneOf, mustGet, mustMember, ok, rejectT, update, type Ctx } from "./core";
+import { guarded, insert, isReviewer, mustBeOneOf, mustGet, mustMember, ok, optNumber, optText, rejectT, update, type Ctx } from "./core";
 import { uc } from "../text";
 import { optFileName } from "./validate";
 
@@ -83,6 +83,19 @@ export interface AddFileInput {
   tags?: string[];
   /** 放进资料库时可以顺手说是哪个环节的。 */
   stageKey?: string | null;
+  note?: string | null;
+  source?: FileSource | null;
+  workHours?: number | null;
+}
+
+/** 来源（§22.2）：从哪来 + 大概的路径 + 文件自己的修改时间。 */
+export function optSource(value: unknown): FileSource | null {
+  if (value === undefined || value === null) return null;
+  const v = value as Partial<FileSource>;
+  const kind = mustBeOneOf(v.kind, FILE_SOURCE_KIND, "来源");
+  const path = optText(v.path, 300);
+  const t = typeof v.modifiedAt === "string" && !Number.isNaN(Date.parse(v.modifiedAt)) ? v.modifiedAt : null;
+  return { kind, path, modifiedAt: t };
 }
 
 export const addFile = guarded<AddFileInput>((rm, input, ctx) => {
@@ -126,8 +139,37 @@ export const addFile = guarded<AddFileInput>((rm, input, ctx) => {
     tags: mustTags(input.tags),
     byMemberId: me.id,
     at: ctx.worldNow,
+    ...extras(input),
   });
   return ok([f.change], { fileId: f.row.id });
+});
+
+function extras(input: { note?: unknown; source?: unknown; workHours?: unknown }) {
+  const out: { note?: string; source?: FileSource; workHours?: number } = {};
+  const note = optText(input.note, 200);
+  if (note) out.note = note;
+  const source = optSource(input.source);
+  if (source) out.source = source;
+  const wh = optNumber(input.workHours, "作画时间", 0, 100_000);
+  if (wh) out.workHours = Math.round(wh * 100) / 100;
+  return out;
+}
+
+export interface AnnotateFileInput {
+  fileId: Id;
+  /** 不写 = 不改；null / 空 = 清掉。 */
+  note?: string | null;
+  source?: FileSource | null;
+}
+
+/** 改标注和来源（§22.2）：传的人、审核员、管理员。 */
+export const annotateFile = guarded<AnnotateFileInput>((rm, input, ctx) => {
+  const f = mustEditable(rm, ctx, input.fileId);
+  const patch: { note?: string | null; source?: FileSource | null } = {};
+  if (input.note !== undefined) patch.note = optText(input.note, 200);
+  if (input.source !== undefined) patch.source = optSource(input.source);
+  const ch = update("files", f, patch);
+  return ok(ch ? [ch] : [], { fileId: f.id });
 });
 
 function mustEditable(rm: ReadModel, ctx: Ctx, fileId: Id) {

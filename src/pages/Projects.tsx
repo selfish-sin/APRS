@@ -5,6 +5,7 @@
 import { useMemo } from "react";
 import { Empty, Tag } from "@/components/app/bits";
 import { PeopleStack, RouteStatusIcon } from "@/components/app/route";
+import { ExportAllBriefs } from "@/components/app/work";
 import { FileImage } from "@/components/library/tiles";
 import { isAdmin } from "@/domain/commands/core";
 import { U, useI18n } from "@/i18n/I18n";
@@ -54,6 +55,7 @@ export function ProjectsPage() {
           {admin ? <p className="label">{L.wizard.newLead}</p> : null}
         </div>
         <div className="page-head-actions">
+          <ExportAllBriefs />
           {admin ? (
             <Link to={newHref} className="ui-button projects-new" data-style="Primary" data-size="Medium" data-testid="projects-new">
               + {L.project.newProject}

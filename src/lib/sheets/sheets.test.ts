@@ -71,8 +71,11 @@ describe("导出汇报", () => {
 
   it("七张表（§18 多了「交付物盘点」「还差多少」）：表名、表头照工会的表，行数对得上", () => {
     const tables = buildReport(s, andlc.id, REPORT_KEYS);
-    expect(tables.map((t) => t.name)).toEqual(["进度总表", "项目规划表", "卡 × 环节", "必要劳动时间统计表", "审核记录", "交付物盘点", "还差多少"]);
-    const [progress, plan, grid, hours, reviews, audit, remaining] = tables;
+    expect(tables.map((t) => t.name)).toEqual(["进度简报", "工期核实", "进度总表", "项目规划表", "卡 × 环节", "必要劳动时间统计表", "审核记录", "交付物盘点", "还差多少"]);
+    const [brief, work, progress, plan, grid, hours, reviews, audit, remaining] = tables;
+    expect(brief.rows[2][0]).toBe("现在到哪一段");
+    expect(brief.rows[2][1]).toBe("中期");
+    expect(work.rows.at(-1)![0]).toBe("合计");
     // 交付物盘点：最近一次盘点的每一条（示范：安娜的旅程 10-23 那次）；还差多少：合计一行 + 每个环节一行
     expect(audit.header).toEqual(["卡", "环节", "层", "结果", "文件名", "版本", "问题", "复查人", "结论"]);
     expect(audit.rows.length).toBeGreaterThan(50);
@@ -118,7 +121,7 @@ describe("导出汇报", () => {
       expect(rows[0]).toEqual(t.header);
       expect(rows.length).toBe(t.rows.length + 1);
     });
-    const plan = tables[1];
+    const plan = tables[3];
     const over = plan.styles.find((x) => x.s === "over")!;
     const cell = back.Sheets[plan.name][XLSX.utils.encode_cell({ r: over.r + 1, c: over.c })];
     expect(cell.v).toBe("超");
@@ -131,7 +134,7 @@ describe("导出汇报", () => {
     expect(csv.startsWith("﻿时间,卡,环节,版本")).toBe(true);
     const muxing = q.members(s).find((m) => m.nickname === "木星")!;
     const rec = memberRecord(s, muxing.id);
-    expect(rec.map((t) => t.name)).toEqual(["我的任务", "工时", "活力点流水"]);
+    expect(rec.map((t) => t.name)).toEqual(["我的任务", "工时", "活力点流水", "我登记的工时"]);
     expect(rec[2].rows.length).toBe((q.indexOf(s).ledgerByMember.get(muxing.id) ?? []).length);
     // English：表名、表头、环节、任务名、流水种类都是英文（项目名、昵称、人写的备注照原样）
     const recEn = memberRecord(s, muxing.id, "en");

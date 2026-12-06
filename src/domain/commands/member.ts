@@ -3,8 +3,9 @@
  * 账号只存 salt + 哈希；改口令、重置口令都由页面先算好哈希再交给命令。
  */
 import { AVATAR_TONE, ROLE, type AvatarToneName, type Change, type Id, type Role } from "../model";
-import { archive, guarded, insert, isAdmin, mustAdmin, mustBeOneOf, mustGet, mustMember, mustText, ok, rejectT, update } from "./core";
+import { archive, guarded, insert, isAdmin, mustAdmin, mustBeOneOf, mustGet, mustMember, mustText, ok, optText, rejectT, update } from "./core";
 import { uc } from "../text";
+import { CRAFTS, MAX_CRAFTS } from "../positions";
 import { loginTaken, mustHash, mustLogin, mustNickname, mustSalt, nicknameTaken } from "./validate";
 
 function toneFor(rm: { where: (t: "members") => { tone: AvatarToneName }[] }): AvatarToneName {
@@ -16,6 +17,19 @@ export interface JoinMemberInput {
   nickname: string;
   role?: Role;
   tone?: AvatarToneName;
+  crafts?: string[];
+}
+
+/** 工种（§22.1）：只收职位表里有的 key，去重，最多 MAX_CRAFTS 个。 */
+export function mustCrafts(value: unknown): string[] {
+  const list = Array.isArray(value) ? value : [];
+  const out: string[] = [];
+  for (const k of list) {
+    if (typeof k !== "string" || !CRAFTS.some((c) => c.key === k)) rejectT("invalid", "craft_unknown");
+    if (!out.includes(k)) out.push(k);
+  }
+  if (out.length > MAX_CRAFTS) rejectT("invalid", "crafts_max", { max: MAX_CRAFTS });
+  return out;
 }
 
 /** 管理员把一个新成员加进工会。 */
@@ -25,7 +39,8 @@ export const joinMember = guarded<JoinMemberInput>((rm, input, ctx) => {
   if (nicknameTaken(rm, ctx, nickname)) rejectT("invalid", "nickname_taken", { name: uc(nickname) });
   const role = input.role ? mustBeOneOf(input.role, ROLE, "角色") : "member";
   const tone = input.tone ? mustBeOneOf(input.tone, AVATAR_TONE, "头像色") : toneFor(rm);
-  const m = insert(ctx, "members", { nickname, role, joinedAt: ctx.worldNow, tone });
+  const crafts = input.crafts ? mustCrafts(input.crafts) : undefined;
+  const m = insert(ctx, "members", { nickname, role, joinedAt: ctx.worldNow, tone, ...(crafts?.length ? { crafts } : {}) });
   return ok([m.change], { memberId: m.row.id });
 });
 
@@ -83,20 +98,24 @@ export interface UpdateMemberInput {
   memberId: Id;
   nickname?: string;
   tone?: AvatarToneName;
+  crafts?: string[];
+  bio?: string | null;
 }
 
-/** 改昵称 / 头像色：自己或管理员。 */
+/** 改昵称 / 头像色 / 工种 / 介绍：自己或管理员。 */
 export const updateMember = guarded<UpdateMemberInput>((rm, input, ctx) => {
   const me = mustMember(rm, ctx);
   const target = mustGet(rm, ctx, "members", input.memberId, "成员");
   if (target.id !== me.id && !isAdmin(me)) rejectT("forbidden", "profile_own_only");
-  const patch: { nickname?: string; tone?: AvatarToneName } = {};
+  const patch: { nickname?: string; tone?: AvatarToneName; crafts?: string[]; bio?: string | null } = {};
   if (input.nickname !== undefined) {
     const nickname = mustNickname(input.nickname);
     if (nicknameTaken(rm, ctx, nickname, target.id)) rejectT("invalid", "nickname_taken", { name: uc(nickname) });
     patch.nickname = nickname;
   }
   if (input.tone !== undefined) patch.tone = mustBeOneOf(input.tone, AVATAR_TONE, "头像色");
+  if (input.crafts !== undefined) patch.crafts = mustCrafts(input.crafts);
+  if (input.bio !== undefined) patch.bio = optText(input.bio, 80);
   const ch = update("members", target, patch);
   const changes = ch ? [ch] : [];
   if (patch.nickname) {

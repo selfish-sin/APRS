@@ -1,7 +1,24 @@
 # 更新记录 · Changelog
 
-版本号跟着 `package.json` 和 `src-tauri/tauri.conf.json`（读的是同一个）。发布时推一个同名标签（例如 `v1.4.0`）。
-Version numbers follow `package.json` (Tauri reads the same one). Release by pushing a matching tag such as `v1.4.0`.
+版本号跟着 `package.json` 和 `src-tauri/tauri.conf.json`（读的是同一个）。发布时推一个同名标签（例如 `v1.5.0`）。
+Version numbers follow `package.json` (Tauri reads the same one). Release by pushing a matching tag such as `v1.5.0`.
+
+## 1.5.0 · 2026-12
+
+**人员 · People**
+- 成员有了工种（照动画制作的常见分工，第一个是主工种），和权限分开；成员名单能按统筹 / 前期 / 中期 / 后期筛。· Members have crafts (main craft first), separate from permissions; filter the member list by craft group.
+- 成员主页多了：手上的任务、参与的项目（在人员表里的职位）、登记的工时。· Member pages show tasks in hand, projects with positions, and logged hours.
+
+**文件 · Files**
+- 每个文件可以写标注、来源（本机 / 飞书 / QQ / 微信 / 网盘……）和大概的位置；桌面版选文件自动记下完整路径。· Files carry a note, a source and a rough location; the desktop app records the full path.
+- .clip 放进来时读出 CSP 记的累计作画时间。· .clip files record CSP's drawing time.
+
+**工期 · Hours**
+- 任务上登记工时；项目的「工期登记核实」把估算、登记、软件时间、核实放一张表，对不上的标出来，审核员核实。· Log hours on tasks; the project's Hours check tab compares estimate, logged, software and confirmed hours and flags mismatches.
+
+**进度简报 · Progress brief**
+- 到哪一段、正在做的环节、最后登记的日子；能复制成文字或导出 Excel，也能一次导出全部项目。· Phase, stages in progress and last entry date; copy as text or export to Excel, for one project or all.
+- 桌面版导出文件时弹「另存为」。· The desktop app asks where to save exports.
 
 ## 1.4.0 · 2026-12
 

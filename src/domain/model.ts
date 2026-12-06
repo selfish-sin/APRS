@@ -151,6 +151,10 @@ export interface MemberRow extends RowHeader {
   /** 世界时间。 */
   joinedAt: IsoDateTime;
   tone: AvatarToneName;
+  /** 工种（职位 key，照 positions.ts；第一个 = 主工种）。和 role（权限）是两回事。SPEC §22.1 */
+  crafts?: string[];
+  /** 一句话介绍（擅长什么、在哪儿能找到人）。 */
+  bio?: string | null;
 }
 
 /**
@@ -361,6 +365,28 @@ export interface TaskRow extends RowHeader {
   extra?: ExtraTask | null;
   /** 验收时打回重做的（重做通过以后清掉）。 */
   redo?: boolean;
+  /** 人工登记的工时（SPEC §22.3）。 */
+  worklog?: WorkEntry[];
+  /** 审核员 / 管理员核实过的工时（以这个为准）。 */
+  workCheck?: WorkCheck | null;
+}
+
+/** 一条工时登记：哪天、几小时、做了什么。 */
+export interface WorkEntry {
+  /** 在这张任务里的编号（w1、w2 …）。 */
+  id: string;
+  memberId: Id;
+  date: IsoDate;
+  hours: number;
+  note: string | null;
+  at: IsoDateTime;
+}
+
+export interface WorkCheck {
+  hours: number;
+  note: string | null;
+  byMemberId: Id;
+  at: IsoDateTime;
 }
 
 export const EXTRA_KIND = ["extra", "fix", "setting"] as const;
@@ -519,6 +545,23 @@ export interface FileRow extends RowHeader {
   tags: string[];
   byMemberId: Id;
   at: IsoDateTime;
+  /** 标注：这是什么、要注意什么（SPEC §22.2）。 */
+  note?: string | null;
+  /** 从哪收来的（方便核对）。 */
+  source?: FileSource | null;
+  /** .clip 里软件记的累计作画时间（小时，CanvasWorkTime）。 */
+  workHours?: number | null;
+}
+
+export const FILE_SOURCE_KIND = ["local", "feishu", "qq", "wechat", "netdisk", "person", "paste", "other"] as const;
+export type FileSourceKind = (typeof FILE_SOURCE_KIND)[number];
+
+export interface FileSource {
+  kind: FileSourceKind;
+  /** 大概的路径或链接：「D:/安娜/EP01/ANI/CUT005」「QQ 群文件 / 中割」。 */
+  path: string | null;
+  /** 文件自己的修改时间（放进来时读到的）。 */
+  modifiedAt: IsoDateTime | null;
 }
 
 export interface PinReply {
@@ -626,6 +669,8 @@ export interface AuditFileInfo {
   fps?: number | null;
   frames?: number | null;
   seconds?: number | null;
+  /** .clip 的累计作画时间（小时）。 */
+  workHours?: number | null;
   /** .clip 的顶层文件夹名（文件里的，原样）。 */
   folders?: string[];
   /** zip 里有几个文件。 */

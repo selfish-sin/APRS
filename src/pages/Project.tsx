@@ -12,6 +12,7 @@ import { MapLegend, StageMap } from "@/components/app/stage";
 import { TaskDrawer } from "@/components/app/task";
 import { ScheduleView } from "@/components/app/flex";
 import { ReportDialog } from "@/components/app/report";
+import { BriefDialog, WorkTab } from "@/components/app/work";
 import { RouteHeadline, StageRouteView } from "@/components/app/route";
 import { ThreadBody } from "@/components/app/thread";
 import { ProjectTimelineCard } from "./ProjectSetup";
@@ -33,7 +34,7 @@ import { useGuild } from "@/lib/store";
 import { NotFound } from "./NotFound";
 
 const FILTERS: GridFilter[] = ["all", "mine", "review", "stuck"];
-export const PROJECT_TABS = ["route", "grid", "schedule", "library", "activity", "profile", "audit"] as const;
+export const PROJECT_TABS = ["route", "grid", "schedule", "work", "library", "activity", "profile", "audit"] as const;
 export type ProjectTab = (typeof PROJECT_TABS)[number];
 
 export function ProjectPage() {
@@ -42,6 +43,7 @@ export function ProjectPage() {
   const route = useRoute();
   const id = route.segments[1];
   const [reporting, setReporting] = useState(false);
+  const [briefing, setBriefing] = useState(false);
   const project = projectById(world, id);
   const pipeline = useMemo(() => (project ? pipelineOf(world, project.id) : null), [world, project]);
   // 写回了、那一期还没对齐的（§20.7）：项目页上标「待对齐」
@@ -55,7 +57,7 @@ export function ProjectPage() {
   const admin = isAdmin(me);
   // 「盘点」管理员 · 审核员看得到（SPEC §18.2）
   const tabs = PROJECT_TABS.filter((t) => t !== "audit" || isReviewer(me));
-  const label: Record<ProjectTab, string> = { route: L.route.tabs.route, grid: L.route.tabs.grid, schedule: L.route.tabs.schedule, library: L.route.tabs.library, activity: L.route.tabs.activity, profile: L.route.tabs.profile, audit: L.audit.tab };
+  const label: Record<ProjectTab, string> = { route: L.route.tabs.route, grid: L.route.tabs.grid, schedule: L.route.tabs.schedule, work: L.work.workTitle, library: L.route.tabs.library, activity: L.route.tabs.activity, profile: L.route.tabs.profile, audit: L.audit.tab };
   const tabHref = (t: ProjectTab) => (t === "route" ? `/project/${project.id}` : t === "audit" ? `/project/${project.id}/audit` : `/project/${project.id}?tab=${t}`);
 
   return (
@@ -98,6 +100,7 @@ export function ProjectPage() {
               {L.project.feishuRoot}
             </a>
           ) : null}
+          <Button Label={L.work.brief} Style="Secondary" onClick={() => setBriefing(true)} data-testid="brief-open" />
           <Button Label={L.project.exportReport} Style="Secondary" onClick={() => setReporting(true)} data-testid="report-open" />
         </div>
       </div>
@@ -124,12 +127,14 @@ export function ProjectPage() {
           <ScheduleView projectId={project.id} />
         </section>
       ) : null}
+      {tab === "work" ? <WorkTab projectId={project.id} /> : null}
       {tab === "library" ? <LibraryPage projectId={project.id} embedded /> : null}
       {tab === "activity" ? <ActivityTab project={project} /> : null}
       {tab === "profile" ? <ProjectProfile project={project} /> : null}
       {tab === "audit" ? <AuditTab project={project} auditId={auditId} /> : null}
 
       {reporting ? <ReportDialog projectId={project.id} onClose={() => setReporting(false)} /> : null}
+      {briefing ? <BriefDialog projectId={project.id} onClose={() => setBriefing(false)} /> : null}
     </>
   );
 }

@@ -312,6 +312,15 @@ export const ERRORS = {
   group_unknown: t2("机器人还没在这个群里收到过消息", "The bot hasn't received a message in this group yet."),
   server_uninitialized: t2("服务器还没初始化：请管理员先在服务器上运行 cli init", "The server isn't set up yet. An admin needs to run cli init on the server first."),
   setup_need_name: t2("第一次建工会：写工会名字和你的昵称", "Setting up the guild: enter the guild name and your nickname."),
+  // —— v1.5 人员 · 文件标注 · 工期（§22）——
+  craft_unknown: t2("没有这个工种", "That craft isn't on the list."),
+  crafts_max: t2("工种最多选 {max} 个", "Pick at most {max} crafts."),
+  work_not_yours: t2("只能给自己做的任务登记工时（管理员可以代登）", "You can only log hours on your own tasks (an admin can log for others)."),
+  work_task_unstarted: t2("这张任务还没人接，先接了再登记", "Nobody has taken this task yet. Take it first, then log hours."),
+  work_date_future: t2("日期不能晚于今天", "The date can't be after today."),
+  work_entry_missing: t2("找不到这条登记", "Can't find that entry."),
+  work_too_many: t2("一张任务最多登记 {max} 条", "A task can have at most {max} entries."),
+  work_check_forbidden: t2("只有审核员或管理员能核实工时", "Only a reviewer or an admin can confirm hours."),
   member_reset_self: t2("要退出自己的所有设备，用「退出所有设备」", "To sign yourself out everywhere, use “Sign out of all devices”."),
 } satisfies Record<string, Text2>;
 

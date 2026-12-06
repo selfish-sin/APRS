@@ -253,7 +253,7 @@ export async function readOne(f: IntakeFile, opts: Pick<IntakeOptions, "store" |
     if (kind === "clip") {
       const info = await readClip(blobSource(file));
       if (info) {
-        base.info = { kind, canvas: info.canvas, fps: info.fps, frames: info.frames, seconds: info.seconds, folders: info.folders };
+        base.info = { kind, canvas: info.canvas, fps: info.fps, frames: info.frames, seconds: info.seconds, folders: info.folders, workHours: info.workHours };
         if (info.preview) {
           const t = await imageThumb(new Blob([info.preview.bytes as BlobPart], { type: info.preview.type }), opts.store);
           if (t) base.thumb = t.thumb;

@@ -258,3 +258,41 @@ export async function pickFolder(title: string): Promise<string | null> {
   const r = await open({ directory: true, multiple: false, title });
   return typeof r === "string" ? r : null;
 }
+
+/**
+ * 桌面版选文件（§22.2）：用系统对话框选，读进来的 File 带着完整路径（arpsPath），放进资料库时记成来源。
+ * 取消 = []。
+ */
+export async function pickFilesWithPath(title: string): Promise<File[]> {
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const r = await open({ multiple: true, directory: false, title });
+  const paths = Array.isArray(r) ? r : typeof r === "string" ? [r] : [];
+  if (!paths.length) return [];
+  const { readFile, stat } = await import("@tauri-apps/plugin-fs");
+  const out: File[] = [];
+  for (const p of paths) {
+    const bytes = await readFile(p);
+    let lastModified = Date.now();
+    try {
+      const st = await stat(p);
+      if (st.mtime) lastModified = new Date(st.mtime).getTime();
+    } catch {
+      /* 读不到修改时间就用现在 */
+    }
+    const name = folderName(p);
+    const f = new File([bytes], name, { lastModified }) as File & { arpsPath?: string };
+    f.arpsPath = p;
+    out.push(f);
+  }
+  return out;
+}
+
+/** 桌面版存文件：系统「另存为」对话框 → 写到选的位置。取消 = "declined"。 */
+export async function saveWithDialog(filename: string, data: Blob): Promise<"saved" | "declined"> {
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  const path = await save({ defaultPath: filename });
+  if (!path) return "declined";
+  const { writeFile } = await import("@tauri-apps/plugin-fs");
+  await writeFile(path, new Uint8Array(await data.arrayBuffer()));
+  return "saved";
+}

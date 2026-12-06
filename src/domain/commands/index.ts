@@ -8,7 +8,8 @@ import { createAccount, deactivateMember, joinMember, setAccountLang, setPasscod
 import { createProject, hubDispatch, setRate, setReviewer, updateProject } from "./project";
 import { assignTask, claimTask, enroll, expireTask, reclaimTask, releaseTask, reopenTask, reviewTask, submitTask, unenroll } from "./task";
 import { makeRuling, openThread, replyThread, resolveThread } from "./thread";
-import { addFile, archiveFile, moveFile, renameFile, tagFile } from "./file";
+import { addFile, annotateFile, archiveFile, moveFile, renameFile, tagFile } from "./file";
+import { checkWork, logWork, unlogWork } from "./work";
 import { addPin, reopenPin, replyPin, resolvePin } from "./pin";
 import { markLinkBroken, replaceLink } from "./links";
 import { addPosition, draftProject, setStaff, setStructure, startProject } from "./zero";
@@ -81,6 +82,10 @@ export const COMMANDS = {
   "file.tag": tagFile,
   "file.move": moveFile,
   "file.archive": archiveFile,
+  "file.annotate": annotateFile,
+  "task.log_work": logWork,
+  "task.unlog_work": unlogWork,
+  "task.check_work": checkWork,
   "pin.add": addPin,
   "pin.reply": replyPin,
   "pin.resolve": resolvePin,

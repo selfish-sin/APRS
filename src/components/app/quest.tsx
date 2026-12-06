@@ -19,6 +19,7 @@ import { members as membersOf, type Quest } from "@/domain/queries";
 import { Link } from "@/lib/router";
 import { useGuild } from "@/lib/store";
 import { SelectField, TextArea, TextField, copyText } from "./bits";
+import { LogWorkDialog } from "./work";
 
 /** onSubmit：点「交」时不开这里的对话框，交给调用方（手机 H5 去「交一版」页）。 */
 export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, onSubmit }: { quest: Quest; eyebrow?: string; showCutLink?: boolean; actions?: boolean; onSubmit?: () => void }) {
@@ -28,7 +29,7 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
   const { L, f, r: rich, ph, pt, lang, countdown: cd, num, tag, unit: unitOf, dateTime } = useI18n();
   const countdown = quest.remainingMs === null ? null : cd(quest.remainingMs);
   const st = stageText(project.group, stage, lang);
-  const [dialog, setDialog] = useState<"submit" | "ask" | "release" | null>(null);
+  const [dialog, setDialog] = useState<"submit" | "ask" | "release" | "work" | null>(null);
   const inHand = task.status === "claimed" || task.status === "returned";
   const urgent = !!quest.remainingMs && quest.remainingMs < 6 * 3600_000;
   const unit = unitOf(stage.unit, project.group, task.workload);
@@ -180,6 +181,7 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
         <div className="quest-actions">
           {inHand ? <Button Label={task.status === "returned" ? L.quest.resubmit : L.quest.submit} Style="Accent" onClick={() => (onSubmit ? onSubmit() : setDialog("submit"))} data-testid="quest-submit" /> : null}
           <Button Label={L.quest.ask} Style="Secondary" onClick={() => setDialog("ask")} />
+          {inHand ? <Button Label={L.work.logWork} Style="Secondary" onClick={() => setDialog("work")} data-testid="quest-log-work" /> : null}
           {inHand ? <Button Label={L.quest.release} Style="Secondary" onClick={() => setDialog("release")} /> : null}
           {showCutLink && cut ? (
             <Link to={`/cut/${cut.id}`} className="ui-button" data-style="Secondary" data-size="Medium">
@@ -191,6 +193,7 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
       {dialog === "submit" ? <SubmitDialog quest={quest} onClose={() => setDialog(null)} /> : null}
       {dialog === "ask" ? <AskDialog quest={quest} onClose={() => setDialog(null)} /> : null}
       {dialog === "release" ? <ReleaseDialog taskId={task.id} label={pt(view.labelP)} onClose={() => setDialog(null)} /> : null}
+      {dialog === "work" ? <LogWorkDialog taskId={task.id} onClose={() => setDialog(null)} /> : null}
     </article>
   );
 }

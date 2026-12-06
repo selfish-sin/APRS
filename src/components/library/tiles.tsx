@@ -5,7 +5,7 @@ import { Drawer } from "@/components/ui/Drawer";
 import { MemberLink, SelectField, Tag, TextField } from "@/components/app/bits";
 import { isReviewer } from "@/domain/commands/core";
 import { U, useI18n } from "@/i18n/I18n";
-import type { FileRow, Id } from "@/domain/model";
+import { FILE_SOURCE_KIND, type FileRow, type FileSourceKind, type Id } from "@/domain/model";
 import { cutsOf, extOf, fileKind, fileView, projectById, sizeLabel } from "@/domain/queries";
 import { t2 } from "@/domain/text";
 import { saveToDevice } from "@/lib/download";
@@ -67,6 +67,11 @@ export function FileTile({ file, onOpen, onMore }: { file: FileRow; onOpen: () =
         <span className="label break">
           {ph(v.whereP)} · {v.uploader ? <U>{v.uploader.nickname}</U> : L.library.someone}
         </span>
+        {file.note ? (
+          <span className="label break file-tile-note" title={file.note} data-uc="">
+            {file.note}
+          </span>
+        ) : null}
         {onMore ? (
           <button type="button" className="inline-link label" onClick={onMore} data-testid="file-more">
             {L.library.info}
@@ -112,7 +117,7 @@ export function SaveFileButton({ file, style = "Secondary" }: { file: FileRow; s
 
 export function FileFacts({ file }: { file: FileRow }) {
   const { world } = useGuild();
-  const { L, ph, dateTime } = useI18n();
+  const { L, f, num, ph, dateTime } = useI18n();
   const v = fileView(world, file);
   return (
     <dl className="facts">
@@ -151,7 +156,89 @@ export function FileFacts({ file }: { file: FileRow }) {
           </dd>
         </>
       ) : null}
+      {file.workHours ? (
+        <>
+          <dt>{L.work.drawTime}</dt>
+          <dd className="num">{f(L.work.hoursN, { n: num(file.workHours) })}</dd>
+        </>
+      ) : null}
+      <dt>{L.work.note}</dt>
+      <dd className="break" data-testid="file-note">{file.note ? <U>{file.note}</U> : <span className="muted">—</span>}</dd>
+      <dt>{L.work.sourceKind}</dt>
+      <dd className="break" data-testid="file-source">
+        {file.source ? (
+          <>
+            {L.work.source[file.source.kind]}
+            {file.source.path ? (
+              <>
+                {" · "}
+                <U>{file.source.path}</U>
+              </>
+            ) : null}
+            {file.source.modifiedAt ? <span className="label"> · {f(L.work.modifiedOn, { when: dateTime(file.source.modifiedAt) })}</span> : null}
+          </>
+        ) : (
+          <span className="muted">{L.work.noSource}</span>
+        )}
+      </dd>
     </dl>
+  );
+}
+
+/** 改标注和来源（§22.2）：传的人、审核员、管理员。 */
+export function NoteSourceEditor({ file }: { file: FileRow }) {
+  const { me, dispatch, notify } = useGuild();
+  const { L, err } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState(file.note ?? "");
+  const [kind, setKind] = useState<FileSourceKind>(file.source?.kind ?? "local");
+  const [path, setPath] = useState(file.source?.path ?? "");
+  const [error, setError] = useState<string | null>(null);
+  if (file.byMemberId !== me.id && !isReviewer(me)) return null;
+  if (!open)
+    return (
+      <Button
+        Label={L.work.editNote}
+        Size="Small"
+        Style="Secondary"
+        data-testid="file-note-edit"
+        onClick={() => {
+          setNote(file.note ?? "");
+          setKind(file.source?.kind ?? "local");
+          setPath(file.source?.path ?? "");
+          setOpen(true);
+        }}
+      />
+    );
+  return (
+    <form
+      className="stack"
+      data-gap="small"
+      data-testid="file-note-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const r = dispatch("file.annotate", { fileId: file.id, note, source: { kind, path: path || null, modifiedAt: file.source?.modifiedAt ?? null } }, { quiet: true });
+        if (!r.ok) return setError(err(r.error));
+        notify(L.work.noteSaved, "Neutral");
+        setError(null);
+        setOpen(false);
+      }}
+    >
+      <TextField label={L.work.note} hint={L.work.noteHint} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} data-testid="file-note-input" />
+      <SelectField label={L.work.sourceKind} value={kind} onChange={(e) => setKind(e.target.value as FileSourceKind)} data-testid="file-source-kind">
+        {FILE_SOURCE_KIND.map((k) => (
+          <option key={k} value={k}>
+            {L.work.source[k]}
+          </option>
+        ))}
+      </SelectField>
+      <TextField label={L.work.sourcePath} hint={L.work.sourcePathHint} value={path} maxLength={300} onChange={(e) => setPath(e.target.value)} data-testid="file-source-path" />
+      <div className="form-actions">
+        <Button Label={L.work.cancel} Size="Small" Style="Secondary" onClick={() => setOpen(false)} />
+        <Button Label={L.work.save} Size="Small" Style="Accent" type="submit" data-testid="file-note-save" />
+      </div>
+      {error ? <p className="error-text">{error}</p> : null}
+    </form>
   );
 }
 
@@ -203,6 +290,7 @@ export function FileDialog({ fileId, onClose }: { fileId: Id; onClose: () => voi
       <div className="stack" data-gap="small">
         {!present.has(file.sha256) ? <MissingPlaceholder /> : null}
         <FileFacts file={file} />
+        <NoteSourceEditor file={file} />
         {editable ? (
           <>
             <TextField label={L.library.fileName} value={name} onChange={(e) => setName(e.target.value)} data-testid="file-rename" />

@@ -6356,3 +6356,29 @@ button.cut-chip {
     overflow-wrap: anywhere;
   }
 }
+
+/* v1.5（SPEC §22）：工种标签 · 简报 */
+.craft-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.brief-phases {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-12, 12px);
+}
+@media (max-width: 600px) {
+  .brief-phases {
+    grid-template-columns: 1fr;
+  }
+}
+.brief-text {
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: var(--font-size-body, 14px);
+  background: var(--color-surface-muted, #f3efe8);
+  border-radius: 12px;
+  padding: 12px;
+  margin: 8px 0 0;
+}

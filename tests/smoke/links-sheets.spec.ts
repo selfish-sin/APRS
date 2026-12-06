@@ -172,10 +172,10 @@ test("链接检查 · 表格预览和检查 · 格子上的意见 · 导出汇�
   await page.getByTestId("report-go").click();
   const download = await dl;
   // 文件名跟着界面语言（中文）。测试机的系统编码不是 UTF-8 时，Chromium 会把中文文件名换成 download，所以看页面上的提示。
-  await expect(page.getByText("导出好了：ANDLC-汇报-2026-10-23.xlsx（7 张表）")).toBeVisible();
+  await expect(page.getByText("导出好了：ANDLC-汇报-2026-10-23.xlsx（9 张表）")).toBeVisible();
   expect(download.suggestedFilename()).toMatch(/^(ANDLC-汇报-2026-10-23\.xlsx|download)$/);
   const wb = XLSX.read(readFileSync((await download.path())!), { type: "buffer" });
-  expect(wb.SheetNames).toEqual(["进度总表", "项目规划表", "卡 × 环节", "必要劳动时间统计表", "审核记录", "交付物盘点", "还差多少"]);
+  expect(wb.SheetNames).toEqual(["进度简报", "工期核实", "进度总表", "项目规划表", "卡 × 环节", "必要劳动时间统计表", "审核记录", "交付物盘点", "还差多少"]);
   const rows = (name: string) => XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[name], { header: 1, blankrows: true, defval: null });
   expect(rows("进度总表")[0]).toEqual(["序号", "项目", "类型", "预计开始", "预计结束", "计划天数", "进度", "剩余天数", "状态", "实际结束"]);
   expect(rows("进度总表").length - 1).toBe(stageCount);
@@ -192,7 +192,7 @@ test("链接检查 · 表格预览和检查 · 格子上的意见 · 导出汇�
   const dl2 = page.waitForEvent("download");
   await page.getByTestId("export-my-record").click();
   const mine = XLSX.read(readFileSync((await (await dl2).path())!), { type: "buffer" });
-  expect(mine.SheetNames).toEqual(["我的任务", "工时", "活力点流水"]);
+  expect(mine.SheetNames).toEqual(["我的任务", "工时", "活力点流水", "我登记的工时"]);
   await expectNoPageScrollX(page, "成员页");
   void mobile;
 

@@ -16,7 +16,7 @@ import { compareCandidates, fileKind, fileWhereP, members, memberById, pinsOf } 
 import { RETURN_TAGS } from "@/domain/rules";
 import { useFiles, useFileUrl } from "@/lib/files/FilesProvider";
 import { useGuild } from "@/lib/store";
-import { FileFacts, FileImage, MissingPlaceholder, SaveFileButton } from "./tiles";
+import { FileFacts, NoteSourceEditor, FileImage, MissingPlaceholder, SaveFileButton } from "./tiles";
 import { SheetStage } from "./SheetView";
 import { ClipPlayer } from "./ClipPlayer";
 
@@ -147,6 +147,7 @@ export function Viewer({ files, startId, onClose, forReview = false, focusPinId 
             <div className="file-card-big">
               <span className="file-ext">{live.name.split(".").pop()?.toUpperCase()}</span>
               <FileFacts file={live} />
+            <NoteSourceEditor file={live} />
               <SaveFileButton file={live} style="Accent" />
             </div>
           </div>
@@ -452,6 +453,7 @@ function ImageStage({ file, forReview, panel, focusPinId }: { file: FileRow; for
           <div className="stack" data-gap="small">
             <h2 className="t-heading-18">{L.viewer.sideInfo}</h2>
             <FileFacts file={file} />
+            <NoteSourceEditor file={file} />
             <SaveFileButton file={file} />
           </div>
         ) : (

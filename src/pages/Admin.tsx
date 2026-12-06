@@ -1,6 +1,8 @@
 /**
  * P8 管理（管理员）：开项目 · 枢纽派发 · 设定问题拍板 · 成员和角色 · 工时与系数。
  */
+import { CraftChips, CraftsDialog } from "@/components/app/work";
+import { CRAFTS } from "@/domain/positions";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
@@ -424,6 +426,8 @@ function Members() {
   const list = members(world);
   const [nickname, setNickname] = useState("");
   const [role, setRole] = useState<Role>("member");
+  const [craft, setCraft] = useState("");
+  const [craftsFor, setCraftsFor] = useState<Id | null>(null);
   const [login, setLogin] = useState("");
   const [passcode, setPasscode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -434,7 +438,7 @@ function Members() {
   const add = async () => {
     const problem = login ? passcodeProblem(passcode) : null;
     if (problem) return setError(t2(problem));
-    const r = dispatch("member.join", { nickname, role }, { quiet: true });
+    const r = dispatch("member.join", { nickname, role, ...(craft ? { crafts: [craft] } : {}) }, { quiet: true });
     if (!r.ok) return setError(err(r.error));
     if (login) {
       const { salt, hash } = await makePasscode(passcode);
@@ -443,6 +447,7 @@ function Members() {
     }
     notify(login ? f(L.admin.addedLogin, { name: nickname, login: login.toLowerCase() }) : f(L.admin.added, { name: nickname }));
     setNickname("");
+    setCraft("");
     setLogin("");
     setPasscode("");
     setError(null);
@@ -460,6 +465,7 @@ function Members() {
               <tr>
                 <th>{L.admin.members}</th>
                 <th>{L.admin.role}</th>
+                <th>{L.work.crafts}</th>
                 {server ? null : <th>{L.admin.account}</th>}
                 <th />
               </tr>
@@ -493,6 +499,12 @@ function Members() {
                         ))}
                       </select>
                     </td>
+                    <td>
+                      <span className="row" data-wrap="yes">
+                        <CraftChips crafts={m.crafts} max={2} />
+                        <Button Label={L.work.editCrafts} Size="Small" Style="Ghost" onClick={() => setCraftsFor(m.id)} data-testid="admin-crafts-edit" />
+                      </span>
+                    </td>
                     {server ? null : <td>{acc ? <span className="num">{acc.login}</span> : <span className="muted">{L.admin.noAccount}</span>}</td>}
                     <td>
                       {server ? (
@@ -521,6 +533,14 @@ function Members() {
               </option>
             ))}
           </SelectField>
+          <SelectField label={L.work.crafts} value={craft} onChange={(e) => setCraft(e.target.value)} data-testid="admin-craft">
+            <option value="">{L.work.craftsNone}</option>
+            {CRAFTS.map((c) => (
+              <option key={c.key} value={c.key}>
+                {t2(c.name)}
+              </option>
+            ))}
+          </SelectField>
           {server ? null : <TextField label={L.admin.loginOptional} value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="off" />}
           {login && !server ? <TextField label={L.admin.passcode} type="password" autoComplete="new-password" value={passcode} onChange={(e) => setPasscode(e.target.value)} hint={L.admin.passcodeHint} /> : null}
         </div>
@@ -530,6 +550,7 @@ function Members() {
           <span className="label">{server ? L.server.addNote : L.admin.addNote}</span>
         </div>
       </section>
+      {craftsFor ? <CraftsDialog memberId={craftsFor} onClose={() => setCraftsFor(null)} /> : null}
       {resetFor ? (
         <PasscodeDialog
           title={resetFor.name}

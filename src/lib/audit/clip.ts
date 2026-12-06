@@ -23,6 +23,14 @@ export interface ClipInfo {
   seconds: number | null;
   /** 顶层文件夹名（从根文件夹往下走一层）。 */
   folders: string[];
+  /** 软件记的累计作画时间（小时，Canvas.CanvasWorkTime 是毫秒；读不到为 null）。 */
+  workHours: number | null;
+}
+
+/** CanvasWorkTime（毫秒）→ 小时，留两位小数。 */
+export function workHoursOf(ms: number | null): number | null {
+  if (ms === null || !Number.isFinite(ms) || ms <= 0) return null;
+  return Math.round((ms / 3_600_000) * 100) / 100;
 }
 
 const num = (v: SqlValue | undefined): number | null => (typeof v === "number" ? v : typeof v === "bigint" ? Number(v) : null);
@@ -122,9 +130,11 @@ export async function readClip(src: ByteSource): Promise<ClipInfo | null> {
     }
     let canvas: ClipInfo["canvas"] = null;
     let root: number | null = null;
+    let workHours: number | null = null;
     if (has("Canvas")) {
       const c = db.rows("Canvas", 1)[0];
       if (c) {
+        workHours = workHoursOf(num(c.CanvasWorkTime));
         canvas = { width: Math.round(num(c.CanvasWidth) ?? 0), height: Math.round(num(c.CanvasHeight) ?? 0), dpi: num(c.CanvasResolution) };
         root = num(c.CanvasRootFolder);
       }
@@ -141,7 +151,7 @@ export async function readClip(src: ByteSource): Promise<ClipInfo | null> {
       }
     }
     const folders = has("Layer") ? topFolders(db.rows("Layer"), root) : [];
-    return { preview, canvas, fps, frames, seconds: fps && frames !== null ? Math.round((frames / fps) * 10) / 10 : null, folders };
+    return { preview, canvas, fps, frames, seconds: fps && frames !== null ? Math.round((frames / fps) * 10) / 10 : null, folders, workHours };
   } catch {
     return null;
   }

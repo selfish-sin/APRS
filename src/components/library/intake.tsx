@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { useI18n } from "@/i18n/I18n";
+import { isDesktop, pickFilesWithPath } from "@/lib/desktop/vault";
 
 /** 拖进来：返回给容器用的事件和「正在拖」的状态。 */
 export function useDrop(onFiles: (files: File[]) => void) {
@@ -74,9 +75,22 @@ export function usePaste(onFiles: (files: File[]) => void, enabled = true) {
 export function AddFilesButton({ onFiles, label, accept, testId, style = "Secondary" }: { onFiles: (files: File[]) => void; label?: string; accept?: string; testId?: string; style?: "Secondary" | "Accent" | "Ghost" | "Primary" }) {
   const input = useRef<HTMLInputElement>(null);
   const { L } = useI18n();
+  // 桌面版：用系统对话框选，记得住文件在电脑上的位置（§22.2）。
+  const pick = async () => {
+    if (__DESKTOP__ && isDesktop()) {
+      try {
+        const files = await pickFilesWithPath(label ?? L.library.addFile);
+        if (files.length) onFiles(files);
+        return;
+      } catch {
+        /* 对话框打不开就退回普通的选文件 */
+      }
+    }
+    input.current?.click();
+  };
   return (
     <>
-      <Button Label={label ?? L.library.addFile} Size="Small" Style={style} onClick={() => input.current?.click()} data-testid={testId} />
+      <Button Label={label ?? L.library.addFile} Size="Small" Style={style} onClick={() => void pick()} data-testid={testId} />
       <input
         ref={input}
         type="file"

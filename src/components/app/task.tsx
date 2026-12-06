@@ -12,11 +12,12 @@ import { useGuild } from "@/lib/store";
 import { MemberLink, SelectField, TextField } from "./bits";
 import { ReleaseDialog, SubmitDialog } from "./quest";
 import { LinkList } from "./links";
+import { LogWorkDialog, canLogWork } from "./work";
 
 export function TaskActions({ task, size = "Small" }: { task: TaskRow; size?: "Small" | "Medium" }) {
   const { world, me, dispatch, notify } = useGuild();
   const { L, f, pt } = useI18n();
-  const [dialog, setDialog] = useState<"submit" | "release" | "assign" | null>(null);
+  const [dialog, setDialog] = useState<"submit" | "release" | "assign" | "work" | null>(null);
   const view = taskView(world, task);
   if (!view) return null;
   const mine = task.assigneeId === me.id;
@@ -46,6 +47,7 @@ export function TaskActions({ task, size = "Small" }: { task: TaskRow; size?: "S
           {L.task.goReview}
         </Link>
       ) : null}
+      {canLogWork(task, me.id, admin, submissionsOf(world, task.id).map((s) => s.byMemberId)) ? <Button Label={L.work.logWork} Size={size} Style="Ghost" onClick={() => setDialog("work")} data-testid="task-log-work" /> : null}
       {admin && (task.status === "open" || task.status === "reclaimed") ? <Button Label={L.task.assign} Size={size} Style="Secondary" onClick={() => setDialog("assign")} /> : null}
       {admin && task.status === "reclaimed" ? (
         <Button
@@ -72,6 +74,7 @@ export function TaskActions({ task, size = "Small" }: { task: TaskRow; size?: "S
       {quest ? <SubmitDialog quest={quest} onClose={() => setDialog(null)} /> : null}
       {dialog === "release" ? <ReleaseDialog taskId={task.id} label={label} onClose={() => setDialog(null)} /> : null}
       {dialog === "assign" ? <AssignDialog view={view} onClose={() => setDialog(null)} /> : null}
+      {dialog === "work" ? <LogWorkDialog taskId={task.id} onClose={() => setDialog(null)} /> : null}
     </div>
   );
 }

@@ -13,7 +13,7 @@ import { useFiles } from "@/lib/files/FilesProvider";
 import { ISSUE_LABEL, MAX_ROWS, cellRef, checkWorkbook, colName, headerRow, parseRef, rangeRef, type SheetIssue, type WorkbookData } from "@/lib/sheets/model";
 import { useGuild } from "@/lib/store";
 import { U, useI18n } from "@/i18n/I18n";
-import { FileFacts, MissingPlaceholder, SaveFileButton } from "./tiles";
+import { FileFacts, NoteSourceEditor, MissingPlaceholder, SaveFileButton } from "./tiles";
 import { PinForm, PinItem, type Draft } from "./Viewer";
 
 interface Pos {
@@ -252,6 +252,7 @@ export function SheetStage({ file, forReview, panel, focusPinId }: { file: FileR
           <div className="stack" data-gap="small">
             <h2 className="t-heading-18">{L.viewer.sideInfo}</h2>
             <FileFacts file={file} />
+            <NoteSourceEditor file={file} />
             <SaveFileButton file={file} />
           </div>
         ) : (

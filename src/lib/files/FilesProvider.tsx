@@ -10,7 +10,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { demoImages } from "@/data/demoImages";
 import { demoThumbs } from "@/data/demoThumbs";
-import type { FileSubject, Id } from "@/domain/model";
+import type { FileSource, FileSubject, Id } from "@/domain/model";
+import { readClip } from "@/lib/audit/clip";
+import { blobSource } from "@/lib/audit/bytes";
 import { usedShas } from "@/domain/queries";
 import { errorSay } from "@/domain/errors";
 import { phrase, t2, uc, type Say } from "@/domain/text";
@@ -26,6 +28,21 @@ export interface AddTarget {
   subjectId: Id;
   tags?: string[];
   stageKey?: string | null;
+  /** 统一写的来源（不写 = 照文件自己猜：粘贴的截图 / 本机，桌面版带完整路径）。 */
+  source?: FileSource | null;
+  note?: string | null;
+}
+
+/** 桌面版从对话框选的文件带着完整路径（tauriFs 读进来时挂上的）。 */
+export type FileWithPath = File & { arpsPath?: string };
+
+/** 照文件猜来源（§22.2）：粘贴的截图 → paste；别的 → 本机，能拿到路径就带上。 */
+export function guessSource(file: File, pasted: boolean): FileSource {
+  if (pasted) return { kind: "paste", path: null, modifiedAt: null };
+  const f = file as FileWithPath;
+  const path = f.arpsPath || (file.webkitRelativePath ? file.webkitRelativePath : null);
+  const modifiedAt = file.lastModified ? new Date(file.lastModified).toISOString() : null;
+  return { kind: "local", path: path ? path.slice(0, 300) : null, modifiedAt };
 }
 
 export interface AddReport {
@@ -253,7 +270,8 @@ export function FilesProvider({ children }: { children: ReactNode }) {
       const added = new Set<string>();
       for (const file of files) {
         try {
-          const name = file.name && file.name !== "image.png" ? file.name : pastedName(file.type);
+          const pasted = !file.name || file.name === "image.png";
+          const name = !pasted ? file.name : pastedName(file.type);
           const mime = guessMime(name, file.type);
           const bytes = new Uint8Array(await file.arrayBuffer());
           const sha256 = await sha256OfBytes(bytes);
@@ -274,6 +292,9 @@ export function FilesProvider({ children }: { children: ReactNode }) {
           }
           const isImage = mime.startsWith("image/");
           const info = isImage ? await imageInfo(new Blob([bytes], { type: mime })) : null;
+          // .clip：读 CSP 记的累计作画时间（§22.3），读不出来就算了。
+          const clip = /\.clip$/i.test(name) ? await readClip(blobSource(new Blob([bytes]))).catch(() => null) : null;
+          const source = target.source ?? guessSource(file, pasted);
           const r = dispatch(
             "file.add",
             {
@@ -288,6 +309,9 @@ export function FilesProvider({ children }: { children: ReactNode }) {
               subjectId: target.subjectId,
               tags: target.tags ?? [],
               stageKey: target.stageKey ?? null,
+              source,
+              note: target.note ?? null,
+              workHours: clip?.workHours ?? null,
             },
             { quiet: true }
           );

@@ -155,15 +155,16 @@ export function buildDemoWorld(): WorldState {
 
   // —— 工会和成员（人员是编的）——
   const bailu = b.run(null, "guild.create", { title: DEMO_TITLE, nickname: "白鹭", login: admin.login, displayName: admin.displayName, salt: admin.salt, hash: admin.hash, tone: "sage" }, at("2026-02-20 10:00")).memberId;
-  const join = (nickname: string, role: "reviewer" | "member", tone: "peach" | "lilac" | "sand" | "sage" | "slate", when: string) =>
-    b.run(bailu, "member.join", { nickname, role, tone }, at(when)).memberId;
-  const qingning = join("青柠", "reviewer", "lilac", "2026-02-25 10:00");
-  const lizi = join("栗子", "member", "peach", "2026-03-01 09:00");
-  const muxing = join("木星", "member", "slate", "2026-03-05 10:00");
-  const beichuang = join("北窗", "member", "sand", "2026-03-10 10:00");
-  const haiyan = join("海盐", "member", "sage", "2026-03-15 10:00");
-  const qihao = join("七号", "member", "peach", "2026-04-15 10:00");
-  const songzhen = join("松针", "member", "lilac", "2026-03-20 10:00");
+  const join = (nickname: string, role: "reviewer" | "member", tone: "peach" | "lilac" | "sand" | "sage" | "slate", when: string, crafts: string[]) =>
+    b.run(bailu, "member.join", { nickname, role, tone, crafts }, at(when)).memberId;
+  const qingning = join("青柠", "reviewer", "lilac", "2026-02-25 10:00", ["inbetween_check", "animation_director", "color_check"]);
+  const lizi = join("栗子", "member", "peach", "2026-03-01 09:00", ["key", "layout", "character_design"]);
+  const muxing = join("木星", "member", "slate", "2026-03-05 10:00", ["inbetween", "second_key"]);
+  const beichuang = join("北窗", "member", "sand", "2026-03-10 10:00", ["inbetween", "second_key"]);
+  const haiyan = join("海盐", "member", "sage", "2026-03-15 10:00", ["paint", "color_design"]);
+  const qihao = join("七号", "member", "peach", "2026-04-15 10:00", ["file_export"]);
+  const songzhen = join("松针", "member", "lilac", "2026-03-20 10:00", ["background", "layout"]);
+  b.run(bailu, "member.update", { memberId: bailu, crafts: ["producer", "production_assistant", "script", "storyboard"], bio: "制作统筹，排期和交接找我" }, at("2026-02-20 10:05"));
   b.run(bailu, "account.create", { memberId: muxing, login: member01.login, displayName: member01.displayName, salt: member01.salt, hash: member01.hash }, at("2026-03-05 10:05"));
 
   // —— 报到 ——
@@ -566,6 +567,32 @@ export function buildDemoWorld(): WorldState {
     const lo = [1, 2, 3].map((n) => `ANDLC_EP01_SC001_CUT${String(n).padStart(3, "0")}_LO_v01.clip`);
     b.run(qingning, "audit.review", { auditId: aa, itemIds: idsOf(aa, lo), verdict: "ok" }, at("2026-10-23 09:30"));
   }
+
+  // —— 工时登记和核实（§22.3）——
+  const log = (m: Id, taskId: Id, date: string, hours: number, note: string | null = null) => b.run(m, "task.log_work", { taskId, date, hours, note }, at(`${date} 22:00`));
+  const c009a = b.task(andlc, "inbetween", 9, "A");
+  log(muxing, c009a, "2026-10-05", 8, "A 层 1–7 张");
+  log(muxing, c009a, "2026-10-06", 9, "A 层 8–14 张");
+  log(muxing, c009a, "2026-10-07", 7, "A 层 15–20 张");
+  b.run(qingning, "task.check_work", { taskId: c009a, hours: 24, note: "和交的版本对得上" }, at("2026-10-08 10:00"));
+  const c010a = b.task(andlc, "inbetween", 10, "A");
+  log(beichuang, c010a, "2026-10-06", 12);
+  log(beichuang, c010a, "2026-10-07", 14);
+  log(beichuang, c010a, "2026-10-08", 20, "通宵补完");
+  log(beichuang, b.task(andlc, "inbetween", 9, "B"), "2026-10-13", 10, "B 层");
+  log(beichuang, b.task(andlc, "inbetween", 9, "B"), "2026-10-14", 10, "改轨目");
+  log(muxing, c011a, "2026-10-21", 4, "先交一版");
+  // 文件标注和来源（§22.2）：示范图里前几张补上从哪来。
+  const demoFiles = Object.values(b.state.files).sort((x, y) => (x.at < y.at ? -1 : 1));
+  const sources = [
+    { kind: "feishu" as const, path: "飞书 / 安娜的旅程 / 设定", note: "人物设定，耳饰以这张为准" },
+    { kind: "qq" as const, path: "QQ 群文件 / 中割检修 / C010", note: "检修截图" },
+    { kind: "local" as const, path: "D:/安娜的旅程/EP01/ANI/CUT010", note: null },
+  ];
+  sources.forEach((src, i) => {
+    const f = demoFiles[i];
+    if (f) b.run(f.byMemberId, "file.annotate", { fileId: f.id, note: src.note, source: { kind: src.kind, path: src.path, modifiedAt: null } }, at("2026-10-23 09:50"));
+  });
 
   const state = b.state;
   // 示范世界的时钟冻结在 2026-10-23 10:00（底的一部分，不是一步操作）。

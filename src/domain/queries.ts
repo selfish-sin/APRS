@@ -1240,6 +1240,10 @@ export function feedPhrase(state: WorldState, e: JournalEntry): Phrase | null {
         ? P("{who} {verdict}了 {task}（质量 {q}）", "{who} {verdict} {task} (quality {q})", { verdict, task, q: r.quality.toFixed(1) })
         : P("{who} {verdict}了 {task}", "{who} {verdict} {task}", { verdict, task });
     }
+    case "task.log_work":
+      return P("{who} 给 {task} 登记了 {hours} 小时", "{who} logged {hours} h on {task}", { task: taskShort(state, p.taskId), hours: Number(p.hours) || 0 });
+    case "task.check_work":
+      return p.hours === null ? null : P("{who} 核实了 {task} 的工时：{hours} 小时", "{who} confirmed {hours} h on {task}", { task: taskShort(state, p.taskId), hours: Number(p.hours) || 0 });
     case "task.release":
       return P("{who} 放弃了 {task}", "{who} gave up {task}", { task: taskShort(state, p.taskId) });
     case "task.expire":

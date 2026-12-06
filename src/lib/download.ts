@@ -68,6 +68,18 @@ function linkDownload(host: HostWindow, filename: string, data: Blob): SaveResul
 }
 
 export async function saveToDevice(filename: string, data: Blob, host: HostWindow = window as unknown as HostWindow): Promise<SaveResult> {
+  // 桌面版（§21）：弹系统的「另存为」，存到用户选的位置。
+  if (typeof __DESKTOP__ !== "undefined" && __DESKTOP__) {
+    try {
+      const { isDesktop, saveWithDialog } = await import("@/lib/desktop/vault");
+      if (isDesktop()) {
+        const r = await saveWithDialog(filename, data);
+        return r === "saved" ? { ok: true, via: "link" } : { ok: false, reason: "declined", message: t2("没有保存（你选了不保存）", "Not saved (you chose not to save)") };
+      }
+    } catch (e) {
+      return { ok: false, reason: "failed", message: e instanceof Error ? e.message : t2("没能保存", "Couldn't save") };
+    }
+  }
   const dl = await getDownloads(host);
   if (dl) {
     if (!(PREVIEW_SAVE_TYPES as readonly string[]).includes(extOf(filename))) {

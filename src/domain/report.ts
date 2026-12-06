@@ -16,6 +16,7 @@ import { phraseText, type Phrase } from "./text";
 import { memoryReadModel } from "./readmodel";
 import { auditInputs, checkAudit } from "./audit/check";
 import { auditsOfProject, deliveriesOf } from "./audit/deliveries";
+import { briefOf, workOfMember, workOfProject, type Brief, type WorkFlag } from "./work";
 
 export type Lang = "zh" | "en";
 export type CellStyle = "header" | "plan" | "actual" | "over" | "today" | "phase" | "total";
@@ -37,10 +38,14 @@ export interface ReportTable {
   freezeCols: number;
 }
 
-export const REPORT_KEYS = ["progress", "plan", "grid", "hours", "reviews", "audit", "remaining"] as const;
+export const REPORT_KEYS = ["brief", "work", "progress", "plan", "grid", "hours", "reviews", "audit", "remaining"] as const;
 export type ReportKey = (typeof REPORT_KEYS)[number];
 
 const L = {
+  brief: { zh: "进度简报", en: "Progress brief" },
+  work: { zh: "工期核实", en: "Hours check" },
+  allBrief: { zh: "全部项目简报", en: "All projects" },
+  myWork: { zh: "我登记的工时", en: "Hours I logged" },
   progress: { zh: "进度总表", en: "Progress" },
   plan: { zh: "项目规划表", en: "Schedule" },
   grid: { zh: "卡 × 环节", en: "Cuts x stages" },
@@ -53,9 +58,13 @@ const L = {
   myLedger: { zh: "活力点流水", en: "Points ledger" },
 } satisfies Record<string, Record<Lang, string>>;
 
-export const REPORT_LABEL: Record<ReportKey, Record<Lang, string>> = { progress: L.progress, plan: L.plan, grid: L.grid, hours: L.hours, reviews: L.reviews, audit: L.audit, remaining: L.remaining };
+export const REPORT_LABEL: Record<ReportKey, Record<Lang, string>> = { brief: L.brief, work: L.work, progress: L.progress, plan: L.plan, grid: L.grid, hours: L.hours, reviews: L.reviews, audit: L.audit, remaining: L.remaining };
 
 const H = {
+  brief: { zh: ["项", "内容", "进度", "最后登记", "说明"], en: ["Item", "Value", "Progress", "Last entry", "Note"] },
+  work: { zh: ["卡", "环节", "层", "做的人", "状态", "工作量", "估算（小时）", "登记（小时）", "登记几条", "最后登记", "软件读到（小时）", "几版之间（小时）", "核实（小时）", "核实人", "提醒"], en: ["Cut", "Stage", "Layer", "Done by", "Status", "Workload", "Estimate (h)", "Logged (h)", "Entries", "Last logged", "Software (h)", "Between versions (h)", "Confirmed (h)", "Confirmed by", "Flags"] },
+  allBrief: { zh: ["项目", "代号", "现在到哪一段", "整体进度", "正在做的环节", "最后登记", "离今天（天）", "待审", "退回", "卡住", "计划结束", "逾期"], en: ["Project", "Code", "Current phase", "Overall", "Stages in progress", "Last entry", "Days ago", "In review", "Returned", "Stuck", "Planned end", "Overdue"] },
+  myWork: { zh: ["日期", "任务", "小时", "说明"], en: ["Date", "Task", "Hours", "Note"] },
   progress: { zh: ["序号", "项目", "类型", "预计开始", "预计结束", "计划天数", "进度", "剩余天数", "状态", "实际结束"], en: ["No.", "Item", "Phase", "Planned start", "Planned end", "Planned days", "Progress", "Days left", "Status", "Actual end"] },
   plan: { zh: ["环节", "阶段", "负责人", "计划开始", "计划工期（周）", "实际开始", "实际工期（周）", "完成"], en: ["Stage", "Phase", "Owner", "Planned start", "Planned weeks", "Actual start", "Actual weeks", "Done"] },
   hours: { zh: ["人员", "导演 / 监制", "剧本 / 分镜", "LO", "原画", "中割 / 清线", "填色", "后期", "其他", "总计工时", "活力点"], en: ["Member", "Director / producer", "Script / storyboard", "Layout", "Key animation", "In-between / cleanup", "Coloring", "Post", "Other", "Total hours", "Points"] },
@@ -300,12 +309,145 @@ export function reviewsTable(state: WorldState, projectId: Id, lang: Lang): Repo
   return { key: "reviews", name: sheetName(L.reviews[lang]), header: H.reviews[lang], rows: rows.map((x) => x.row), widths: [12, 8, 22, 8, 10, 10, 12, 8, 50], styles: [], freezeCols: 0 };
 }
 
+export const WORK_FLAG_TEXT: Record<WorkFlag, Record<Lang, string>> = {
+  unlogged: { zh: "没登记", en: "Not logged" },
+  over: { zh: "比估算多", en: "Over estimate" },
+  under: { zh: "比估算少", en: "Under estimate" },
+  beyond_software: { zh: "比软件记的多", en: "More than the software recorded" },
+};
+
+const PHASE_NOW: Record<Brief["phase"], Record<Lang, string>> = {
+  pre: { zh: "前期", en: "Pre-production" },
+  mid: { zh: "中期", en: "Production" },
+  post: { zh: "后期", en: "Post-production" },
+  done: { zh: "全部完成", en: "All done" },
+  zero: { zh: "还没开工", en: "Not started" },
+};
+
+export function phaseNowText(p: Brief["phase"], lang: Lang): string {
+  return PHASE_NOW[p][lang];
+}
+
+/** 进度简报表（§22.4）：一张表，上面是概况，下面每个环节一行。 */
+export function briefTable(state: WorldState, projectId: Id, lang: Lang): ReportTable | null {
+  const b = briefOf(state, projectId);
+  const p = projectById(state, projectId);
+  if (!b || !p) return null;
+  const en = lang === "en";
+  const overall = b.counts.tasks ? b.counts.passed / b.counts.tasks : 0;
+  const rows: CellValue[][] = [
+    [en ? "Project" : "项目", `${p.name}（${p.code}）`, null, null, null],
+    [en ? "Brief date" : "简报日期", b.today, null, null, null],
+    [en ? "Current phase" : "现在到哪一段", phaseNowText(b.phase, lang), pct(overall), b.lastDate, b.sinceLast === null ? null : en ? `${b.sinceLast} days since the last entry` : `离今天 ${b.sinceLast} 天`],
+    ...b.phases.map((x): CellValue[] => [phaseText(x.phase, lang), `${x.passed} / ${x.total}`, pct(x.progress), null, null]),
+    [en ? "In progress" : "正在做", b.current.map((c) => stageName(state, c.stage, lang)).join(en ? ", " : "、") || (en ? "None" : "无"), null, null, null],
+    [en ? "Waiting" : "待处理", en ? `${b.counts.submitted} in review · ${b.counts.returned} returned · ${b.counts.stuck} stuck` : `待审 ${b.counts.submitted} · 退回 ${b.counts.returned} · 卡住 ${b.counts.stuck}`, null, null, null],
+    [en ? "Plan" : "计划", `${b.plan.startOn} → ${b.plan.planEndOn}`, null, null, b.plan.overdue ? (en ? "Past the planned end" : "已过计划结束") : en ? `Week ${b.plan.week} of ${b.plan.weeks}` : `第 ${b.plan.week} 周 / 共 ${b.plan.weeks} 周`],
+    [en ? "Hours" : "工时", en ? `Estimate ${b.work.estimate}h · logged ${b.work.logged}h · confirmed ${b.work.checked}h` : `估算 ${b.work.estimate}h · 登记 ${b.work.logged}h · 核实 ${b.work.checked}h`, null, null, [b.work.flagged ? (en ? `${b.work.flagged} to check` : `${b.work.flagged} 张要核对`) : "", b.work.unlogged ? (en ? `${b.work.unlogged} not logged` : `${b.work.unlogged} 张没登记`) : ""].filter(Boolean).join(" · ") || null],
+    [null, null, null, null, null],
+    [en ? "Stage" : "环节", en ? "Passed / total" : "通过 / 总数", en ? "Progress" : "进度", en ? "Last entry" : "最后登记", en ? "Note" : "说明"],
+    ...b.stages.map((x): CellValue[] => [stageName(state, x.stage, lang), `${x.passed} / ${x.total}`, pct(x.progress), x.lastDate, x.late ? (en ? "Behind plan" : "比计划晚") : x.active ? (en ? `${x.active} in progress` : `${x.active} 张在做`) : null]),
+  ];
+  const headRow = 3 + b.phases.length + 5;
+  const styles: ReportTable["styles"] = [0, 1, 2, 3, 4].map((c) => ({ r: headRow, c, s: "header" as const }));
+  b.stages.forEach((x, i) => x.late && styles.push({ r: headRow + 1 + i, c: 4, s: "over" }));
+  if (b.plan.overdue) styles.push({ r: 3 + b.phases.length + 2, c: 4, s: "over" });
+  return { key: "brief", name: sheetName(L.brief[lang]), header: H.brief[lang], rows, widths: [16, 40, 10, 12, 24], styles, freezeCols: 1 };
+}
+
+/** 工期核实表（§22.3）：每张碰过的任务一行。 */
+export function workTable(state: WorldState, projectId: Id, lang: Lang): ReportTable | null {
+  const p = projectById(state, projectId);
+  if (!p) return null;
+  const idx = indexOf(state);
+  const { rows: list, totals } = workOfProject(state, projectId);
+  const name = (id: Id | null | undefined) => (id ? idx.memberById.get(id)?.nickname ?? null : null);
+  const rows: CellValue[][] = list.map((w) => {
+    const cut = w.task.cutId ? idx.cutById.get(w.task.cutId) : undefined;
+    const doer = w.task.assigneeId ?? (idx.subsByTask.get(w.task.id) ?? []).map((s) => s.byMemberId).find(Boolean) ?? null;
+    return [
+      cut ? cutCode(cut, p.group) : null,
+      stageName(state, w.stage, lang),
+      w.task.layer,
+      w.task.outsourced ? w.task.outsourceName : name(doer),
+      statusText(w.task.status, lang),
+      w.task.workload,
+      w.estimate,
+      w.entries ? w.logged : null,
+      w.entries || null,
+      w.lastLogged,
+      w.software?.hours ?? null,
+      w.software?.delta ?? null,
+      w.check?.hours ?? null,
+      name(w.check?.byMemberId),
+      w.flags.map((f) => WORK_FLAG_TEXT[f][lang]).join(lang === "en" ? ", " : "、") || null,
+    ];
+  });
+  const styles: ReportTable["styles"] = [];
+  list.forEach((w, i) => w.flags.length && styles.push({ r: i, c: 14, s: "over" }));
+  rows.push([lang === "en" ? "Total" : "合计", null, null, null, null, null, totals.estimate, totals.logged, null, null, null, null, totals.checked, null, null]);
+  styles.push({ r: rows.length - 1, c: 0, s: "total" });
+  return { key: "work", name: sheetName(L.work[lang]), header: H.work[lang], rows, widths: [8, 16, 5, 10, 10, 8, 10, 10, 8, 12, 12, 12, 10, 10, 20], styles, freezeCols: 2 };
+}
+
+/** 所有项目一张表（项目列表「导出全部简报」）。 */
+export function allBriefTable(state: WorldState, lang: Lang): ReportTable {
+  const idx = indexOf(state);
+  const rows: CellValue[][] = [];
+  const styles: ReportTable["styles"] = [];
+  for (const p of idx.projects) {
+    const b = briefOf(state, p.id);
+    if (!b) continue;
+    rows.push([
+      p.name,
+      p.code,
+      phaseNowText(b.phase, lang),
+      pct(b.counts.tasks ? b.counts.passed / b.counts.tasks : 0),
+      b.current.map((c) => stageName(state, c.stage, lang)).join(lang === "en" ? ", " : "、") || null,
+      b.lastDate,
+      b.sinceLast,
+      b.counts.submitted,
+      b.counts.returned,
+      b.counts.stuck,
+      p.planEndOn,
+      b.plan.overdue ? (lang === "en" ? "Yes" : "是") : null,
+    ]);
+    if (b.plan.overdue) styles.push({ r: rows.length - 1, c: 11, s: "over" });
+  }
+  return { key: "allBrief", name: sheetName(L.allBrief[lang]), header: H.allBrief[lang], rows, widths: [16, 8, 12, 8, 30, 12, 10, 6, 6, 6, 12, 6], styles, freezeCols: 1 };
+}
+
+/** 简报的纯文字版（复制到群里）。 */
+export function briefText(state: WorldState, projectId: Id, lang: Lang): string | null {
+  const b = briefOf(state, projectId);
+  const p = projectById(state, projectId);
+  if (!b || !p) return null;
+  const en = lang === "en";
+  const overall = b.counts.tasks ? b.counts.passed / b.counts.tasks : 0;
+  const lines: string[] = [];
+  lines.push(en ? `【${p.name} · progress brief · ${b.today}】` : `【${p.name} · 进度简报 · ${b.today}】`);
+  lines.push(en ? `Now in: ${phaseNowText(b.phase, lang)} (overall ${pct(overall)})` : `现在到：${phaseNowText(b.phase, lang)}（整体 ${pct(overall)}）`);
+  lines.push(b.phases.map((x) => `${phaseText(x.phase, lang)} ${pct(x.progress)}`).join(" · "));
+  if (b.current.length) lines.push((en ? "In progress: " : "正在做：") + b.current.map((c) => `${stageName(state, c.stage, lang)} ${c.passed}/${c.total}`).join(en ? ", " : "、"));
+  lines.push(en ? `Last entry: ${b.lastDate ?? "none"}${b.sinceLast !== null ? ` (${b.sinceLast} days ago)` : ""}` : `最后登记：${b.lastDate ?? "还没有"}${b.sinceLast !== null ? `（${b.sinceLast} 天前）` : ""}`);
+  lines.push(en ? `Waiting: ${b.counts.submitted} in review · ${b.counts.returned} returned · ${b.counts.stuck} stuck` : `待处理：待审 ${b.counts.submitted} · 退回 ${b.counts.returned} · 卡住 ${b.counts.stuck}`);
+  lines.push(en ? `Plan: ${b.plan.startOn} → ${b.plan.planEndOn}${b.plan.overdue ? " (past the planned end)" : ""}` : `计划：${b.plan.startOn} → ${b.plan.planEndOn}${b.plan.overdue ? "（已过计划结束）" : ""}`);
+  lines.push(en ? `Hours: estimate ${b.work.estimate}h · logged ${b.work.logged}h · confirmed ${b.work.checked}h` : `工时：估算 ${b.work.estimate}h · 登记 ${b.work.logged}h · 核实 ${b.work.checked}h`);
+  const late = b.stages.filter((s) => s.late);
+  if (late.length) lines.push((en ? "Behind plan: " : "比计划晚：") + late.map((s) => stageName(state, s.stage, lang)).join(en ? ", " : "、"));
+  return lines.join("\n");
+}
+
 export function buildReport(state: WorldState, projectId: Id, keys: readonly ReportKey[], opts: { lang?: Lang; month?: string | null } = {}): ReportTable[] {
   const lang = opts.lang ?? "zh";
   const out: ReportTable[] = [];
   for (const k of keys) {
     const t =
-      k === "progress"
+      k === "brief"
+        ? briefTable(state, projectId, lang)
+        : k === "work"
+          ? workTable(state, projectId, lang)
+          : k === "progress"
         ? progressTable(state, projectId, lang)
         : k === "plan"
           ? planTable(state, projectId, lang)
@@ -444,10 +586,15 @@ export function memberRecord(state: WorldState, memberId: Id, lang: Lang = "zh")
     const t = l.taskId ? idx.taskById.get(l.taskId) : undefined;
     return [localDate(l.at), lang === "en" ? LEDGER_EN[l.kind] : LEDGER_KIND_LABEL[l.kind], t ? phraseText(taskView(state, t)?.titleP ?? null, lang) || null : null, l.hours, l.factor, l.quality, l.points, ledgerNote(l.note, l.kind, t ? taskView(state, t)?.labelP ?? null : null, lang)];
   });
+  const myWork: CellValue[][] = workOfMember(state, memberId).map(({ taskId, entry }) => {
+    const t = idx.taskById.get(taskId);
+    return [entry.date, t ? phraseText(taskView(state, t)?.titleP ?? null, lang) || null : null, entry.hours, entry.note];
+  });
   return [
     { key: "myTasks", name: sheetName(L.myTasks[lang]), header: H.myTasks[lang], rows: tasks, widths: [14, 30, 10, 10, 12, 12, 8], styles: [], freezeCols: 0 },
     { key: "myHours", name: sheetName(L.myHours[lang]), header: H.myHours[lang], rows: hours, widths: [20, 10, 10, 10], styles: [], freezeCols: 0 },
     { key: "myLedger", name: sheetName(L.myLedger[lang]), header: H.myLedger[lang], rows: flow, widths: [12, 10, 36, 8, 8, 8, 8, 20], styles: [], freezeCols: 0 },
+    { key: "myWork", name: sheetName(L.myWork[lang]), header: H.myWork[lang], rows: myWork, widths: [12, 36, 8, 30], styles: [], freezeCols: 0 },
   ];
 }
 
