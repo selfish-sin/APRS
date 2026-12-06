@@ -7,6 +7,7 @@ import { useEffect, useMemo } from "react";
 import { FilesNotice, StorageNotices, StorageUiProvider } from "@/components/storage";
 import { AppShell, Toasts } from "@/components/app/shell";
 import { navigate, useRoute, useScrollTopOnRoute } from "@/lib/router";
+import { DesktopUpdate } from "@/components/app/DesktopUpdate";
 import { FilesProvider, RemoteFilesContext, type RemoteFiles } from "@/lib/files/FilesProvider";
 import { ServerStoreProvider, useServer, type Boot, type ServerBoot } from "@/lib/server/ServerStore";
 import { BindPage, ServerLoading } from "@/pages/Bind";
@@ -169,6 +170,7 @@ export function App({ boot }: { boot?: Boot } = {}) {
           <StorageNotices />
           <FilesNotice />
           <Toasts />
+          <DesktopUpdate />
         </StorageUiProvider>
       </FilesProvider>
       </I18nProvider>

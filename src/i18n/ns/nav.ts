@@ -35,6 +35,13 @@ export const zh = {
   tabMine: "我的",
   tabMore: "更多",
   projectList: "项目列表",
+  // 桌面版自动更新（SPEC §21.5）
+  updateAvailable: "有新版本 {v}",
+  updateNow: "更新并重开",
+  updateLater: "以后再说",
+  updateDownloading: "正在下载新版本…",
+  updatePercent: "正在下载新版本… {n}%",
+  updateFailed: "更新没成功。可以到 GitHub 发布页手动下载新的安装包。",
 };
 
 export const en: Shape<typeof zh> = {
@@ -71,4 +78,10 @@ export const en: Shape<typeof zh> = {
   tabMine: "Me",
   tabMore: "More",
   projectList: "Projects",
+  updateAvailable: "Version {v} is available",
+  updateNow: "Update and restart",
+  updateLater: "Later",
+  updateDownloading: "Downloading the update…",
+  updatePercent: "Downloading the update… {n}%",
+  updateFailed: "The update didn't finish. You can download the new installer from the GitHub releases page.",
 };

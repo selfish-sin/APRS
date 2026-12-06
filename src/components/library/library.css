@@ -1321,3 +1321,6 @@ table.sheet td[data-pinned="resolved"] {
 .clip-player-loop { display: inline-flex; align-items: center; gap: 4px; }
 .clip-player-note { margin: 0; }
 .clip-player-msg { padding: var(--space-5); text-align: center; }
+
+/* 桌面版：有新版本（SPEC §21.5） */
+.desktop-update { position: fixed; right: var(--space-4); bottom: var(--space-4); z-index: 50; display: flex; flex-direction: column; gap: var(--space-2); max-width: 340px; }

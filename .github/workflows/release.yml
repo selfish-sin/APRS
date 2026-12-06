@@ -1,0 +1,45 @@
+# 发布桌面版（SPEC §21.6）：推一个 v 开头的标签（例如 v1.4.0），GitHub 在 Windows 上打包，
+# 建一个发布页（Release），放上安装包和自动更新要用的 latest.json。
+#
+# 第一次用之前，在仓库 Settings → Secrets and variables → Actions 里加一个 Secret：
+#   TAURI_SIGNING_PRIVATE_KEY = 自动更新的签名私钥（文件 arps-updater.key 的全部内容）
+# 私钥丢了以后就发不了能自动更新的新版本（大家要手动重装一次），请另外存一份。
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "ARPS制作工会 ${{ github.ref_name }}"
+          releaseBody: "下载 ARPS制作工会_*_x64-setup.exe，双击安装。第一次打开 Windows 会提示一次，见 docs/安装和第一次打开.md。改了什么见 CHANGELOG.md。"
+          releaseDraft: true
+          prerelease: false
+          includeUpdaterJson: true

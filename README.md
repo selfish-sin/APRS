@@ -12,6 +12,18 @@ review, points by necessary labour time, and an image-first deliverables audit. 
 > 给 AI 和新加入的人：先读 [`AGENTS.md`](AGENTS.md) → [`docs/LOGIC.md`](docs/LOGIC.md)（核心设计逻辑）→ [`DESIGN.md`](DESIGN.md)（视觉系统）→
 > [`src/domain/README.md`](src/domain/README.md)（数据层）→ 需要细节时查 [`docs/SPEC.md`](docs/SPEC.md)（代码里的「SPEC §N」）。
 
+## 下载桌面版 · Download (Windows)
+
+到 GitHub 的 **Releases** 下载 `ARPS制作工会_x.y.z_x64-setup.exe`，双击安装。第一次打开 Windows 会提示一次「已保护你的电脑」：点「更多信息」→「仍要运行」。
+Download `ARPS制作工会_x.y.z_x64-setup.exe` from **Releases** and double-click it. The first time, Windows warns once: click "More info" → "Run anyway".
+
+- [安装和第一次打开 · Install and first launch](docs/guide/安装和第一次打开.md)
+- [怎么用 · How to use](docs/guide/怎么用.md)
+- [常见问题 · FAQ](docs/guide/常见问题.md)
+- [更新记录 · Changelog](CHANGELOG.md)
+
+许可证 · License：[GPL-3.0](LICENSE)。第三方 · Third party：[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+
 ## 怎么跑
 
 ```bash
@@ -21,6 +33,8 @@ pnpm typecheck
 pnpm test           # 数据层 + 存储 + 同步 + 口令 + 服务器（Vitest）
 pnpm build          # → dist/：静态站，Vercel 直接托管；带 manifest.webmanifest + service worker（断网能开）
 pnpm build:single   # → dist-single/index.html：一个文件，JS / CSS 全部内联，用来发预览
+pnpm build:desktop  # → dist-desktop/：桌面版的网页部分（没有 service worker）
+pnpm tauri dev      # 桌面版开发（要装 Rust）；pnpm tauri build 在 Windows 上打安装包（SPEC §21）
 pnpm preview        # 在 4173 端口看 dist
 pnpm smoke          # Playwright 冒烟 + 端到端（先 pnpm build；单文件那项要先 pnpm build:single）；人工核对那项顺手截图到 artifacts/hitl/
 pnpm shots          # 主要页面的截图 → artifacts/shots/（不进仓库）
@@ -29,12 +43,12 @@ pnpm server:dev     # 本机开发用的服务器 http://localhost:8787（先 pn
 pnpm server:e2e     # 服务器端到端：H5 375 · 电脑端 · 离线 · 冲突 · English · 空闲内存（先 pnpm build && pnpm server:build）
 ```
 
-冒烟和截图要登录示范工会时，口令从环境变量读：`ARPS_PASS_ADMIN`、`ARPS_PASS_MEMBER`（不在仓库里；没设时那几项跳过）。
+示范工会从 v1.4 起不用口令，冒烟不再需要口令环境变量（设了 `ARPS_PASS_ADMIN` / `ARPS_PASS_MEMBER` 也照样能用）。
 机器上已经装好 Chromium 时不用 `playwright install`；找不到浏览器可以设 `SMOKE_CHROMIUM_PATH`。
 
 ## 账号
 
-示范工会预建两个账号：`admin`（工会管理员 = 编的「白鹭」）和 `member01`（成员 01 = 编的「木星」，中割）。
+示范工会预建两个账号：`admin`（工会管理员 = 编的「白鹭」）和 `member01`（成员 01 = 编的「木星」，中割）。从 v1.4 起示范工会**不用口令**，点账号就进（SPEC §21）；自己建的工会照旧要口令。
 仓库里只有 `src/data/accounts.public.json` 的 salt 和 `sha256(salt + ":" + 口令)`，口令原文不在任何文件里。
 这是这台设备上的**软锁**（同一台设备上换人要输口令），不是联网登录：数据在浏览器里，懂技术的人能绕过。
 管理员在「管理 → 成员和账号」里改自己的口令、给新成员建账号、重置别人的口令（同样只存哈希）。

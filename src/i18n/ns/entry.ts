@@ -119,7 +119,7 @@ export const en: Shape<typeof zh> = {
   vaultOpenTitle: "Open a guild folder",
   vaultOpenLead: "Pick a guild folder someone sent you, or one you made before.",
   vaultOpen: "Choose folder",
-  vaultNotGuild: "There's no guild in this folder. To make a new one, use “Start your own guild” below.",
+  vaultNotGuild: "There's no guild in this folder. To make a new one, use “Create your own guild” below.",
   vaultFailed: "Couldn't open it. Check that the folder is still there and readable.",
   vaultNewLead: "First pick an empty folder (for example, make one called “My guild” in Documents). The guild is saved there.",
   vaultPickNew: "Choose a folder for the guild",
