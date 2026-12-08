@@ -11,14 +11,42 @@
  * 做法：程序启动前把登记过的文件夹读进内存（preloadVaults），之后 store 照旧同步地 getItem / setItem；
  * 写进内存的同时排队写回文件夹（先写 .tmp 再改名，写到一半断电也不会坏掉原来那份）。
  * 工会以外的键（工会目录、提醒）还放在程序自己的存储里。
+ *
+ * 几个人共用一个工会文件夹（放在同步盘里）时（SPEC §23.3）：写之前先读一下盘上那一份，里面有别人刚存的步骤就合进来再写；
+ * 每隔几秒看一眼文件夹，别人存了新的就读进来、让页面换成新的；同步盘生成的冲突副本合进来以后挪到 .arps/合并过的冲突副本/。
+ * 只有「导入 · 恢复示范」这种整份替换（先存「上一份」再写）不合。怎么合见 merge.ts。
  */
 import type { Id } from "@/domain/model";
 import { KEY_PREFIX, type StorageLike } from "@/lib/storage/keys";
 import { migrateWorldFile, type WorldFile } from "@/lib/migrations";
+import { hasNewEntries, isConflictCopy, mergeWorldFiles } from "./merge";
 
 export const VAULT_FILE = "ARPS工会.json";
 export const VAULT_BACKUP_FILE = "ARPS工会.上一份.json";
 export const VAULT_FILES_DIR = ".arps/files";
+export const VAULT_MERGED_DIR = ".arps/合并过的冲突副本";
+
+/** 别人存的步骤合进来了（页面要换成新的那一份）。 */
+export interface VaultMerged {
+  key: string;
+  worldId: Id;
+  /** 拿进来几步。 */
+  fromTheirs: number;
+  /** 我这边有几步对不上（放进了「没对上的」）。 */
+  newlySkipped: number;
+  /** 合进来的冲突副本的文件名。 */
+  copies: string[];
+}
+
+function parseWorld(text: string | null): WorldFile | null {
+  if (!text) return null;
+  try {
+    const r = migrateWorldFile(JSON.parse(text) as unknown);
+    return r.ok ? r.file : null;
+  } catch {
+    return null;
+  }
+}
 const REGISTRY_KEY = `${KEY_PREFIX}desktop:vaults`;
 const README =
   "这是一个 ARPS 制作工会的文件夹（像 Obsidian 的库）。\n" +
@@ -88,6 +116,10 @@ export class VaultStorage implements StorageLike {
   lastWriteError: string | null = null;
   /** 登记过、但这次打不开的文件夹（被移走 · U 盘没插）。 */
   missing: VaultEntry[] = [];
+  /** 这次要整份替换的（导入 · 恢复示范：先存了「上一份」），写的时候不合。 */
+  private replacing = new Set<string>();
+  /** 别人存的合进来了：桌面版里发一个 storage 事件让页面重读（bootDesktop 里接上）。 */
+  onMerged: ((m: VaultMerged) => void) | null = null;
 
   constructor(
     private app: StorageLike,
@@ -126,7 +158,7 @@ export class VaultStorage implements StorageLike {
     try {
       const text = await this.fs.readText(join(v.path, VAULT_FILE));
       if (text === null) return false;
-      this.mem.set(`${KEY_PREFIX}w:${v.worldId}`, text);
+      this.mem.set(`${KEY_PREFIX}w:${v.worldId}`, this.withSession(v.worldId, text));
       const bak = await this.fs.readText(join(v.path, VAULT_BACKUP_FILE));
       if (bak !== null) this.mem.set(`${KEY_PREFIX}w:${v.worldId}:bak`, bak);
       return true;
@@ -192,17 +224,22 @@ export class VaultStorage implements StorageLike {
   setItem(key: string, value: string): void {
     const t = this.target(key);
     if (!t) return this.app.setItem(key, value);
+    const k = worldIdFromKey(key);
+    if (k?.backup) this.replacing.add(`${KEY_PREFIX}w:${k.worldId}`);
     this.mem.set(key, String(value));
-    this.queue(t.file, String(value));
+    this.queue(t.file, String(value), key);
   }
   removeItem(key: string): void {
     const t = this.target(key);
     if (!t) return this.app.removeItem(key);
     this.mem.delete(key);
-    this.queue(t.file, null);
+    this.queue(t.file, null, key);
   }
 
-  private queue(file: string, value: string | null) {
+  private keyOf = new Map<string, string>();
+
+  private queue(file: string, value: string | null, key?: string) {
+    if (key) this.keyOf.set(file, key);
     this.pending.set(file, value);
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.flush(), this.delayMs);
@@ -217,8 +254,16 @@ export class VaultStorage implements StorageLike {
     const batch = Array.from(this.pending.entries());
     this.pending.clear();
     this.writing = this.writing.then(async () => {
-      for (const [file, value] of batch) {
+      for (const [file, queued] of batch) {
         try {
+          let value = queued;
+          const key = this.keyOf.get(file);
+          const k = key ? worldIdFromKey(key) : null;
+          if (value !== null && key && k && !k.backup) {
+            if (this.replacing.has(key)) this.replacing.delete(key);
+            else value = await this.mergeDisk(file, key, k.worldId, value);
+            value = this.withoutSession(k.worldId, value);
+          }
           if (value === null) await this.fs.remove(file).catch(() => undefined);
           else {
             await this.fs.writeText(`${file}.tmp`, value);
@@ -232,6 +277,99 @@ export class VaultStorage implements StorageLike {
       }
     });
     return this.writing;
+  }
+
+  /**
+   * 谁登录着只算这台电脑的（§23.3）：写进文件夹时拿掉，记在程序自己的存储里；读进来时再放回去。
+   * 不然共用文件夹的另一个人一打开就是上一个人登录着。
+   */
+  private withoutSession(worldId: Id, text: string): string {
+    const f = parseWorld(text);
+    if (!f) return text;
+    if (f.session !== undefined) this.app.setItem(`${KEY_PREFIX}desktop:session:${worldId}`, JSON.stringify(f.session ?? null));
+    const { session: _drop, ...rest } = f;
+    return JSON.stringify(rest);
+  }
+
+  private withSession(worldId: Id, text: string): string {
+    const f = parseWorld(text);
+    if (!f) return text;
+    let session: WorldFile["session"] | null = null;
+    try {
+      session = JSON.parse(this.app.getItem(`${KEY_PREFIX}desktop:session:${worldId}`) ?? "null") as WorldFile["session"] | null;
+    } catch {
+      session = null;
+    }
+    const { session: _theirs, ...rest } = f;
+    return JSON.stringify(session ? { ...rest, session } : rest);
+  }
+
+  /** 写之前：盘上那份有我这边没有的步骤 → 合进来，内存里也换成合好的，告诉页面。 */
+  private async mergeDisk(file: string, key: string, worldId: Id, value: string): Promise<string> {
+    const disk = await this.fs.readText(file).catch(() => null);
+    if (disk === null || disk === value) return value;
+    const mine = parseWorld(value);
+    const theirs = parseWorld(disk);
+    if (!mine || !theirs || !hasNewEntries(mine, theirs)) return value;
+    const m = mergeWorldFiles(mine, theirs, new Date().toISOString());
+    if (!m) return value;
+    const text = JSON.stringify(m.file);
+    // 这期间页面又存了一次的话，那一次还在排队，下次写时再合
+    if (this.mem.get(key) === value) this.mem.set(key, text);
+    this.onMerged?.({ key, worldId, fromTheirs: m.fromTheirs, newlySkipped: m.newlySkipped, copies: [] });
+    return text;
+  }
+
+  /**
+   * 看一眼登记过的文件夹（桌面版每几秒一次）：别人存了新的 → 读进来（有我这边没写出去的就合）；
+   * 同步盘的冲突副本 → 合进来，副本挪到 .arps/合并过的冲突副本/。返回这次合进来的。
+   */
+  async poll(): Promise<VaultMerged[]> {
+    await this.writing;
+    const out: VaultMerged[] = [];
+    for (const v of this.vaults()) {
+      const key = `${KEY_PREFIX}w:${v.worldId}`;
+      const file = join(v.path, VAULT_FILE);
+      if (this.pending.has(file)) continue;
+      const cur = this.mem.get(key);
+      if (cur === undefined) continue;
+      let mine = parseWorld(cur);
+      if (!mine) continue;
+      let fromTheirs = 0;
+      let newlySkipped = 0;
+      const copies: string[] = [];
+      const disk = await this.fs.readText(file).catch(() => null);
+      const sources: { text: string | null; copy: string | null }[] = [{ text: disk, copy: null }];
+      const names = await this.fs.list(v.path).catch(() => [] as string[]);
+      for (const n of names) if (isConflictCopy(n, VAULT_FILE, VAULT_BACKUP_FILE)) sources.push({ text: await this.fs.readText(join(v.path, n)).catch(() => null), copy: n });
+      for (const src of sources) {
+        const theirs = parseWorld(src.text);
+        if (src.copy && (!theirs || theirs.worldId !== mine.worldId)) continue;
+        if (theirs && hasNewEntries(mine, theirs)) {
+          const m = mergeWorldFiles(mine, theirs, new Date().toISOString());
+          if (m) {
+            mine = m.file;
+            fromTheirs += m.fromTheirs;
+            newlySkipped += m.newlySkipped;
+          }
+        }
+        if (src.copy) {
+          await this.fs.mkdir(join(v.path, VAULT_MERGED_DIR)).catch(() => undefined);
+          await this.fs.rename(join(v.path, src.copy), join(v.path, VAULT_MERGED_DIR, src.copy)).catch(() => undefined);
+          copies.push(src.copy);
+        }
+      }
+      if (!fromTheirs && !copies.length) continue;
+      const text = fromTheirs ? JSON.stringify(mine) : cur;
+      if (this.mem.get(key) !== cur) continue; // 页面刚存过：下次写时再合
+      this.mem.set(key, text);
+      // 合好的那份和盘上的不一样（我这边也有新的，或者合了冲突副本）→ 写回去
+      if (text !== disk) this.queue(file, text, key);
+      const m: VaultMerged = { key, worldId: v.worldId, fromTheirs, newlySkipped, copies };
+      out.push(m);
+      if (fromTheirs) this.onMerged?.(m);
+    }
+    return out;
   }
 }
 
@@ -249,6 +387,12 @@ export async function bootDesktop(): Promise<void> {
   const { tauriFs } = await import("./tauriFs");
   instance = new VaultStorage(window.localStorage, tauriFs);
   await instance.preload();
+  // 共用文件夹（§23.3）：别人存的合进来了 → 发 storage 事件，store 照「别的标签页存了」那样重读
+  instance.onMerged = (m) => {
+    window.dispatchEvent(new StorageEvent("storage", { key: m.key }));
+    window.dispatchEvent(new CustomEvent("arps:vault-merged", { detail: m }));
+  };
+  window.setInterval(() => void instance?.poll().catch(() => undefined), 5000);
   window.addEventListener("beforeunload", () => void instance?.flush());
 }
 

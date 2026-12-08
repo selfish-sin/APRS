@@ -643,6 +643,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [ready, storageStatus.ratio]);
 
   const notify = useCallback((message: Say, tone: Notice["tone"] = "Success") => setNotice({ id: ++noticeSeq.current, message, tone }), []);
+  // 共用文件夹（§23.3）：别人存的步骤合进来了 → 提示一句（页面已经由 storage 事件换成新的）
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ fromTheirs: number; newlySkipped: number }>).detail;
+      if (!d?.fromTheirs) return;
+      notify(phrase("合进来了别人刚存的 {n} 步", "Merged in {n} {n|step|steps} someone else just saved", { n: d.fromTheirs }), d.newlySkipped ? "Neutral" : "Success");
+    };
+    window.addEventListener("arps:vault-merged", on);
+    return () => window.removeEventListener("arps:vault-merged", on);
+  }, [notify]);
   const clearNotice = useCallback(() => setNotice(null), []);
   const clearError = useCallback(() => setLastError(null), []);
 

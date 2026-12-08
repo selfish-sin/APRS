@@ -87,10 +87,11 @@ function AuditOverview({ project }: { project: ProjectRow }) {
   const wallRef = useRef<HTMLDivElement>(null);
   const stageKey = route.query.get("stage");
   const fromStage = stageKey ? d?.facts.stageByKey.get(stageKey) ?? null : null;
-  const can = isReviewer(me) && project.status !== "zero";
+  // 所有成员都能盘点（SPEC §23）；「继续」接着做自己开着的那次
+  const can = !!me && project.status !== "zero";
   if (!d) return null;
   const latest = audits[0] ?? null;
-  const openOne = audits.find((a) => a.status === "open") ?? null;
+  const openOne = audits.find((a) => a.status === "open" && a.byMemberId === me?.id) ?? null;
   const progressOf = (a: AuditRow) => {
     const inputs = auditInputs(memoryReadModel(world), a.id);
     return inputs ? reviewProgress(checkAudit(inputs)) : { done: 0, total: 0 };
@@ -162,11 +163,16 @@ function AuditOverview({ project }: { project: ProjectRow }) {
                     <li key={a.id} className="audit-history-item" data-testid="audit-history-item" data-status={a.status}>
                       <div className="row" data-justify="between">
                         <span className="t-body-14m">
-                          <span className="num">{monthDay(localDate(a.at))}</span> <span className="label">{who ? <U>{who.nickname}</U> : null}</span> {a.demo ? <Tag>{L.audit.demo}</Tag> : null}
+                          <span className="num">{monthDay(localDate(a.at))}</span> <span className="label">{who ? <U>{who.nickname}</U> : null}</span> {a.demo ? <Tag>{L.audit.demo}</Tag> : null}{" "}
+                          {a.status === "open" && a.handedIn ? (
+                            <span className="tag" data-tone="warning" data-testid="history-handed-in">
+                              {L.audit.handedInTag}
+                            </span>
+                          ) : null}
                         </span>
                         <span className="row">
                           {a.status === "open" ? (
-                            <Link to={`/project/${project.id}/audit/${a.id}`} className="ui-button" data-style="Secondary" data-size="Small" data-testid="history-continue">
+                            <Link to={`/project/${project.id}/audit/${a.id}${a.handedIn ? "?step=4" : ""}`} className="ui-button" data-style="Secondary" data-size="Small" data-testid="history-continue">
                               {L.audit.continueShort}
                             </Link>
                           ) : (
@@ -250,7 +256,7 @@ function AuditRun({ project, auditId }: { project: ProjectRow; auditId: Id }) {
   }
   const q = Number(route.query.get("step"));
   const step = audit.status === "written" ? 4 : q >= 1 && q <= 4 ? q : audit.step;
-  const can = isReviewer(me);
+  const can = !!me && (audit.byMemberId === me.id || isReviewer(me));
   const go = (n: number) => {
     if (can && audit.status === "open" && n !== audit.step) dispatch("audit.step", { auditId, step: n }, { quiet: true });
     navigate(`/project/${project.id}/audit/${auditId}?step=${n}`, { replace: true });
@@ -329,7 +335,7 @@ function IntakeStep({ audit }: { audit: AuditRow }) {
   const cancel = useRef(false);
   const folderInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const can = isReviewer(me) && audit.status === "open";
+  const can = !!me && (audit.byMemberId === me.id || isReviewer(me)) && audit.status === "open";
   const pasted = useMemo(() => pasteItems(paste), [paste]);
   const pasteLines = paste.split(/\r?\n/).filter((x) => x.trim()).length;
   const reading = !!progress && progress.done < progress.total;

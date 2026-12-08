@@ -46,13 +46,12 @@ function reviewAll(d: DemoRunner, p: Id, a: Id) {
 }
 
 describe("开始 · 放进来", () => {
-  it("管理员 · 审核员能盘点，成员不行；零日的项目先开工", async () => {
+  it("所有成员都能盘点（SPEC §23）；零日的项目先开工", async () => {
     const d = new DemoRunner();
     const p = d.project("ANDLC");
     const member = Object.values(d.state.members).find((m) => m.role === "member")!.id;
     const reviewer = Object.values(d.state.members).find((m) => m.role === "reviewer")!.id;
-    const r = d.try(member, "audit.start", { projectId: p });
-    expect(r.ok || r.error.key).toBe("audit_reviewers_only");
+    expect(d.run(member, "audit.start", { projectId: p }).auditId).toMatch(/^aud_/);
     expect(d.run(reviewer, "audit.start", { projectId: p }).auditId).toMatch(/^aud_/);
     const zero = Object.values(d.state.projects).find((x) => x.status === "zero")!.id;
     const z = d.try(d.admin, "audit.start", { projectId: zero });

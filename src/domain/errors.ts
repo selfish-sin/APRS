@@ -263,6 +263,10 @@ export const ERRORS = {
   block_top: t2("已经在最上面了", "It's already at the top."),
   block_bottom: t2("已经在最下面了", "It's already at the bottom."),
   // —— 交付物盘点（§18）——
+  audit_not_yours: t2("这是别人开的盘点：只有开的人和管理员 · 审核员能改", "Someone else started this audit. Only they, admins and reviewers can change it."),
+  audit_conflicts_unresolved: t2("还有 {n} 格和别的盘点撞了，先一格一格选好", "{n} cells clash with another audit. Choose for each one first."),
+  audit_handed_in: t2("已经交给管理员了", "Already handed to an admin."),
+  audit_not_handed_in: t2("还没交给管理员", "Not handed in yet."),
   audit_reviewers_only: t2("只有管理员和审核员能盘点", "Only admins and reviewers can run an audit."),
   audit_written: t2("这次盘点已经写回项目了；要改先撤销", "This audit has already been written back. Undo it first to change anything."),
   audit_add_max: t2("一次最多放 {max} 个", "At most {max} files at a time."),

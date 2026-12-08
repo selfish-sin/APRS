@@ -1417,6 +1417,13 @@ export function feedPhrase(state: WorldState, e: JournalEntry): Phrase | null {
       const date = a ? localDate(a.at).slice(5) : "";
       return P("{who} 写回 {date} 盘点：核实 {verify} · 补录 {backfill} · 打回 {redo} · 加卡 {addCut}", "{who} wrote back the {date} audit: verified {verify} · backfilled {backfill} · sent back {redo} · cuts added {addCut}", { date, verify: n.verify ?? 0, backfill: n.backfill ?? 0, redo: n.redo ?? 0, addCut: n.addCut ?? 0 });
     }
+    case "audit.hand_in": {
+      const a = state.audits?.[String(p.auditId)];
+      const date = a ? localDate(a.at).slice(5) : "";
+      return p.withdraw
+        ? P("{who} 撤回了 {date} 的盘点", "{who} took back the {date} audit", { date })
+        : P("{who} 把 {date} 的盘点交给管理员写回", "{who} handed the {date} audit to an admin to write back", { date });
+    }
     case "audit.undo": {
       const a = state.audits?.[String(p.auditId)];
       return P("{who} 撤销了 {date} 的盘点（退回写回的东西）", "{who} undid the {date} audit (rolled back what it wrote)", { date: a ? localDate(a.at).slice(5) : "" });

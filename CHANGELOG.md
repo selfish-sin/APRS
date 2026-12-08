@@ -3,6 +3,15 @@
 版本号跟着 `package.json` 和 `src-tauri/tauri.conf.json`（读的是同一个）。发布时推一个同名标签（例如 `v1.5.0`）。
 Version numbers follow `package.json` (Tauri reads the same one). Release by pushing a matching tag such as `v1.5.0`.
 
+## 1.5.1 · 2026-12
+
+**盘点 · Audits**
+- 所有成员都能盘点、查漏补缺；自己的盘点自己改，管理员 · 审核员能改任何人的。成员做完「交给管理员写回」，能撤回。· Every member can run an audit; members hand theirs to an admin to write back.
+- 冲突层：几个人盘到同一格、做法或文件不同，或者这次开始后别人已经写回过这一格，写回前一格一格选「用这次的 · 这格不写」。· Cells that clash with another audit must be settled one by one before writing back.
+
+**共用文件夹 · Shared folder**
+- 工会文件夹放在同步盘里几个人一起用：写之前先合进别人刚存的步骤，每 5 秒看一眼文件夹，同步盘的冲突副本自动合进来。谁登录着只记在自己电脑上。· A guild folder on a sync drive can be shared: saves merge in others' steps first, the app checks the folder every 5 s, and sync-drive conflict copies are merged in. Login stays per computer.
+
 ## 1.5.0 · 2026-12
 
 **人员 · People**

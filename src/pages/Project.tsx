@@ -56,7 +56,7 @@ export function ProjectPage() {
   const tab: ProjectTab = inAudit ? "audit" : PROJECT_TABS.find((t) => t === q) ?? (route.query.get("view") === "schedule" ? "schedule" : "route");
   const admin = isAdmin(me);
   // 「盘点」管理员 · 审核员看得到（SPEC §18.2）
-  const tabs = PROJECT_TABS.filter((t) => t !== "audit" || isReviewer(me));
+  const tabs = PROJECT_TABS;
   const label: Record<ProjectTab, string> = { route: L.route.tabs.route, grid: L.route.tabs.grid, schedule: L.route.tabs.schedule, work: L.work.workTitle, library: L.route.tabs.library, activity: L.route.tabs.activity, profile: L.route.tabs.profile, audit: L.audit.tab };
   const tabHref = (t: ProjectTab) => (t === "route" ? `/project/${project.id}` : t === "audit" ? `/project/${project.id}/audit` : `/project/${project.id}?tab=${t}`);
 

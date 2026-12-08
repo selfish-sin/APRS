@@ -787,6 +787,8 @@ export interface AuditRow extends RowHeader {
   written: AuditWritten | null;
   /** 撤销过（写回的东西退回去了，盘点回到第 4 步）。 */
   undone: { at: IsoDateTime; byMemberId: Id; kept: number }[];
+  /** 成员交给管理员写回了（SPEC §23）；写回或撤回就清掉。 */
+  handedIn?: { at: IsoDateTime; byMemberId: Id } | null;
   demo?: boolean;
 }
 

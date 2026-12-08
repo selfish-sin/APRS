@@ -15,6 +15,7 @@ import { previousWithPicture, stagesForCode, type AuditCheck, type AuditEntry, t
 import { compareAudits } from "@/domain/audit/compare";
 import { wallCell, type DeliveryCell } from "@/domain/audit/deliveries";
 import { writePlan, type PlanBackfill } from "@/domain/audit/plan";
+import { auditConflicts, skipCells, type AuditConflict } from "@/domain/audit/conflicts";
 import { localDate } from "@/domain/clock";
 import { AUDIT_WRONG, type AuditRow, type AuditWrong, type Id, type ProjectRow, type Quality, type StageRow } from "@/domain/model";
 import { memberById, members } from "@/domain/queries";
@@ -58,7 +59,7 @@ export function ReviewStep({ project, audit, c, onWrite }: { project: ProjectRow
   }, [itemQ]);
   const [mode, setMode] = useState<null | "wrong" | "reassign" | "elsewhere" | "missing">(null);
   const [bulk, setBulk] = useState(false);
-  const readOnly = audit.status === "written" || !isReviewer(me);
+  const readOnly = audit.status === "written" || !me || (audit.byMemberId !== me.id && !isReviewer(me));
   const firstOpen = queue.find((q) => !q.reviewed && q.bucket !== "matched") ?? queue.find((q) => !q.reviewed) ?? queue[0] ?? null;
   const item = queue.find((q) => q.id === cur) ?? firstOpen;
   const idx = item ? queue.indexOf(item) : -1;
@@ -561,10 +562,15 @@ export function WriteStep({ project, audit, c, onBack }: { project: ProjectRow; 
   const [outside, setOutside] = useState<Record<string, string>>({});
   const [points, setPoints] = useState(false);
   const [quality, setQuality] = useState<Quality>(1);
-  const plan = useMemo(() => writePlan(c, { newer }), [c, newer]);
+  const [resolve, setResolve] = useState<Record<Id, "mine" | "skip">>({});
+  const conflicts = useMemo(() => auditConflicts(memoryReadModel(world), audit.id, newer), [world, audit.id, newer]);
+  const skip = useMemo(() => new Set(conflicts.filter((x) => resolve[x.taskId] === "skip").map((x) => x.taskId)), [conflicts, resolve]);
+  const plan = useMemo(() => skipCells(writePlan(c, { newer }), skip), [c, newer, skip]);
   const rm = memoryReadModel(world);
   const compare = useMemo(() => compareAudits(memoryReadModel(world), audit.id), [world, audit.id]);
   const admin = isAdmin(me);
+  const mineAudit = !!me && audit.byMemberId === me.id;
+  const unresolved = conflicts.filter((x) => !resolve[x.taskId]).length;
   const allMembers = members(world);
   if (audit.status === "written" && audit.written) return <WrittenView project={project} audit={audit} compare={compare} />;
 
@@ -585,10 +591,15 @@ export function WriteStep({ project, audit, c, onBack }: { project: ProjectRow; 
   const write = () => {
     const personByStage: Record<string, { memberId: Id } | { name: string } | null> = {};
     for (const g of Array.from(groups.values())) personByStage[g.stage.templateKey] = personOf(g.stage.templateKey);
-    const r = dispatch("audit.write", { auditId: audit.id, newer, person: null, personByStage, points, quality }, { quiet: true });
+    const r = dispatch("audit.write", { auditId: audit.id, newer, person: null, personByStage, points, quality, resolve }, { quiet: true });
     if (!r.ok) return notify(err(r.error), "Error");
     const w = r.state.audits[audit.id].written!.counts;
     notify(f(L.audit.writtenToast, w));
+  };
+  const handIn = (withdraw: boolean) => {
+    const r = dispatch("audit.hand_in", { auditId: audit.id, withdraw }, { quiet: true });
+    if (!r.ok) return notify(err(r.error), "Error");
+    notify(withdraw ? L.audit.handInBackToast : L.audit.handInToast, "Success");
   };
   const u = plan.untouched;
   return (
@@ -645,7 +656,9 @@ export function WriteStep({ project, audit, c, onBack }: { project: ProjectRow; 
               <p className="label">{L.audit.noBackfill}</p>
             )}
           </section>
-          <div className="audit-write-opts">
+          {/* 谁做的 · 活力点是写回时管理员定的；成员交上去就行 */}
+          {admin ? (
+            <div className="audit-write-opts">
             <section className="card">
               <h3 className="t-heading-18">{L.audit.whoTitle}</h3>
               {(["none", "pick"] as const).map((k) => (
@@ -693,7 +706,8 @@ export function WriteStep({ project, audit, c, onBack }: { project: ProjectRow; 
                 </div>
               ) : null}
             </section>
-          </div>
+            </div>
+          ) : null}
           {plan.newer.length ? (
             <section className="card" data-testid="write-newer">
               <h3 className="t-heading-18">
@@ -734,17 +748,89 @@ export function WriteStep({ project, audit, c, onBack }: { project: ProjectRow; 
               <p className="label">{L.audit.noRedo}</p>
             )}
           </section>
+          {conflicts.length ? <ConflictCard project={project} conflicts={conflicts} resolve={resolve} canPick={admin} onPick={(taskId, v) => setResolve((x) => ({ ...x, [taskId]: v }))} /> : null}
           <section className="card" data-testid="write-after">
             <h3 className="t-heading-18">{L.audit.afterTitle}</h3>
             <p className="label">{f(L.audit.afterLead, { date: monthDay(localDate(audit.at)), verify: plan.verify.length, backfill: plan.backfill.length, redo: plan.redo.length })}</p>
             <p className="label">{L.audit.afterUndo}</p>
-            {admin ? <Button Label={L.audit.writeGo} onClick={write} disabled={!plan.verify.length && !plan.backfill.length && !plan.redo.length && !plan.addCuts.length} data-testid="write-go" /> : null}
+            {audit.handedIn ? (
+              <p className="label" data-testid="handed-in-line">
+                {i18n.r(L.audit.handedInLine, { who: <U>{memberById(world, audit.handedIn.byMemberId)?.nickname ?? "—"}</U>, date: monthDay(localDate(audit.handedIn.at)) })}
+              </p>
+            ) : null}
+            {admin && unresolved ? (
+              <p className="label" data-tone="danger" data-testid="conflicts-left">
+                {f(L.audit.conflictsLeft, { n: unresolved })}
+              </p>
+            ) : null}
+            {admin ? <Button Label={L.audit.writeGo} onClick={write} disabled={!!unresolved || (!plan.verify.length && !plan.backfill.length && !plan.redo.length && !plan.addCuts.length)} data-testid="write-go" /> : null}
+            {!admin && mineAudit ? (
+              audit.handedIn ? (
+                <Button Label={L.audit.handInBack} Style="Secondary" onClick={() => handIn(true)} data-testid="hand-in-back" />
+              ) : (
+                <>
+                  <p className="label">{L.audit.handInLead}</p>
+                  <Button Label={L.audit.handIn} onClick={() => handIn(false)} disabled={!plan.verify.length && !plan.backfill.length && !plan.redo.length && !plan.addCuts.length} data-testid="hand-in" />
+                </>
+              )
+            ) : null}
             <Button Label={L.audit.notYet} Style="Secondary" onClick={onBack} data-testid="write-back" />
           </section>
           <CompareCard compare={compare} />
         </div>
       </div>
     </>
+  );
+}
+
+/** 和别的盘点撞了的格子（SPEC §23.2）：管理员一格一格选「用这次的 · 这格不写」；别人只能看。 */
+function ConflictCard({ project, conflicts, resolve, canPick, onPick }: { project: ProjectRow; conflicts: AuditConflict[]; resolve: Record<Id, "mine" | "skip">; canPick: boolean; onPick: (taskId: Id, v: "mine" | "skip") => void }) {
+  const { world } = useGuild();
+  const i18n = useI18n();
+  const { L, f, monthDay } = i18n;
+  const fileText = (x: { action: "verify" | "backfill" | "redo"; file: string | null; version: number | null }) => (x.action === "redo" ? L.audit.conflictAction.redo : [`${L.audit.conflictAction[x.action]}${x.version ? ` v${x.version}` : ""}`, x.file].filter(Boolean).join(" · "));
+  return (
+    <section className="card" data-testid="write-conflicts">
+      <div className="stack" data-gap="tight">
+        <h3 className="t-heading-18">{f(L.audit.conflictTitle, { n: conflicts.length })}</h3>
+        <span className="label">{canPick ? L.audit.conflictLead : L.audit.conflictLeadMember}</span>
+      </div>
+      <ul className="audit-conflicts">
+        {conflicts.map((x) => {
+          const t = world.tasks[x.taskId];
+          const st = t ? world.stages[t.stageId] : undefined;
+          const cut = t?.cutId ? world.cuts[t.cutId] : undefined;
+          const who = x.theirs.byMemberId ? memberById(world, x.theirs.byMemberId) : undefined;
+          const v = resolve[x.taskId];
+          return (
+            <li key={x.taskId} className="audit-conflict" data-testid="conflict-item" data-kind={x.kind}>
+              <span className="t-body-14m">{whereOf(i18n, project.group, st ?? null, cut ?? null, t?.layer ?? null)}</span>
+              <span className="label">{i18n.r(x.kind === "other_audit" ? L.audit.conflictOther : L.audit.conflictSince, { who: who ? <U>{who.nickname}</U> : "—", date: x.theirs.at ? monthDay(localDate(x.theirs.at)) : "—" })}</span>
+              <span className="audit-conflict-pair">
+                <span className="label">{L.audit.conflictMine}</span>
+                <span className="t-body-14" data-uc="">
+                  {fileText(x.mine)}
+                </span>
+                <span className="label">{L.audit.conflictTheirs}</span>
+                <span className="t-body-14" data-uc="">
+                  {fileText(x.theirs)}
+                </span>
+              </span>
+              {canPick ? (
+                <span className="row" role="radiogroup" aria-label={L.audit.conflictPick}>
+                  {(["mine", "skip"] as const).map((k) => (
+                    <label key={k} className="audit-radio" data-on={v === k ? "yes" : undefined}>
+                      <input type="radio" name={`conflict-${x.taskId}`} checked={v === k} onChange={() => onPick(x.taskId, k)} data-testid={`conflict-${k}`} />
+                      <span className="t-body-14m">{k === "mine" ? L.audit.conflictUseMine : L.audit.conflictSkip}</span>
+                    </label>
+                  ))}
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

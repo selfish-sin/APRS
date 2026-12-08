@@ -1,12 +1,15 @@
 /**
  * 交付物盘点（SPEC §18）：命令 → 变更 → 日志，和别的一样能重放。
- *   audit.start  开始一次盘点（管理员 · 审核员）
+ *   audit.start  开始一次盘点（所有成员都能盘点、查漏补缺：SPEC §23）
+ *                自己的盘点自己改；管理员 · 审核员能改任何人的
  *   audit.add    放进来一批（文件 / 粘贴的名字 / zip 里的目录）；放进来时给每条一个「最可能的归属」
  *   audit.step   做到第几步
  *   audit.review 复查一条（几种格式的文件一起）：确认 · 不对 · 改归属 · 跳过 · 加这一卡 · 不要
  *   audit.decide 复查「系统说交了没找到」的一格：文件在别处 · 确实没交 · 跳过
  *   audit.regroup 这一批 ANI 都算 中割（只改还没复查的建议）
- *   audit.write  写回项目（管理员）：一条日志；核实 · 补录 · 打回 · 加卡
+ *   audit.hand_in 交给管理员写回（成员）· 撤回
+ *   audit.write  写回项目（管理员）：一条日志；核实 · 补录 · 打回 · 加卡。
+ *                和别的盘点撞了的格子（audit/conflicts.ts）要一格一格选：用这次的 · 这格不写
  *   audit.undo   撤销这次盘点：之后没人动过的整批退回，有人动过的留着
  * 自动的只提示：只有 audit.write 改项目。
  */
@@ -35,6 +38,7 @@ import { auditInputs, checkAudit, guessPlace, nameContext, projectFacts } from "
 import { parseName } from "../audit/names";
 import { cleanContentHash } from "../audit/contentHash";
 import { planIsEmpty, writePlan } from "../audit/plan";
+import { auditConflicts, skipCells } from "../audit/conflicts";
 import { addCuts } from "./edit";
 import { archive, guarded, insert, isReviewer, mustAdmin, mustBeOneOf, mustGet, mustMember, ok, optText, rejectT, round1, update, type Ctx } from "./core";
 import { optLink } from "./validate";
@@ -43,9 +47,10 @@ export const MAX_ITEMS_PER_ADD = 2000;
 export const MAX_ITEMS_PER_AUDIT = 5000;
 const SHA_RE = /^[0-9a-f]{64}$/;
 
-function mustAuditor(rm: ReadModel, ctx: Ctx) {
+/** 能改这次盘点：开的人自己，或者管理员 · 审核员。 */
+function mustAuditEditor(rm: ReadModel, ctx: Ctx, a: AuditRow) {
   const me = mustMember(rm, ctx);
-  if (!isReviewer(me)) rejectT("forbidden", "audit_reviewers_only");
+  if (a.byMemberId !== me.id && !isReviewer(me)) rejectT("forbidden", "audit_not_yours");
   return me;
 }
 
@@ -69,7 +74,7 @@ export interface StartAuditInput {
 }
 
 export const startAudit = guarded<StartAuditInput>((rm, input, ctx) => {
-  const me = mustAuditor(rm, ctx);
+  const me = mustMember(rm, ctx);
   const p = mustGet(rm, ctx, "projects", input.projectId, "项目");
   if (p.status === "zero") rejectT("state", "zero_not_started");
   const stageKey = input.stageKey ? String(input.stageKey) : null;
@@ -155,8 +160,8 @@ function cleanInfo(i: AuditFileInfo | null | undefined): AuditFileInfo | null {
 }
 
 export const addAuditItems = guarded<AddAuditInput>((rm, input, ctx) => {
-  mustAuditor(rm, ctx);
   const a = mustOpenAudit(rm, ctx, input.auditId);
+  mustAuditEditor(rm, ctx, a);
   const facts = projectFacts(rm, a.projectId);
   if (!facts) rejectT("not_found", "not_found", { what: "项目" });
   const list = Array.isArray(input.items) ? input.items : [];
@@ -214,8 +219,8 @@ export const addAuditItems = guarded<AddAuditInput>((rm, input, ctx) => {
 });
 
 export const setAuditStep = guarded<{ auditId: Id; step: number; link?: string | null; keep?: "thumbs" | "full" }>((rm, input, ctx) => {
-  mustAuditor(rm, ctx);
   const a = mustGet(rm, ctx, "audits", input.auditId, "盘点");
+  mustAuditEditor(rm, ctx, a);
   const step = Number(input.step);
   if (!Number.isInteger(step) || step < 1 || step > 4) rejectT("invalid", "audit_step_bad");
   if (a.status === "written" && step !== 4) rejectT("state", "audit_written");
@@ -266,8 +271,8 @@ function mustPlace(rm: ReadModel, ctx: Ctx, projectId: Id, p: PlaceInput, base: 
 }
 
 export const reviewAudit = guarded<ReviewAuditInput>((rm, input, ctx) => {
-  const me = mustAuditor(rm, ctx);
   const a = mustOpenAudit(rm, ctx, input.auditId);
+  const me = mustAuditEditor(rm, ctx, a);
   const ids = Array.from(new Set(Array.isArray(input.itemIds) ? input.itemIds : []));
   if (!ids.length) rejectT("invalid", "audit_pick");
   if (ids.length > MAX_ITEMS_PER_AUDIT) rejectT("invalid", "audit_total_max", { max: MAX_ITEMS_PER_AUDIT });
@@ -303,8 +308,8 @@ export interface DecideCellInput {
 }
 
 export const decideAuditCell = guarded<DecideCellInput>((rm, input, ctx) => {
-  const me = mustAuditor(rm, ctx);
   const a = mustOpenAudit(rm, ctx, input.auditId);
+  const me = mustAuditEditor(rm, ctx, a);
   const task = mustGet(rm, ctx, "tasks", input.taskId, "任务");
   if (task.projectId !== a.projectId) rejectT("not_found", "not_found", { what: "任务" });
   const verdict = mustBeOneOf(input.verdict, ["elsewhere", "missing", "skip", "clear"] as const, "复查的结论");
@@ -352,8 +357,8 @@ export const decideAuditCell = guarded<DecideCellInput>((rm, input, ctx) => {
 
 /** 这一批 ANI 都算 中割：还没复查的、这个代码的，建议都改成这个环节。 */
 export const regroupAudit = guarded<{ auditId: Id; code: string; stageKey: string }>((rm, input, ctx) => {
-  mustAuditor(rm, ctx);
   const a = mustOpenAudit(rm, ctx, input.auditId);
+  mustAuditEditor(rm, ctx, a);
   const facts = projectFacts(rm, a.projectId);
   if (!facts) rejectT("not_found", "not_found", { what: "项目" });
   const stage = facts.stageByKey.get(String(input.stageKey));
@@ -374,6 +379,21 @@ export const regroupAudit = guarded<{ auditId: Id; code: string; stageKey: strin
 });
 
 // ---------------------------------------------------------------------------
+// 交给管理员写回（SPEC §23）：成员自己不写回，交上去，管理员看冲突、拍板、写回
+// ---------------------------------------------------------------------------
+
+export const handInAudit = guarded<{ auditId: Id; withdraw?: boolean }>((rm, input, ctx) => {
+  const a = mustOpenAudit(rm, ctx, input.auditId);
+  const me = mustAuditEditor(rm, ctx, a);
+  if (input.withdraw) {
+    if (!a.handedIn) rejectT("state", "audit_not_handed_in");
+    return ok([update("audits", a, { handedIn: null })!]);
+  }
+  if (a.handedIn) rejectT("state", "audit_handed_in");
+  return ok([update("audits", a, { handedIn: { at: ctx.worldNow, byMemberId: me.id }, step: 4 })!]);
+});
+
+// ---------------------------------------------------------------------------
 // 写回 · 撤销
 // ---------------------------------------------------------------------------
 
@@ -389,6 +409,8 @@ export interface WriteAuditInput {
   /** 按规则给做的人记活力点（默认不记）。 */
   points?: boolean;
   quality?: Quality;
+  /** 和别的盘点撞了的格子怎么办（任务 id → 用这次的 · 这格不写）。每个冲突都要选。 */
+  resolve?: Record<Id, "mine" | "skip">;
 }
 
 function versionAfter(rm: ReadModel, ch: Change): AuditRef {
@@ -416,7 +438,13 @@ export const writeAudit = guarded<WriteAuditInput>((rm, input, ctx) => {
   const inputs = auditInputs(rm, a.id);
   if (!inputs) rejectT("not_found", "not_found", { what: "盘点" });
   const check = checkAudit(inputs);
-  const plan = writePlan(check, { newer: input.newer === "ignore" ? "ignore" : "record" });
+  const newerOpt = input.newer === "ignore" ? "ignore" : "record";
+  const conflicts = auditConflicts(rm, a.id, newerOpt);
+  const resolve = input.resolve && typeof input.resolve === "object" ? input.resolve : {};
+  const open = conflicts.filter((c) => resolve[c.taskId] !== "mine" && resolve[c.taskId] !== "skip");
+  if (open.length) rejectT("state", "audit_conflicts_unresolved", { n: open.length });
+  const skip = new Set(conflicts.filter((c) => resolve[c.taskId] === "skip").map((c) => c.taskId));
+  const plan = skipCells(writePlan(check, { newer: newerOpt }), skip);
   if (planIsEmpty(plan)) rejectT("state", "audit_nothing");
   const qualityN = (input.quality ?? 1) as Quality;
   if (!QUALITY.includes(qualityN)) rejectT("invalid", "not_option", { what: "质量系数" });
@@ -533,7 +561,7 @@ export const writeAudit = guarded<WriteAuditInput>((rm, input, ctx) => {
     addCut: plan.addCuts.length,
     untouched: plan.untouched.total,
   };
-  const ac = update("audits", a, { status: "written", step: 4, written: { at: ctx.worldNow, byMemberId: me.id, counts, units: auditUnits } });
+  const ac = update("audits", a, { status: "written", step: 4, handedIn: null, written: { at: ctx.worldNow, byMemberId: me.id, counts, units: auditUnits } });
   if (ac) bookkeeping.push(ac);
   return ok([...all, ...bookkeeping], { auditId: a.id });
 });
