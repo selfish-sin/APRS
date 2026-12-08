@@ -1,0 +1,10 @@
+# 所有文本文件在仓库和检出时都用 LF（Windows 上的 GitHub Actions 默认会转成 CRLF，design-system 的一致性测试会对不上）
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.icns binary
+*.clip binary
+*.psd binary
+*.zip binary
+*.exe binary
