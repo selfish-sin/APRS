@@ -6469,3 +6469,57 @@ button.cut-chip {
 .special-files {
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
 }
+
+/* —— 律表 · 对账（SPEC §25） —— */
+.sheet-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sheet-row {
+  display: grid;
+  grid-template-columns: 2.5em 6.5em minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.sheet-bar {
+  display: flex;
+  height: 22px;
+  border-radius: var(--radius-sm, 4px);
+  overflow: hidden;
+  background: var(--color-surface-muted);
+}
+
+.sheet-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--color-text-on-inverse, #fff);
+  background: var(--color-status-info, #3b6fb6);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.5);
+  overflow: hidden;
+}
+
+.sheet-seg[data-odd="yes"] {
+  filter: brightness(1.18);
+}
+
+.sheet-seg[data-empty="yes"] {
+  background: transparent;
+  box-shadow: none;
+}
+
+.sheet-compare tr[data-ok="no"] td:first-child {
+  font-weight: 600;
+}
+
+.sheet-hidden {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}

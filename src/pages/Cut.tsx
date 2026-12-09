@@ -23,6 +23,7 @@ import { useGuild } from "@/lib/store";
 import { NotFound } from "./NotFound";
 import { CutAdminCard } from "./ProjectSetup";
 import { SpecialPanel } from "@/components/app/special";
+import { ClipSheetCard } from "@/components/app/clipSheet";
 import { isAdmin } from "@/domain/commands/core";
 
 type DotKind = "review" | "return" | "submit" | "thread" | "todo" | "pin" | "file" | "other";
@@ -85,6 +86,8 @@ export function CutPage() {
       {deliveries ? <CutFilmstrip d={deliveries} cut={cut} group={project.group} /> : null}
 
       <SpecialPanel projectId={project.id} cutId={cut.id} />
+
+      <ClipSheetCard project={project} cut={cut} />
 
       {todos.length ? (
         <section className="card" data-tone="muted" aria-label={L.cut.todos}>

@@ -3,6 +3,13 @@
 版本号跟着 `package.json` 和 `src-tauri/tauri.conf.json`（读的是同一个）。发布时推一个同名标签（例如 `v1.5.0`）。
 Version numbers follow `package.json` (Tauri reads the same one). Release by pushing a matching tag such as `v1.5.0`.
 
+## 1.5.3 · 2026-12
+
+**律表 · 对账 · Timesheet from .clip**
+- 卡页多了「律表 · 对账」：读 .clip 里每层几张、哪一帧换哪张、多少秒，跟卡表比，对不上的标出来；管理员能一键按文件改卡表。· The cut page reads cel counts, timing and length from a .clip and compares them with the cut sheet; admins can update the sheet from the file.
+- 只算显示着的 A/B 这种层；隐藏的旧版本（修 / 資料夾 1 这类）分组列出来，跟现行版比时间点，不计张数；上色 · 监修这类层只列出来。· Only visible letter layers count; hidden older versions are listed and compared, not counted.
+- 律表能导出 Excel。· Export the timesheet to Excel.
+
 ## 1.5.2 · 2026-12
 
 **特殊需求 · 应急 · Special requirements**
