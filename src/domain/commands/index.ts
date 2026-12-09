@@ -17,6 +17,7 @@ import { acceptStage, addCuts, addStage, archiveCut, disableStage, extendProject
 import { assignRole, publishTask, setStageLock, setStagePeriod, setStageRate, unassignRole } from "./flex";
 import { addBlock, archivePage, createPage, moveBlock, removeBlock, renamePage, updateBlock } from "./page";
 import { assignStagePerson, setSetupStep, unassignStagePerson } from "./route";
+import { addSpecial, removeSpecial, updateSpecial } from "./special";
 import { addAuditItems, decideAuditCell, handInAudit, regroupAudit, reviewAudit, setAuditStep, startAudit, undoAudit, writeAudit } from "./audit";
 import { closeCheckPeriod, importCheck, ruleCheck, setCheckPeriod } from "./check";
 
@@ -97,6 +98,9 @@ export const COMMANDS = {
   "block.update": updateBlock,
   "block.move": moveBlock,
   "block.remove": removeBlock,
+  "special.add": addSpecial,
+  "special.update": updateSpecial,
+  "special.remove": removeSpecial,
   "audit.start": startAudit,
   "audit.add": addAuditItems,
   "audit.step": setAuditStep,

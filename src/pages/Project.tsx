@@ -3,6 +3,7 @@
  *   环节（默认）· 卡 × 环节（原来的三关地图 + 网格）· 排期 · 资料库 · 项目动态 · 项目档案。
  * 零日的项目进开局向导（§17.4）。点路线上任何一行 → 第二层环节页。
  */
+import { SpecialPanel } from "@/components/app/special";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -57,6 +58,8 @@ export function ProjectPage() {
   const admin = isAdmin(me);
   // 「盘点」管理员 · 审核员看得到（SPEC §18.2）
   const tabs = PROJECT_TABS;
+  // 特殊需求（§24）：在「环节」页一直在；别的页有没处理好的才显示
+  const hasOpenSpecial = (project.specials ?? []).some((e) => !e.done);
   const label: Record<ProjectTab, string> = { route: L.route.tabs.route, grid: L.route.tabs.grid, schedule: L.route.tabs.schedule, work: L.work.workTitle, library: L.route.tabs.library, activity: L.route.tabs.activity, profile: L.route.tabs.profile, audit: L.audit.tab };
   const tabHref = (t: ProjectTab) => (t === "route" ? `/project/${project.id}` : t === "audit" ? `/project/${project.id}/audit` : `/project/${project.id}?tab=${t}`);
 
@@ -113,6 +116,7 @@ export function ProjectPage() {
         ))}
       </div>
 
+      {tab === "route" || hasOpenSpecial ? <SpecialPanel projectId={project.id} /> : null}
       {tab === "route" ? <StageRouteView projectId={project.id} /> : null}
       {tab === "grid" ? <GridTab project={project} /> : null}
       {tab === "schedule" ? (

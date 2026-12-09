@@ -219,6 +219,27 @@ export interface ProjectRow extends RowHeader {
   startedAt?: IsoDateTime | null;
   /** 开局向导做到第几步（1 介绍 · 2 日期 · 3 结构 · 4 人员 · 5 开工；SPEC §17.4）。离开再回来从这一步接着做。 */
   setupStep?: number | null;
+  /** 特殊需求 · 应急（SPEC §24）：一条一条的特别要求，所有人看得到。 */
+  specials?: SpecialEntry[];
+}
+
+/** 特殊需求从哪来的：私聊 · 电话 · 开会 · 群里 · 别的。 */
+export const SPECIAL_SOURCE = ["chat", "call", "meeting", "group", "other"] as const;
+export type SpecialSource = (typeof SPECIAL_SOURCE)[number];
+
+/** 一条特殊需求：紧急改版、私聊里的临时要求……可以附分镜 / 参考图（资料库里的文件）。 */
+export interface SpecialEntry {
+  id: string;
+  text: string;
+  fileIds: Id[];
+  urgent: boolean;
+  source: SpecialSource | null;
+  /** 谁记的、什么时候（世界时间）。 */
+  byMemberId: Id;
+  at: IsoDateTime;
+  editedAt: IsoDateTime | null;
+  /** 处理好了（谁、什么时候）；没处理好的到处显示。 */
+  done: { byMemberId: Id; at: IsoDateTime } | null;
 }
 
 export interface KeyDate {
@@ -334,6 +355,8 @@ export interface CutRow extends RowHeader {
   suffix?: string | null;
   /** 停用这一卡（不再派）。 */
   disabled?: boolean;
+  /** 这一卡的特殊需求 · 应急（SPEC §24）。 */
+  specials?: SpecialEntry[];
 }
 
 export interface TaskRow extends RowHeader {

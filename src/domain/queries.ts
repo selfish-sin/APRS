@@ -1417,6 +1417,21 @@ export function feedPhrase(state: WorldState, e: JournalEntry): Phrase | null {
       const date = a ? localDate(a.at).slice(5) : "";
       return P("{who} 写回 {date} 盘点：核实 {verify} · 补录 {backfill} · 打回 {redo} · 加卡 {addCut}", "{who} wrote back the {date} audit: verified {verify} · backfilled {backfill} · sent back {redo} · cuts added {addCut}", { date, verify: n.verify ?? 0, backfill: n.backfill ?? 0, redo: n.redo ?? 0, addCut: n.addCut ?? 0 });
     }
+    case "special.add":
+    case "special.update":
+    case "special.remove": {
+      const c = p.cutId ? state.cuts[String(p.cutId)] : null;
+      if (p.cutId && !c) return null;
+      const where = c ? `C${String(c.number).padStart(3, "0")}${c.suffix ?? ""}` : null;
+      const urgent = e.command === "special.add" && p.urgent;
+      if (e.command === "special.add")
+        return where
+          ? P(urgent ? "{who} 给 {cut} 加了一条紧急的特殊需求" : "{who} 给 {cut} 加了一条特殊需求", urgent ? "{who} added an urgent special requirement to {cut}" : "{who} added a special requirement to {cut}", { cut: where })
+          : P(urgent ? "{who} 给项目加了一条紧急的特殊需求" : "{who} 给项目加了一条特殊需求", urgent ? "{who} added an urgent special requirement to the project" : "{who} added a special requirement to the project");
+      if (e.command === "special.update" && p.done === true)
+        return where ? P("{who} 把 {cut} 的一条特殊需求标成处理好了", "{who} marked a special requirement on {cut} as done", { cut: where }) : P("{who} 把项目的一条特殊需求标成处理好了", "{who} marked a project special requirement as done");
+      return where ? P("{who} 改了 {cut} 的特殊需求", "{who} changed the special requirements of {cut}", { cut: where }) : P("{who} 改了项目的特殊需求", "{who} changed the project's special requirements");
+    }
     case "audit.hand_in": {
       const a = state.audits?.[String(p.auditId)];
       const date = a ? localDate(a.at).slice(5) : "";
@@ -1481,6 +1496,9 @@ const PROJECT_COMMANDS = new Set([
   "cut.archive",
   "audit.write",
   "audit.undo",
+  "special.add",
+  "special.update",
+  "special.remove",
 ]);
 
 export interface ProjectTimelineItem {

@@ -3,6 +3,12 @@
 版本号跟着 `package.json` 和 `src-tauri/tauri.conf.json`（读的是同一个）。发布时推一个同名标签（例如 `v1.5.0`）。
 Version numbers follow `package.json` (Tauri reads the same one). Release by pushing a matching tag such as `v1.5.0`.
 
+## 1.5.2 · 2026-12
+
+**特殊需求 · 应急 · Special requirements**
+- 项目和每一卡上能一条条记紧急改版、私聊 / 电话里的临时要求：附分镜和参考图、标紧急、记从哪来的、标处理好了。所有成员都能记。· Log rush revisions and last-minute requests on a project or a cut, with storyboard frames, an urgent flag and where it came from. Any member can add one.
+- 没处理好的显示在项目页、卡页、接活的任务卡和任务详情上，紧急的标红排前面。· Open entries show on the project page, cut page, task cards and task details, urgent ones first.
+
 ## 1.5.1 · 2026-12
 
 **盘点 · Audits**

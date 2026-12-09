@@ -6404,3 +6404,68 @@ button.cut-chip {
   padding: 12px;
   margin: 8px 0 0;
 }
+
+/* —— 特殊需求 · 应急（SPEC §24） —— */
+.special-strip {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.special-strip li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--color-status-warning);
+  background: color-mix(in srgb, var(--color-status-warning) 12%, transparent);
+}
+
+.special-strip li[data-urgent="yes"] {
+  border-left-color: var(--color-status-danger);
+  background: color-mix(in srgb, var(--color-status-danger) 14%, transparent);
+}
+
+.special-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.special-panel[data-has-urgent="yes"] {
+  box-shadow: inset 3px 0 0 var(--color-status-danger);
+}
+
+.special-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.special-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.special-item[data-urgent="yes"]:not([data-done]) {
+  border-left: 3px solid var(--color-status-danger);
+}
+
+.special-item[data-done="yes"] {
+  opacity: 0.7;
+}
+
+.special-files {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+}

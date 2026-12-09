@@ -1,4 +1,5 @@
 /** 一张任务能做的事（看你是谁）：接这张 · 交 · 放弃 · 去审核 · 管理员收回 / 重新放出 / 指派（含外包）。 */
+import { SpecialStrip } from "./special";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
@@ -161,6 +162,7 @@ export function TaskDrawer({ task, onClose }: { task: TaskRow; onClose: () => vo
             </div>
           ) : null}
         </dl>
+        <SpecialStrip projectId={view.project.id} cutId={view.cut?.id ?? null} />
         {task.extra ? (
           <div className="stack" data-gap="small">
             <span className="label">

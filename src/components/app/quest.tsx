@@ -20,6 +20,7 @@ import { Link } from "@/lib/router";
 import { useGuild } from "@/lib/store";
 import { SelectField, TextArea, TextField, copyText } from "./bits";
 import { LogWorkDialog } from "./work";
+import { SpecialStrip } from "./special";
 
 /** onSubmit：点「交」时不开这里的对话框，交给调用方（手机 H5 去「交一版」页）。 */
 export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, onSubmit }: { quest: Quest; eyebrow?: string; showCutLink?: boolean; actions?: boolean; onSubmit?: () => void }) {
@@ -88,6 +89,8 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
           <b>{f(L.quest.rewardPoints, { p: formatPoints(quest.reward, true) })}</b>
         </div>
       </div>
+
+      <SpecialStrip projectId={view.project.id} cutId={view.cut?.id ?? null} />
 
       {quest.lastReturn ? (
         <ul className="quest-notes" aria-label={L.quest.returnNotes}>

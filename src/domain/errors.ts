@@ -263,6 +263,13 @@ export const ERRORS = {
   block_top: t2("已经在最上面了", "It's already at the top."),
   block_bottom: t2("已经在最下面了", "It's already at the bottom."),
   // —— 交付物盘点（§18）——
+  special_not_yours: t2("这条特殊需求是别人记的：只有记的人和管理员 · 审核员能改", "Someone else added this. Only they, admins and reviewers can change it."),
+  special_empty: t2("特殊需求要写点什么", "Write what the requirement is."),
+  special_files_max: t2("一条最多附 {max} 张图", "At most {max} images per entry."),
+  special_file_other: t2("附图要是这个项目资料库里的", "Attached images must be in this project's library."),
+  special_entries_max: t2("这里的特殊需求太多了（最多 {max} 条），先拿掉处理好的", "Too many entries here (max {max}). Remove some finished ones first."),
+  special_target: t2("特殊需求要写在一个项目或者一卡上", "Special requirements go on one project or one cut."),
+  special_too_long: t2("特殊需求最多 {max} 个字", "Special requirements can be at most {max} characters."),
   audit_not_yours: t2("这是别人开的盘点：只有开的人和管理员 · 审核员能改", "Someone else started this audit. Only they, admins and reviewers can change it."),
   audit_conflicts_unresolved: t2("还有 {n} 格和别的盘点撞了，先一格一格选好", "{n} cells clash with another audit. Choose for each one first."),
   audit_handed_in: t2("已经交给管理员了", "Already handed to an admin."),
