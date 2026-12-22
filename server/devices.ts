@@ -5,7 +5,7 @@
  *   - 本地版本 = 这台电脑交上来的步骤（local_steps）+ 最近一次报告（devices.report）。和制作组的正本（journal）完全分开，互不影响。
  */
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import type { Id, JournalEntry } from "@/domain/model";
+import { TABLE_NAMES, type Id, type JournalEntry } from "@/domain/model";
 import { changedAfterFinal, digestText, FILE_LABEL, MAX_LOCAL_FILES, type CheckResult, type FileLabel, type LocalEvent, type LocalEventKind, type LocalFile, type LocalReport, type StoredSteps } from "@/lib/link/protocol";
 import { redactStep } from "@/lib/link/redact";
 import { newInviteCode, normalizeCode, sha256 } from "./auth";
@@ -14,6 +14,10 @@ import type { Db } from "./db";
 export const DEVICE_CODE_MS = 10 * 60_000;
 /** 一台电脑最多存多少步。 */
 export const MAX_LOCAL_STEPS = 50_000;
+/** 一台电脑的本地版本最多占多大（字符数，约等于字节）：平常一步几百字，50 000 步也到不了。 */
+export const MAX_LOCAL_CHARS = 32 * 1024 * 1024;
+/** 一个成员最多连几台：再连新的，最久没消息的那台自动断开。 */
+export const MAX_DEVICES_PER_MEMBER = 10;
 const KEEP_EVENTS = 100;
 
 export interface DeviceRow {
@@ -81,6 +85,8 @@ export function newDevice(db: Db, secret: string, d: { guildId: Id; memberId: Id
     now
   );
   addEvent(db, id, { at: now, kind: "linked", name: null, task_id: null });
+  const extra = db.all<{ id: string }>("SELECT id FROM devices WHERE guild_id = ? AND member_id = ? AND id <> ? ORDER BY last_seen_at DESC, created_at DESC LIMIT -1 OFFSET ?", d.guildId, d.memberId, id, MAX_DEVICES_PER_MEMBER - 1);
+  for (const x of extra) removeDevice(db, x.id);
   return { id, name, token: `${raw}.${sign(secret, raw).toString("base64url")}` };
 }
 
@@ -134,9 +140,21 @@ export function localSteps(db: Db, deviceId: string): JournalEntry[] {
   return db.all<{ entry: string }>("SELECT entry FROM local_steps WHERE device_id = ? ORDER BY pos", deviceId).map((r) => JSON.parse(r.entry) as JournalEntry);
 }
 
+const TABLES = new Set<string>(TABLE_NAMES);
+
+/** 改动的形状对不对：不对的收下来，比的时候会出错，别人那一页就一直打不开。 */
+function goodChange(c: unknown): boolean {
+  const x = c as { op?: unknown; table?: unknown; id?: unknown; row?: { id?: unknown } | null; patch?: unknown; prev?: unknown } | null;
+  if (!x || typeof x !== "object" || typeof x.table !== "string" || !TABLES.has(x.table)) return false;
+  const obj = (v: unknown) => !!v && typeof v === "object";
+  if (x.op === "insert") return obj(x.row) && typeof x.row!.id === "string";
+  if (typeof x.id !== "string") return false;
+  return x.op === "archive" || (x.op === "update" && obj(x.patch) && obj(x.prev));
+}
+
 function goodEntry(e: unknown, guildId: Id): e is JournalEntry {
   const x = e as Partial<JournalEntry> | null;
-  return !!x && typeof x === "object" && typeof x.id === "string" && x.id.length <= 60 && x.worldId === guildId && typeof x.command === "string" && x.command.length <= 60 && Array.isArray(x.changes) && typeof x.createdAt === "string";
+  return !!x && typeof x === "object" && typeof x.id === "string" && x.id.length <= 60 && x.worldId === guildId && typeof x.command === "string" && x.command.length <= 60 && Number.isFinite(x.seq) && Array.isArray(x.changes) && x.changes.every(goodChange) && typeof x.createdAt === "string" && Number.isFinite(Date.parse(x.createdAt));
 }
 
 /**
@@ -155,9 +173,12 @@ export function putSteps(db: Db, device: DeviceRow, input: { from: number; diges
     if (have.count !== from || have.digest !== input.digest) return "out_of_step";
     for (const e of list) if (db.get("SELECT 1 AS x FROM local_steps WHERE device_id = ? AND entry_id = ?", device.id, e.id)) return "bad";
   }
+  const texts = list.map((e) => JSON.stringify(redactStep(e)));
+  const had = from > 0 ? Number(db.get<{ n: number }>("SELECT COALESCE(SUM(LENGTH(entry)), 0) AS n FROM local_steps WHERE device_id = ?", device.id)?.n ?? 0) : 0;
+  if (had + texts.reduce((n, t) => n + t.length, 0) > MAX_LOCAL_CHARS) return "too_many";
   db.tx(() => {
     if (from === 0) db.run("DELETE FROM local_steps WHERE device_id = ?", device.id);
-    list.forEach((e, i) => db.run("INSERT INTO local_steps (device_id, pos, entry_id, entry) VALUES (?, ?, ?, ?)", device.id, from + i, e.id, JSON.stringify(redactStep(e))));
+    list.forEach((e, i) => db.run("INSERT INTO local_steps (device_id, pos, entry_id, entry) VALUES (?, ?, ?, ?)", device.id, from + i, e.id, texts[i]));
     db.run("UPDATE devices SET steps_want = ? WHERE id = ?", want, device.id);
   });
   return "ok";

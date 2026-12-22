@@ -10,6 +10,11 @@ import type { VersionCompare } from "@/domain/compareVersions";
 import type { LocalProblem } from "@/lib/link/problems";
 import type { DeviceView, ProblemView } from "@/lib/link/protocol";
 import type { WorldFile } from "@/lib/migrations";
+import { withTimeout } from "@/lib/withTimeout";
+
+/** 一次请求最多等多久 · 长轮询（服务器最多挂 25 秒）最多等多久。 */
+const CALL_MS = 90_000;
+const WAIT_MS = 45_000;
 
 export interface WireError {
   code: string;
@@ -97,22 +102,21 @@ export class ServerApi {
 
   private async call<T>(method: string, path: string, body?: unknown, raw?: Blob | ArrayBuffer | Uint8Array): Promise<ApiResult<T>> {
     let res: Response;
+    let data: unknown;
     try {
-      res = await this.fetcher(`${this.base}${path}`, {
+      [res, data] = await withTimeout(CALL_MS, async (signal) => {
+        const r = await this.fetcher(`${this.base}${path}`, {
+        signal,
         method,
         credentials: "same-origin",
         cache: "no-store",
         headers: raw ? { "content-type": "application/octet-stream" } : body !== undefined ? { "content-type": "application/json" } : undefined,
         body: raw ? (raw as BodyInit) : body !== undefined ? JSON.stringify(body) : undefined,
+        });
+        return [r, await r.json().catch(() => null)] as const;
       });
     } catch {
       return { ok: false, status: 0, error: NETWORK };
-    }
-    let data: unknown = null;
-    try {
-      data = await res.json();
-    } catch {
-      data = null;
     }
     const d = data as { ok?: boolean; error?: WireError } | null;
     if (!res.ok || !d || d.ok === false) {
@@ -146,8 +150,15 @@ export class ServerApi {
   /** 长轮询：有比 after 新的日志就回（最多等 25 秒）。signal 取消时回 status 0。 */
   async wait(after: number, signal?: AbortSignal): Promise<ApiResult<{ head: number }>> {
     try {
-      const res = await this.fetcher(`${this.base}/api/wait?after=${Math.max(0, Math.floor(after))}`, { credentials: "same-origin", cache: "no-store", signal });
-      const d = (await res.json().catch(() => null)) as { ok?: boolean; head?: number; error?: WireError } | null;
+      const [res, data] = await withTimeout(
+        WAIT_MS,
+        async (stop) => {
+          const r = await this.fetcher(`${this.base}/api/wait?after=${Math.max(0, Math.floor(after))}`, { credentials: "same-origin", cache: "no-store", signal: stop });
+          return [r, await r.json().catch(() => null)] as const;
+        },
+        signal
+      );
+      const d = data as { ok?: boolean; head?: number; error?: WireError } | null;
       if (!res.ok || !d || d.ok === false) return { ok: false, status: res.status, error: d?.error ?? { code: "state", key: "server_error" } };
       return { ok: true, head: Number(d.head ?? 0) };
     } catch {

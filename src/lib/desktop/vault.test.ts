@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { dispatch } from "@/domain/dispatch";
+import { emptyWorldState, type WorldState } from "@/domain/model";
 import { MemoryStorage } from "@/lib/storage/keys";
 import { LEGACY_VAULT_BACKUP_FILE, LEGACY_VAULT_FILE, VAULT_BACKUP_FILE, VAULT_FILE, VaultStorage, folderName, join, type FolderFs } from "./vault";
 import { VaultFileStore } from "./fileStore";
@@ -154,5 +156,68 @@ describe("桌面版：一个制作组 = 一个文件夹（SPEC §21.2）", () =>
     expect(folderName("C:\\Users\\me\\Documents\\我的制作组\\")).toBe("我的制作组");
     expect(folderName("/home/me/g")).toBe("g");
     expect(join("C:\\Users\\me", ".arps/files")).toBe("C:\\Users\\me\\.arps\\files");
+  });
+});
+
+describe("没写进文件夹时（v1.6.1）", () => {
+  const actor = { worldId: "wld_a", accountId: null, actorMemberId: null };
+  const made = dispatch(emptyWorldState(), actor, "guild.create", { title: "周末动画小组", nickname: "我", login: "me", salt: "ab".repeat(16), hash: "cd".repeat(32) } as never);
+  if (!made.ok) throw new Error(made.error.message);
+  const more = dispatch(made.state, { ...actor, actorMemberId: made.created.memberId }, "member.update", { memberId: made.created.memberId, nickname: "改过的名字" } as never);
+  if (!more.ok) throw new Error(more.error.message);
+  const text = (s: WorldState) => JSON.stringify({ format: "arps-guild-world", formatVersion: 1, base: "empty", worldId: "wld_a", title: "周末动画小组", journal: s.journal });
+  const main = join("/a", VAULT_FILE);
+  const bak = join("/a", VAULT_BACKUP_FILE);
+
+  async function setup() {
+    const fs = fakeFs();
+    let broken: string | null = null;
+    const write = fs.writeText;
+    fs.writeText = async (p, t) => {
+      if (broken && p.startsWith(broken)) throw new Error("占用中");
+      await write(p, t);
+    };
+    const v = new VaultStorage(new MemoryStorage(), fs, 0);
+    await v.register("wld_a", "/a");
+    v.setItem("arps:w:wld_a", text(more.ok ? more.state : emptyWorldState()));
+    await v.flush();
+    return { fs, v, breakFile: (p: string | null) => void (broken = p) };
+  }
+
+  it("导入旧备份那一次没写成：再写时仍是整份替换，旧步骤不会合回来", async () => {
+    const { fs, v, breakFile } = await setup();
+    breakFile(main);
+    v.setItem("arps:w:wld_a:bak", fs.files.get(main) as string);
+    v.setItem("arps:w:wld_a", text(made.state));
+    await v.flush();
+    breakFile(null);
+    await v.flush();
+    expect((JSON.parse(fs.files.get(main) as string) as { journal: unknown[] }).journal).toHaveLength(made.state.journal.length);
+  });
+
+  it("一个文件没写成、另一个写成了：错还在，自查看得到", async () => {
+    const { v, breakFile } = await setup();
+    breakFile(main);
+    v.setItem("arps:w:wld_a", text(made.state));
+    v.setItem("arps:w:wld_a:bak", text(made.state));
+    await v.flush();
+    expect(v.lastWriteError).toBe("占用中");
+    breakFile(null);
+    await v.flush();
+    expect(v.lastWriteError).toBeNull();
+  });
+
+  it("旧的那份没写成、新的写成了：不会再拿旧的去盖", async () => {
+    const { fs, v, breakFile } = await setup();
+    breakFile(bak);
+    v.setItem("arps:w:wld_a:bak", "旧");
+    const first = v.flush();
+    v.setItem("arps:w:wld_a:bak", "新");
+    const second = v.flush();
+    await first;
+    breakFile(null);
+    await second;
+    await v.flush();
+    expect(fs.files.get(bak)).toBe("新");
   });
 });

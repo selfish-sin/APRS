@@ -10,9 +10,9 @@ export const MIN_PROTOCOL = 1;
 /** 桌面版多久说一次「我还在」；超过 ONLINE_MS 没说就算离线。 */
 export const HEARTBEAT_MS = 30_000;
 export const ONLINE_MS = 90_000;
-/** 一次最多交几步、大约多少字。 */
+/** 一次最多交几步、大约多少字节（服务器一次最多收 4 MB）。 */
 export const STEPS_PER_REQUEST = 200;
-export const STEPS_CHARS = 1_500_000;
+export const STEPS_BYTES = 1_500_000;
 export const MAX_LOCAL_FILES = 200;
 
 export type VersionFit = "ok" | "app_old" | "server_old";
