@@ -98,6 +98,60 @@ CREATE TABLE IF NOT EXISTS group_links (
   first_seen_at TEXT NOT NULL,
   last_seen_at TEXT NOT NULL
 );
+-- 连着的电脑（SPEC §27）：连接码和凭证都只存 SHA-256；report = 最近一次报告（文件 · 自查）
+CREATE TABLE IF NOT EXISTS device_codes (
+  code_hash TEXT PRIMARY KEY,
+  guild_id TEXT NOT NULL,
+  member_id TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS devices (
+  id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL UNIQUE,
+  guild_id TEXT NOT NULL,
+  member_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  os TEXT,
+  app_version TEXT,
+  report TEXT,
+  steps_want INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS devices_guild ON devices (guild_id, member_id);
+-- 每台电脑的本地版本：和 journal（制作组的正本）分开放，只用来看和比
+CREATE TABLE IF NOT EXISTS local_steps (
+  device_id TEXT NOT NULL,
+  pos INTEGER NOT NULL,
+  entry_id TEXT NOT NULL,
+  entry TEXT NOT NULL,
+  PRIMARY KEY (device_id, pos)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS local_steps_entry ON local_steps (device_id, entry_id);
+CREATE TABLE IF NOT EXISTS local_events (
+  n INTEGER PRIMARY KEY AUTOINCREMENT,
+  device_id TEXT NOT NULL,
+  at TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  name TEXT,
+  task_id TEXT
+);
+CREATE INDEX IF NOT EXISTS local_events_device ON local_events (device_id, n);
+-- 自动记下来的错（同一个错一条，记次数）
+CREATE TABLE IF NOT EXISTS problems (
+  id TEXT PRIMARY KEY,
+  fingerprint TEXT NOT NULL UNIQUE,
+  guild_id TEXT NOT NULL,
+  member_id TEXT,
+  device_id TEXT,
+  place TEXT NOT NULL,
+  message TEXT NOT NULL,
+  page TEXT,
+  version TEXT,
+  count INTEGER NOT NULL,
+  first_at TEXT NOT NULL,
+  last_at TEXT NOT NULL
+);
 `;
 
 export type Row = Record<string, unknown>;

@@ -7,6 +7,7 @@
  * 路由用 hash（#/hall），所以 base = "./"，放在任何路径下、甚至直接打开文件都能用。
  */
 import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
@@ -126,6 +127,7 @@ export default defineConfig(({ mode }) => {
       __SINGLE__: JSON.stringify(single),
       __DESKTOP__: JSON.stringify(desktop),
       __BUILD__: JSON.stringify(build),
+      __APP_VERSION__: JSON.stringify((JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string }).version),
     },
     build: {
       outDir: single ? "dist-single" : desktop ? "dist-desktop" : "dist",

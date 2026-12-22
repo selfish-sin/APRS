@@ -375,13 +375,14 @@ describe("重启 · 限流", () => {
     expect((await s2.call("GET", "/api/auth/me", { cookie })).status).toBe(200);
   });
 
-  it("每个会话每分钟最多 120 条命令、20 张上传，超了回 429；绑定每分钟 10 次", async () => {
+  it("每个会话每分钟最多 600 条命令（一次最多 200）、20 张上传，超了回 429；绑定每分钟 10 次", async () => {
     const s = server();
     const g = s.importDemo();
     const cookie = await s.bindAs(g, s.memberId(g, "木星"));
     const op = () => ({ client_cmd_id: cmdId(), base_seq: 0, command: "rules.set", input: {} });
-    const first = await s.call("POST", "/api/commands", { cookie, json: Array.from({ length: LIMITS.commandsPerMinute }, op) });
-    expect(first.status).toBe(200);
+    for (let sent = 0; sent < LIMITS.commandsPerMinute; sent += LIMITS.commandsPerRequest) {
+      expect((await s.call("POST", "/api/commands", { cookie, json: Array.from({ length: LIMITS.commandsPerRequest }, op) })).status).toBe(200);
+    }
     expect(await s.call("POST", "/api/commands", { cookie, json: [op()] })).toMatchObject({ status: 429, body: { error: { key: "rate_limited" } } });
     const png = tinyPng();
     for (let i = 0; i < LIMITS.uploadsPerMinute; i++) expect((await s.call("POST", "/api/files", { cookie, body: png })).status).toBe(200);

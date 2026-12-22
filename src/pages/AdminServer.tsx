@@ -322,6 +322,46 @@ export function ServerMemberActions({ member }: { member: MemberRow }) {
 }
 
 /** 「我的」页上：在几台设备上登录着 · QQ 绑了没有 · 退出所有设备。 */
+/** 桌面版连上来用的连接码（SPEC §27.2）：一次一个，10 分钟有效。 */
+function ConnectComputer() {
+  const server = useServer();
+  const { L, f, err, dateTime } = useI18n();
+  const [made, setMade] = useState<{ code: string; expires_at: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (!server?.me) return null;
+  const n = server.me.computers ?? 0;
+  return (
+    <div className="stack" data-gap="small" data-testid="connect-computer">
+      <h3 className="t-body-14m">{L.link.connectComputer}</h3>
+      <p className="label">
+        {L.link.connectComputerLead} {n ? f(L.link.computersN, { n }) : null}
+      </p>
+      {made ? (
+        <div>
+          <p className="label">{f(L.link.codeMade, { at: dateTime(made.expires_at) })}</p>
+          <p className="t-title-32" data-testid="connect-code">
+            <U>{made.code}</U>
+          </p>
+        </div>
+      ) : null}
+      {error ? <p className="error-text">{error}</p> : null}
+      <div className="form-actions">
+        <Button
+          Label={L.link.getCode}
+          Style="Secondary"
+          data-testid="get-connect-code"
+          onClick={async () => {
+            const r = await server.api.deviceCode();
+            if (!r.ok) return setError(err(wireToDomain(r.error)));
+            setError(null);
+            setMade({ code: r.code, expires_at: r.expires_at });
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function AccountCard() {
   const server = useServer();
   const { notify } = useGuild();
@@ -341,6 +381,7 @@ export function AccountCard() {
         <Button Label={L.server.signOut} Style="Secondary" onClick={() => void server.signOut()} />
         <Button Label={L.server.signOutAll} Style="Ghost" onClick={() => setOpen(true)} data-testid="sign-out-all" />
       </div>
+      <ConnectComputer />
       <Drawer
         Type="Dialog"
         Title={L.server.signOutAll}

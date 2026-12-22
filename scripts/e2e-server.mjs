@@ -37,6 +37,8 @@ const env = {
   STATIC_DIR: join(root, "dist"),
   SESSION_SECRET: randomBytes(32).toString("hex"),
   ARPS_VERSION: "e2e",
+  // 桥接那一套（bridge.spec.ts）把桌面版的网页部分放在 8793，当作桌面版的窗口
+  DESKTOP_ORIGINS: "http://localhost:8793",
 };
 const child = spawn(node[0], [node[1], "--max-old-space-size=384", join(root, "dist-server/main.js")], { env, stdio: "inherit" });
 writeFileSync(join(out, "server.pid"), String(child.pid));

@@ -6405,6 +6405,54 @@ button.cut-chip {
   margin: 8px 0 0;
 }
 
+/* —— 跟着看的画稿文件（SPEC §27.5） —— */
+.list > .local-file {
+  flex-wrap: wrap;
+}
+
+.list > .local-file > .list-main {
+  flex: 1 1 200px;
+}
+
+.quest-files {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.quest-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  width: 100%;
+}
+
+/* 黑卡上反过来：选中的是亮的，没选中的是暗的 */
+.quest-file .ui-chip {
+  background: var(--color-surface-inverse-hover);
+  color: var(--color-text-on-inverse);
+}
+
+.quest-file .ui-chip[aria-pressed="true"] {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.quest-file .route-icon .on-solid {
+  stroke: var(--color-surface-inverse);
+}
+
+.ui-chip[aria-pressed="true"] .route-icon .on-solid {
+  stroke: var(--color-surface-inverse);
+}
+
+.quest-file .ui-chip[aria-pressed="true"] .route-icon .on-solid {
+  stroke: var(--color-surface);
+}
+
 /* —— 特殊需求 · 应急（SPEC §24） —— */
 .special-strip {
   margin: 0;

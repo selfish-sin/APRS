@@ -48,6 +48,9 @@ function cliConfig(env: NodeJS.ProcessEnv): ServerConfig {
     staticDir: null,
     qq: null,
     snapshotEvery: 200,
+    backupDir: null,
+    backupKeep: 14,
+    desktopOrigins: [],
     version: env.ARPS_VERSION || "dev",
   };
 }

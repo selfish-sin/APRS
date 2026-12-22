@@ -26,6 +26,9 @@ export function testConfig(dataDir: string, patch: Partial<ServerConfig> = {}): 
     staticDir: null,
     qq: null,
     snapshotEvery: 200,
+    backupDir: null,
+    backupKeep: 14,
+    desktopOrigins: ["tauri://localhost"],
     version: "test",
     ...patch,
   };

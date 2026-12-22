@@ -33,6 +33,7 @@ import { en as h5 } from "./ns/h5";
 import { en as work } from "./ns/work";
 import { en as special } from "./ns/special";
 import { en as sheet } from "./ns/sheet";
+import { en as link } from "./ns/link";
 
 export const en: Shape<typeof zh> = {
   nav,
@@ -66,6 +67,7 @@ export const en: Shape<typeof zh> = {
   work,
   special,
   sheet,
+  link,
   common: {
     language: "Language",
     save: "Save",

@@ -10,7 +10,11 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { ROLE, type Id, type Role } from "@/domain/model";
+import { compareVersions, countSteps, type VersionCompare } from "@/domain/compareVersions";
 import { projectById } from "@/domain/queries";
+import { MIN_PROTOCOL, ONLINE_MS, PROTOCOL, STEPS_PER_REQUEST, type DeviceView } from "@/lib/link/protocol";
+import { redactStep } from "@/lib/link/redact";
+import { rebuildWorld } from "@/lib/worlds";
 import {
   SESSION_COOKIE,
   activeSessionCount,
@@ -23,6 +27,7 @@ import {
   createInvite,
   listInvites,
   newSession,
+  peekInvite,
   readSession,
   refundInvite,
   releaseSetup,
@@ -38,6 +43,8 @@ import {
   type SessionInfo,
 } from "./auth";
 import type { ServerConfig } from "./config";
+import { cleanReport, createDeviceCode, deviceById, devicesOf, eventsOf, localStepIds, localSteps, newDevice, peekDeviceCode, putReport, putSteps, readDevice, readReport, removeDevice, removeMemberDevices, storedSteps, useDeviceCode, type DeviceRow } from "./devices";
+import { addProblems, listProblems, removeProblem } from "./problems";
 import type { Db } from "./db";
 import { MAX_THUMB_BYTES, type ThumbStore } from "./files";
 import { BLOCKED_COMMANDS, wireError, type CommandOp, type GuildStore, type WireError } from "./guilds";
@@ -72,9 +79,13 @@ export interface AppContext {
 }
 
 export const LIMITS = {
-  commandsPerMinute: 120,
+  /** 断网补传时一下子会来很多步：一分钟 600 步，一次最多 200 步。 */
+  commandsPerMinute: 600,
   uploadsPerMinute: 20,
   bindPerMinute: 10,
+  /** 一台电脑一分钟能报告几次（步骤和报告一起算）。 */
+  devicePerMinute: 120,
+  problemsPerMinute: 10,
   commandsPerRequest: 200,
   commandBody: 4 * 1024 * 1024,
   /** 邀请码：默认 7 天、用一次；最长 30 天，一个码最多 100 人用（发给一群新人时）。 */
@@ -82,6 +93,7 @@ export const LIMITS = {
   inviteMaxDays: 30,
   inviteMaxUses: 100,
   jsonBody: 64 * 1024,
+  deviceBody: 512 * 1024,
   botBody: 256 * 1024,
   /** 长轮询最多等多久。 */
   waitMs: 25_000,
@@ -162,6 +174,10 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
   const commandLimit = new RateLimiter(LIMITS.commandsPerMinute);
   const uploadLimit = new RateLimiter(LIMITS.uploadsPerMinute);
   const bindLimit = new RateLimiter(LIMITS.bindPerMinute);
+  const deviceLimit = new RateLimiter(LIMITS.devicePerMinute);
+  const problemLimit = new RateLimiter(LIMITS.problemsPerMinute);
+  /** 比过的结果：两边都没变就不重算（一个制作组几台电脑，留最近 20 个）。 */
+  const compared = new Map<string, { key: string; result: VersionCompare & { skipped: number } }>();
 
   // 成员被停用：会话全部作废、平台绑定去掉（任务回到可接是命令自己做的）
   guilds.subscribe((guildId, entry) => {
@@ -236,6 +252,129 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
     fail(403, "forbidden", "bad_request", { why: "origin" });
   }
 
+  // ---------------------------------------------------------------------------
+  // 连着的电脑（SPEC §27）
+  // ---------------------------------------------------------------------------
+
+  /** 这几个地址只认凭证、不看 Cookie，所以可以让桌面版的页面跨域来叫。 */
+  const DEVICE_PATH = /^\/api\/device\//;
+
+  function corsFor(req: RawRequest, path: string): Record<string, string> {
+    const origin = header(req, "origin");
+    if (!origin || !DEVICE_PATH.test(path) || !config.desktopOrigins.includes(origin)) return {};
+    return { "access-control-allow-origin": origin, vary: "Origin", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "authorization, content-type", "access-control-max-age": "86400" };
+  }
+
+  function mustDevice(req: RawRequest): DeviceRow {
+    const d = readDevice(db, config.sessionSecret, header(req, "authorization"));
+    const m = d ? guilds.state(d.guild_id)?.members[d.member_id] : null;
+    if (!d || !m || m.archivedAt) fail(401, "forbidden", "device_gone");
+    return d;
+  }
+
+  function serverInfo() {
+    return { version: config.version, protocol: PROTOCOL, min_protocol: MIN_PROTOCOL, now: ctx.now() };
+  }
+
+  function mustFit(protocol: unknown) {
+    if (!(Number(protocol) >= MIN_PROTOCOL)) fail(426, "state", "app_too_old");
+  }
+
+  function deviceView(d: DeviceRow, crewIds: ReadonlySet<Id>, crewTotal: number): DeviceView {
+    const report = readReport(d);
+    const ids = localStepIds(db, d.id);
+    const complete = ids.length === Number(d.steps_want) && !!report;
+    const n = complete ? countSteps(ids, crewIds, crewTotal) : null;
+    return {
+      id: d.id,
+      name: d.name,
+      os: d.os,
+      member_id: d.member_id,
+      local_member_id: report?.local_member_id ?? null,
+      app_version: d.app_version,
+      online: Date.parse(ctx.now()) - Date.parse(d.last_seen_at) < ONLINE_MS,
+      created_at: d.created_at,
+      last_seen_at: d.last_seen_at,
+      arriving: complete ? null : { have: ids.length, want: Number(d.steps_want) },
+      local_only: n?.localOnly ?? null,
+      crew_only: n?.crewOnly ?? null,
+      skipped: report?.skipped ?? 0,
+      files: report?.files ?? [],
+      checks: report?.checks ?? [],
+      events: eventsOf(db, d.id),
+    };
+  }
+
+  function compareDevice(d: DeviceRow): VersionCompare & { skipped: number } {
+    const have = storedSteps(db, d.id);
+    const key = `${have.count}:${have.digest}:${guilds.info(d.guild_id)!.head}`;
+    const hit = compared.get(d.id);
+    if (hit?.key === key) return hit.result;
+    const built = rebuildWorld(guilds.info(d.guild_id)!.base, d.guild_id, localSteps(db, d.id));
+    // 示范制作组这样的底，两边是同一份；底之后的步骤各是各的
+    const mine = new Set(localStepIds(db, d.id));
+    const result = { ...compareVersions(built.state, guilds.state(d.guild_id)!, built.state.journal.filter((e) => mine.has(e.id)), guilds.steps(d.guild_id).map(redactStep)), skipped: built.skipped.length };
+    compared.delete(d.id);
+    compared.set(d.id, { key, result });
+    if (compared.size > 20) compared.delete(compared.keys().next().value as string);
+    return result;
+  }
+
+  async function deviceApi(req: RawRequest, p: string): Promise<RawResponse> {
+    const m = req.method;
+    if (p === "/api/device/hello" && m === "GET") return json(200, { ok: true, ...serverInfo() });
+
+    if (p === "/api/device/link" && m === "POST") {
+      if (!bindLimit.take(`bind:${clientIp(req)}`)) fail(429, "state", "rate_limited");
+      const body = parseJson(req, LIMITS.jsonBody) as { code?: unknown; name?: unknown; os?: unknown; app_version?: unknown; protocol?: unknown; world_id?: unknown };
+      mustFit(body.protocol);
+      const code = typeof body.code === "string" ? body.code : "";
+      const now = ctx.now();
+      // 先看清楚再用掉：制作组对不上时码还能接着用
+      const invite = peekInvite(db, code, now);
+      const who = peekDeviceCode(db, code, now) ?? (invite?.member_id ? { guildId: invite.guild_id, memberId: invite.member_id } : null);
+      if (!who && invite) fail(400, "invalid", "device_need_member");
+      const member = who ? guilds.state(who.guildId)?.members[who.memberId] : null;
+      if (!who || !member || member.archivedAt) fail(400, "invalid", "device_code_invalid");
+      if (body.world_id !== who.guildId) fail(409, "state", "device_other_crew");
+      if (!(invite ? consumeInvite(db, code, now) : useDeviceCode(db, code))) fail(400, "invalid", "device_code_invalid");
+      const d = newDevice(db, config.sessionSecret, { ...who, name: body.name, os: body.os, appVersion: body.app_version }, now);
+      ctx.log(`[device] 连上一台电脑 ${d.id}（${who.memberId}）`);
+      return json(200, { ok: true, token: d.token, device: { id: d.id, name: d.name }, member: memberView(who.guildId, who.memberId), guild: guildView(who.guildId), ...serverInfo() });
+    }
+
+    const d = mustDevice(req);
+    if (p === "/api/device/unlink" && m === "POST") {
+      removeDevice(db, d.id);
+      return json(200, { ok: true });
+    }
+    if (p === "/api/device/problems" && m === "POST") {
+      if (!problemLimit.take(`prb:${d.id}`)) fail(429, "state", "rate_limited");
+      const body = parseJson(req, LIMITS.jsonBody) as { problems?: unknown };
+      return json(200, { ok: true, n: addProblems(db, { guildId: d.guild_id, memberId: d.member_id, deviceId: d.id, where: "desktop" }, body.problems, ctx.now()) });
+    }
+    if (!deviceLimit.take(`dev:${d.id}`)) fail(429, "state", "rate_limited");
+    if (p === "/api/device/report" && m === "POST") {
+      const report = cleanReport(parseJson(req, LIMITS.deviceBody));
+      if (!report) fail(400, "invalid", "bad_request", { why: "report" });
+      mustFit(report.protocol);
+      if (report.world_id !== d.guild_id) fail(409, "state", "device_other_crew");
+      putReport(db, d, report, ctx.now());
+      return json(200, { ok: true, head: guilds.info(d.guild_id)!.head, stored: storedSteps(db, d.id), ...serverInfo() });
+    }
+    if (p === "/api/device/steps" && m === "POST") {
+      const body = parseJson(req, LIMITS.commandBody) as { from?: unknown; digest?: unknown; want?: unknown; entries?: unknown };
+      const entries = Array.isArray(body.entries) ? body.entries : null;
+      if (!entries || entries.length > STEPS_PER_REQUEST) fail(400, "invalid", "bad_request", { why: "entries" });
+      const r = putSteps(db, d, { from: Number(body.from), digest: String(body.digest ?? ""), want: Number(body.want), entries });
+      if (r === "out_of_step") return json(409, { ok: false, error: { code: "state", key: "device_out_of_step" }, stored: storedSteps(db, d.id) });
+      if (r === "too_many") fail(413, "invalid", "bad_request", { why: "too many" });
+      if (r === "bad") fail(400, "invalid", "bad_request", { why: "steps" });
+      return json(200, { ok: true, stored: storedSteps(db, d.id) });
+    }
+    fail(404, "not_found", "bad_request", { why: "unknown endpoint" });
+  }
+
   function memberView(guildId: Id, memberId: Id) {
     const m = guilds.state(guildId)!.members[memberId];
     return { id: m.id, nickname: m.nickname, role: m.role, tone: m.tone };
@@ -279,6 +418,7 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
   async function api(req: RawRequest, url: URL): Promise<RawResponse> {
     const p = url.pathname;
     const m = req.method;
+    if (DEVICE_PATH.test(p)) return deviceApi(req, p);
     if (m !== "GET" && m !== "HEAD") sameOrigin(req);
 
     if (p === "/api/health" && m === "GET") {
@@ -344,7 +484,7 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
     // 退出所有设备：自己的会话全部作废（包括这一台）
     if (p === "/api/auth/logout_all" && m === "POST") {
       const s = mustSession(req);
-      const n = revokeMemberSessions(db, s.guildId, s.memberId, ctx.now());
+      const n = revokeMemberSessions(db, s.guildId, s.memberId, ctx.now()) + removeMemberDevices(db, s.guildId, s.memberId);
       return json(200, { ok: true, revoked: n }, { "set-cookie": clearSessionCookie(config.cookieSecure) });
     }
 
@@ -356,6 +496,7 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
         guild: guildView(s.guildId),
         bindings: bindingsOfMember(db, s.guildId, s.memberId).map((b) => ({ platform: b.platform, bound_at: b.bound_at })),
         sessions: activeSessionCount(db, s.guildId, s.memberId),
+        computers: devicesOf(db, s.guildId).filter((d) => d.member_id === s.memberId).length,
       });
     }
 
@@ -407,6 +548,59 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
       if (!commandLimit.take(`cmd:${s.idHash}`, Math.max(1, ops.length))) fail(429, "state", "rate_limited");
       const reply = await guilds.run(s.guildId, s.memberId, ops);
       return json(200, { ok: true, ...reply });
+    }
+
+    // 本地版本（SPEC §27.4）：成员都能看每台电脑；断开只能断自己的，管理员谁的都能断
+    if (p === "/api/device-codes" && m === "POST") {
+      const s = mustSession(req);
+      if (!bindLimit.take(`code:${s.idHash}`)) fail(429, "state", "rate_limited");
+      const r = createDeviceCode(db, s.guildId, s.memberId, ctx.now());
+      return json(200, { ok: true, code: r.code, expires_at: r.expiresAt });
+    }
+    if (p === "/api/local" && m === "GET") {
+      const s = mustSession(req);
+      const steps = guilds.steps(s.guildId);
+      const ids = new Set(steps.map((e) => e.id));
+      return json(200, { ok: true, now: ctx.now(), devices: devicesOf(db, s.guildId).map((d) => deviceView(d, ids, steps.length)) });
+    }
+    const localMatch = p.match(/^\/api\/local\/(dev_[A-Za-z0-9_-]{1,40})$/);
+    if (localMatch && (m === "GET" || m === "DELETE")) {
+      const s = mustSession(req);
+      const d = deviceById(db, s.guildId, localMatch[1]);
+      if (!d) fail(404, "not_found", "not_found", { what: { zh: "这台电脑", en: "computer" } });
+      if (m === "DELETE") {
+        if (d.member_id !== s.memberId) mustAdmin(req);
+        removeDevice(db, d.id);
+        compared.delete(d.id);
+        return json(200, { ok: true });
+      }
+      const steps = guilds.steps(s.guildId);
+      const view = deviceView(d, new Set(steps.map((e) => e.id)), steps.length);
+      if (view.arriving) return json(200, { ok: true, now: ctx.now(), device: view, compare: null });
+      try {
+        return json(200, { ok: true, now: ctx.now(), device: view, compare: compareDevice(d) });
+      } catch (e) {
+        ctx.log(`[device] ${d.id} 的本地版本比不了：${e instanceof Error ? e.message : String(e)}`);
+        fail(422, "state", "device_compare_failed");
+      }
+    }
+
+    // 自动排错（SPEC §27.6）：网页出的错自己报上来；管理员看
+    if (p === "/api/problems" && m === "POST") {
+      const s = mustSession(req);
+      if (!problemLimit.take(`prb:${s.idHash}`)) fail(429, "state", "rate_limited");
+      const body = parseJson(req, LIMITS.jsonBody) as { problems?: unknown };
+      return json(200, { ok: true, n: addProblems(db, { guildId: s.guildId, memberId: s.memberId, deviceId: null, where: "web" }, body.problems, ctx.now()) });
+    }
+    if (p === "/api/problems" && m === "GET") {
+      const s = mustAdmin(req);
+      return json(200, { ok: true, problems: listProblems(db, s.guildId) });
+    }
+    const problemMatch = p.match(/^\/api\/problems\/(prb_[A-Za-z0-9_-]{1,40})$/);
+    if (problemMatch && m === "DELETE") {
+      const s = mustAdmin(req);
+      removeProblem(db, s.guildId, problemMatch[1]);
+      return json(200, { ok: true });
     }
 
     if (p === "/api/files" && m === "POST") {
@@ -548,6 +742,14 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
   }
 
   return async (req) => {
+    const p = new URL(req.path, "http://local").pathname;
+    const cors = corsFor(req, p);
+    if (req.method === "OPTIONS" && cors["access-control-allow-origin"]) return { status: 204, headers: cors };
+    const r = await answer(req);
+    return cors.vary ? { ...r, headers: { ...(r.headers ?? {}), ...cors } } : r;
+  };
+
+  async function answer(req: RawRequest): Promise<RawResponse> {
     const url = new URL(req.path, "http://local");
     const p = url.pathname;
     try {
@@ -571,7 +773,7 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
       ctx.log(`[http] ${req.method} ${p} 出错：${e instanceof Error ? e.stack ?? e.message : String(e)}`);
       return json(500, { ok: false, error: { code: "state", key: "server_error" } });
     }
-  };
+  }
 }
 
 /** 日志里的路径：去掉查询串；深链的令牌不记。 */

@@ -9,7 +9,7 @@
  * 别的情况（对外的 http://，或者对外的 https:// 却没证书也没说在代理后面）一律不启动，并说清楚为什么。
  */
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 
 export interface QqConfig {
   appId: string;
@@ -44,8 +44,16 @@ export interface ServerConfig {
   qq: QqConfig | null;
   /** 每多少条日志存一份快照。 */
   snapshotEvery: number;
+  /** 每日备份放哪（没写 = DATA_DIR/backups；写成空的 = 不备份）· 留几份。 */
+  backupDir: string | null;
+  backupKeep: number;
+  /** 桌面版的网页地址（Tauri 的）：只有它们能跨域叫 /api/device/*。 */
+  desktopOrigins: string[];
   version: string;
 }
+
+/** Windows 是 http://tauri.localhost，macOS / Linux 是 tauri://localhost。 */
+export const DESKTOP_ORIGINS = ["http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"];
 
 export class ConfigError extends Error {}
 
@@ -118,6 +126,9 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env, cwd = proces
     staticDir: staticDir && existsSync(staticDir) ? staticDir : null,
     qq,
     snapshotEvery: Math.max(10, Number(env.SNAPSHOT_EVERY ?? 200) || 200),
+    backupDir: env.BACKUP_DIR === "" ? null : env.BACKUP_DIR ? resolve(cwd, env.BACKUP_DIR) : join(dataDir, "backups"),
+    backupKeep: Math.max(1, Math.min(365, Math.floor(Number(env.BACKUP_KEEP ?? 14)) || 14)),
+    desktopOrigins: [...DESKTOP_ORIGINS, ...(env.DESKTOP_ORIGINS ?? "").split(",").map((x) => x.trim()).filter(Boolean)],
     version: env.ARPS_VERSION || process.env.ARPS_BUILT_VERSION || "dev",
   };
 }

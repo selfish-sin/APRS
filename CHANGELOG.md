@@ -3,6 +3,15 @@
 版本号跟着 `package.json` 和 `src-tauri/tauri.conf.json`（读的是同一个）。发布时推一个同名标签（例如 `v1.5.0`）。
 Version numbers follow `package.json` (Tauri reads the same one). Release by pushing a matching tag such as `v1.5.0`.
 
+## 1.6.0 · 2026-12
+
+**连接服务器 · Connect to server**
+- 桌面版能连服务器：网页上看得到每台电脑的本地版本、正在发生什么、和制作组版本差在哪。只看，不改任何一边。· The desktop app can connect to the server. The website shows each computer's local version, what's happening on it and how it differs from the crew version. View only.
+- 正在画的文件标「进行中 / 定稿」；定稿以后又改过会标出来。画稿不上传，服务器只记文件名、大小、时间和哈希。· Mark files Work in progress or Final; changes after Final are flagged. Artwork is never uploaded, only its name, size, time and hash.
+- 自查和自动排错：能修的自己修，出错的一页不会让整个程序白屏，管理员能看到记下来的错。· Self-checks and automatic problem reports; one broken page no longer blanks the app.
+- 时限只供参考，超时不再自动收回（管理员能打开）。· Time limits are for reference; overdue tasks are no longer taken back unless an admin turns that on.
+- 服务器每天自动备份。· The server backs itself up daily.
+
 ## 1.5.4 · 2026-12
 
 **改名 · New name**

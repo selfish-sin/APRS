@@ -6,6 +6,7 @@
 import { readFileSync, unwatchFile, watchFile } from "node:fs";
 import { createServer as createHttp, type Server } from "node:http";
 import { createServer as createHttps, type Server as HttpsServer } from "node:https";
+import { dailyBackup } from "./backup";
 import { createApp, nodeHandler, type BotRoute } from "./app";
 import { HttpQqApi } from "./bot/qq/api";
 import { QqBot } from "./bot/qq/bot";
@@ -77,6 +78,19 @@ export async function start(config: ServerConfig, opts: { log?: (line: string) =
     );
   }, opts.sweepMs ?? 60_000);
   sweep.unref();
+  // 每日备份：服务自己做，每小时看一次今天有没有
+  const backup = () => {
+    if (!config.backupDir) return;
+    try {
+      const made = dailyBackup(core.db, config.backupDir, config.backupKeep, core.now());
+      if (made) log(`[backup] 今天的备份做好了：${made}（留最近 ${config.backupKeep} 份）`);
+    } catch (e) {
+      log(`[backup] 没备份成：${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+  backup();
+  const backupTimer = setInterval(backup, 3600_000);
+  backupTimer.unref();
   // 主动推送（默认关）：每 10 分钟看一次
   const push = bot && config.qq?.push ? setInterval(() => void bot!.pushTick().catch((e) => log(`[qq] 推送出错：${e instanceof Error ? e.message : String(e)}`)), 10 * 60_000) : null;
   push?.unref();
@@ -85,6 +99,7 @@ export async function start(config: ServerConfig, opts: { log?: (line: string) =
     core,
     close: async () => {
       clearInterval(sweep);
+      clearInterval(backupTimer);
       if (push) clearInterval(push);
       for (const c of cleanups) c();
       await new Promise<void>((resolve) => server.close(() => resolve()));

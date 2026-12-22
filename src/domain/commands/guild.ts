@@ -36,6 +36,7 @@ export const createGuild = guarded<CreateGuildInput>((rm, input, ctx) => {
 export interface SetRulesInput {
   deadlineFactor?: number;
   expiryPenalty?: boolean;
+  autoExpire?: boolean;
   title?: string;
 }
 
@@ -47,6 +48,7 @@ export const setRules = guarded<SetRulesInput>((rm, input, ctx) => {
   const rules = { ...world.rules };
   if (factor !== null) rules.deadlineFactor = factor;
   if (input.expiryPenalty !== undefined) rules.expiryPenalty = !!input.expiryPenalty;
+  if (input.autoExpire !== undefined) rules.autoExpire = !!input.autoExpire;
   const title = input.title !== undefined ? mustText(input.title, "制作组名字", 24) : undefined;
   const ch = update("worlds", world, { rules, ...(title ? { title } : {}) });
   return ok(ch ? [ch] : []);

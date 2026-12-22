@@ -6,7 +6,7 @@
  *   2. 谁登录着（选账号 + 输口令，口令只拿来算哈希比对，不存）
  *   3. 存：每一步之后把底之后的日志存进 arps:w:<worldId>；存不上要让人看见；导出 / 导入备份
  *
- * 打开制作组、登录以后，自动把超过时限的任务收回到可接（SPEC §4 规则 3），每一张一条日志。
+ * 管理员开了「超时自动收回」时，打开制作组、登录以后把超过时限的任务收回到可接（SPEC §4 规则 3），每一张一条日志。
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { phrase, t2, type Say } from "@/domain/text";
@@ -351,6 +351,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const sweptFor = useRef<string | null>(null);
   useEffect(() => {
     if (!current?.session.memberId) return;
+    // 默认不收：时间只作参考（SPEC §27.1）
+    if (!theWorld(current.world)?.rules.autoExpire) return;
     const key = `${current.worldId}:${current.session.memberId}`;
     if (sweptFor.current === key) return;
     sweptFor.current = key;

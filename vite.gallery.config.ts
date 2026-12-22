@@ -18,6 +18,7 @@ export default defineConfig({
   define: {
     __SINGLE__: "true",
     __BUILD__: JSON.stringify("gallery"),
+    __APP_VERSION__: JSON.stringify("gallery"),
   },
   build: {
     outDir: here("./dist-gallery"),

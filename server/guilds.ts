@@ -17,6 +17,7 @@ import { checkIntegrity } from "@/domain/integrity";
 import { emptyWorldState, type Id, type JournalEntry, type JournalSource, type WorldState } from "@/domain/model";
 import { overdueTasks, theWorld } from "@/domain/queries";
 import { migrateWorldFile, type WorldBase, type WorldFile } from "@/lib/migrations";
+import { stripPasscodes } from "@/lib/link/redact";
 import { makePasscode } from "@/lib/passcode";
 import { buildWorldFile } from "@/lib/storage/local";
 import { baseSeq, rebuildWorld } from "@/lib/worlds";
@@ -191,6 +192,12 @@ export class GuildStore {
     return { ...file, seq: g.head };
   }
 
+  /** 制作组版本里有哪些步骤（底之后的），和本地版本对的时候用。 */
+  steps(id: Id): JournalEntry[] {
+    const g = this.guilds.get(id);
+    return g ? g.state.journal.filter((e) => e.seq > g.baseSeq) : [];
+  }
+
   journalAfter(id: Id, after: number, limit = JOURNAL_PAGE): { entries: JournalEntry[]; head: number; more: boolean } | null {
     const g = this.guilds.get(id);
     if (!g) return null;
@@ -363,7 +370,8 @@ export class GuildStore {
     const m = migrateWorldFile(raw);
     if (!m.ok) throw new Error(`备份读不了：${m.reason}`);
     const file = m.file;
-    const built = rebuildWorld(file.base, file.worldId, file.journal);
+    // 口令只在各自的电脑上用：盐和哈希不进服务器的日志（日志大家都拉得到）
+    const built = rebuildWorld(file.base, file.worldId, file.journal.map(stripPasscodes));
     if (built.skipped.length) throw new Error(`备份里有 ${built.skipped.length} 条日志重放不上，没有导入`);
     const world = theWorld(built.state);
     if (!world) throw new Error("备份里没有能恢复的制作组");
@@ -374,14 +382,14 @@ export class GuildStore {
   }
 
   // ---------------------------------------------------------------------------
-  // 超时收回（SPEC §4 规则 3）：服务器替大家做，客户端不做
+  // 超时收回（SPEC §4 规则 3）：默认不收，时间只作参考（SPEC §27.1）；管理员开了「超时自动收回」才收，由服务器替大家做
   // ---------------------------------------------------------------------------
 
   async sweepOverdue(): Promise<number> {
     let n = 0;
     for (const g of this.guilds.values()) {
       const admin = Object.values(g.state.members).find((m) => m.role === "admin" && !m.archivedAt);
-      if (!admin) continue;
+      if (!admin || !theWorld(g.state)?.rules.autoExpire) continue;
       for (const t of overdueTasks(g.state)) {
         const r = await this.system(g.id, admin.id, "task.expire", { taskId: t.id }, "system");
         if (r.ok && r.seq) n += 1;

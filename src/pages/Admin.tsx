@@ -34,14 +34,15 @@ import { navigate, useRoute } from "@/lib/router";
 import { useGuild } from "@/lib/store";
 import { useServer } from "@/lib/server/ServerStore";
 import { NewProjectForm } from "./ProjectSetup";
+import { ProblemsTab } from "./AdminProblems";
 import { InvitesTab, QqTab, ServerMemberActions } from "./AdminServer";
 import { CHECK_PERIOD_KIND } from "@/domain/model";
 import { checkPeriodRules, kindAt, pendingSegment, periodAt } from "@/domain/check/period";
 import { localDate } from "@/domain/clock";
 
-const TABS = ["new", "dispatch", "ruling", "members", "invites", "qq", "rates"] as const;
+const TABS = ["new", "dispatch", "ruling", "members", "invites", "qq", "problems", "rates"] as const;
 /** 只在服务器模式出现的几页。 */
-const SERVER_TABS = new Set<string>(["invites", "qq"]);
+const SERVER_TABS = new Set<string>(["invites", "qq", "problems"]);
 
 type Tab = (typeof TABS)[number];
 
@@ -52,7 +53,7 @@ export function AdminPage() {
   const route = useRoute();
   const tabs = TABS.filter((t) => server || !SERVER_TABS.has(t));
   const tab = (tabs.find((t) => t === route.query.get("tab")) ?? "new") as Tab;
-  const label: Record<Tab, string> = { new: L.admin.tabNew, dispatch: L.admin.tabDispatch, ruling: L.admin.tabRuling, members: L.admin.tabMembers, invites: L.server.tabInvites, qq: L.server.tabQq, rates: L.admin.tabRates };
+  const label: Record<Tab, string> = { new: L.admin.tabNew, dispatch: L.admin.tabDispatch, ruling: L.admin.tabRuling, members: L.admin.tabMembers, invites: L.server.tabInvites, qq: L.server.tabQq, problems: L.link.tabProblems, rates: L.admin.tabRates };
   if (!isAdmin(me)) {
     return (
       <section className="card">
@@ -82,6 +83,7 @@ export function AdminPage() {
       {tab === "members" ? <Members /> : null}
       {tab === "invites" && server ? <InvitesTab /> : null}
       {tab === "qq" && server ? <QqTab /> : null}
+      {tab === "problems" && server ? <ProblemsTab /> : null}
       {tab === "rates" ? <Rates /> : null}
     </>
   );
@@ -683,6 +685,18 @@ function Rates() {
         <div className="form-grid">
           <TextField label={L.admin.deadlineFactor} type="number" step={0.1} min={0.5} max={5} value={factor} onChange={(e) => setFactor(e.target.value)} />
         </div>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={!!rules?.autoExpire}
+            data-testid="auto-expire"
+            onChange={(e) => {
+              const r = dispatch("rules.set", { autoExpire: e.target.checked });
+              if (r.ok) notify(e.target.checked ? L.admin.autoExpireOn : L.admin.autoExpireOff, "Neutral");
+            }}
+          />
+          {L.admin.autoExpire}
+        </label>
         <label className="check">
           <input
             type="checkbox"

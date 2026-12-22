@@ -59,7 +59,7 @@ pnpm server:e2e     # 服务器端到端：H5 375 · 电脑端 · 离线 · 冲�
 |---|---|
 | `src/domain/` | 数据层：表（`model.ts`）· 流程模板（`templates.ts`，纯数据）· 命令（`commands/*`）· 查询（`queries.ts`）· 连线推进（`flow.ts`）· 计分和等级（`rules.ts`）· 文件名规范（`naming.ts`）· 时钟 / 排序 / id / apply / dispatch / replay / 完整性（骨架）。说明见 `src/domain/README.md` |
 | `src/data/` | 示范制作组（`demo.ts`：从空世界一步一步跑命令建出来；项目真、人员编）· 示范盘点和占位缩略图 · 两个账号的 salt + 哈希 |
-| `src/lib/` | store（打开制作组、登录、存、导出导入、超时收回）· 存储（`arps:` 键、信封升级）· 口令（WebCrypto + 纯 JS 备用）· hash 路由 · `sync/`（SyncAdapter：本机 + HTTP） |
+| `src/lib/` | store（打开制作组、登录、存、导出导入、超时收回）· 存储（`arps:` 键、信封升级）· 桥接（`link/`，桌面版连服务器）· 口令（WebCrypto + 纯 JS 备用）· hash 路由 · `sync/`（SyncAdapter：本机 + HTTP） |
 | `src/pages/` | P1 进门 · 登录 · P2 大厅 · P3 报到 · P4 项目 · P5 项目页（环节路线 · 交付物墙 · 排期 · 资料库 · 动态 · 档案 · 盘点）· 环节页 · 开局向导 · P6 卡详情 · P7 审核台 · P8 管理 · P9 成员 · P10 备份 |
 | `src/components/` | `ui/`（基础组件）、`storage/`（本机存储和备份）· `app/`（任务单黑卡、关卡地图、网格、时间线、外壳…） |
 | `src/lib/audit/` | 盘点用的读取器：.clip（尾部 SQLite 块里的预览图）· 只读 SQLite · zip 目录 · psd 缩略图 |

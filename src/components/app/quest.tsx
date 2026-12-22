@@ -21,12 +21,13 @@ import { useGuild } from "@/lib/store";
 import { SelectField, TextArea, TextField, copyText } from "./bits";
 import { LogWorkDialog } from "./work";
 import { SpecialStrip } from "./special";
+import { QuestFiles } from "./localFiles";
 
 /** onSubmit：点「交」时不开这里的对话框，交给调用方（手机 H5 去「交一版」页）。 */
 export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, onSubmit }: { quest: Quest; eyebrow?: string; showCutLink?: boolean; actions?: boolean; onSubmit?: () => void }) {
   const { view, indicator } = quest;
   const { task, stage, project, cut } = view;
-  const { notify } = useGuild();
+  const { notify, me } = useGuild();
   const { L, f, r: rich, ph, pt, lang, countdown: cd, num, tag, unit: unitOf, dateTime } = useI18n();
   const countdown = quest.remainingMs === null ? null : cd(quest.remainingMs);
   const st = stageText(project.group, stage, lang);
@@ -91,6 +92,8 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
       </div>
 
       <SpecialStrip projectId={view.project.id} cutId={view.cut?.id ?? null} />
+
+      {actions && task.assigneeId === me.id ? <QuestFiles taskId={task.id} /> : null}
 
       {quest.lastReturn ? (
         <ul className="quest-notes" aria-label={L.quest.returnNotes}>

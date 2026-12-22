@@ -73,7 +73,8 @@ interface Saved {
   lastSyncAt: IsoDateTime | null;
 }
 
-const BATCH = 200;
+/** 一次交几步：少一点，网不好时一批丢了重来得快。 */
+const BATCH = 50;
 const KEEP_REJECTED = 20;
 
 function accountOf(state: WorldState, memberId: Id): Id | null {
@@ -112,6 +113,8 @@ export class SyncEngine {
   private lastSyncAt: IsoDateTime | null = null;
   private running: Promise<void> | null = null;
   private again = false;
+  /** 这一次最多交几步；服务器说太大（413）就减半再交。 */
+  private batchMax = BATCH;
   private saving: Promise<void> = Promise.resolve();
   private listeners = new Set<() => void>();
   private snap: SyncSnapshot | null = null;
@@ -344,11 +347,11 @@ export class SyncEngine {
 
   /** 传队列；回 false = 这次传不了（断网 · 会话没了），等下次。 */
   private async flush(): Promise<boolean> {
-    for (let round = 0; round < 50 && this.pending.length; round++) {
+    for (let round = 0; round < 200 && this.pending.length; round++) {
       // 先传图（按顺序，到第一张传不上的为止）
       let ready = 0;
       for (const op of this.pending) {
-        if (ready >= BATCH) break;
+        if (ready >= this.batchMax) break;
         if (op.uploads?.length) {
           const ok = await this.uploadFor(op);
           if (ok === "stop") break;
@@ -363,6 +366,10 @@ export class SyncEngine {
       if (!r.ok) {
         this.noteFailure(r.status);
         if (r.status === 0 || r.status === 401 || r.status === 429 || r.status >= 500) return false;
+        if (r.status === 413 && batch.length > 1) {
+          this.batchMax = Math.max(1, Math.floor(batch.length / 2));
+          continue;
+        }
         // 这一批整个被拒（请求本身不对）：拿掉、记下原因，别卡住后面的
         for (const op of batch) this.reject(op, r.error);
         this.pending = this.pending.slice(batch.length);
@@ -370,6 +377,7 @@ export class SyncEngine {
         this.emit();
         continue;
       }
+      this.batchMax = BATCH;
       this.online = true;
       this.unauthorized = false;
       const applied = this.applyEntries(r.entries);

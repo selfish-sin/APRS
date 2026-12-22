@@ -5,10 +5,13 @@
  */
 import { useEffect, useMemo } from "react";
 import { FilesNotice, StorageNotices, StorageUiProvider } from "@/components/storage";
+import { ErrorBoundary } from "@/components/app/ErrorBoundary";
 import { AppShell, Toasts } from "@/components/app/shell";
 import { navigate, useRoute, useScrollTopOnRoute } from "@/lib/router";
 import { DesktopUpdate } from "@/components/app/DesktopUpdate";
 import { FilesProvider, RemoteFilesContext, type RemoteFiles } from "@/lib/files/FilesProvider";
+import { LinkProvider } from "@/lib/link/LinkProvider";
+import { ProblemSender } from "@/lib/link/ProblemSender";
 import { ServerStoreProvider, useServer, type Boot, type ServerBoot } from "@/lib/server/ServerStore";
 import { BindPage, ServerLoading } from "@/pages/Bind";
 import { I18nProvider, useI18n } from "@/i18n/I18n";
@@ -19,6 +22,8 @@ import { CutPage } from "@/pages/Cut";
 import { EnrollPage } from "@/pages/Enroll";
 import { EntryPage } from "@/pages/Entry";
 import { HallPage } from "@/pages/Hall";
+import { LinkPage } from "@/pages/Link";
+import { LocalPage } from "@/pages/Local";
 import { LoginPage } from "@/pages/Login";
 import { DocPage } from "@/pages/DocPage";
 import { LibraryIndexPage, LibraryPage } from "@/pages/Library";
@@ -29,7 +34,7 @@ import { ProjectsPage } from "@/pages/Projects";
 import { StagePage } from "@/pages/StagePage";
 import { ReviewPage } from "@/pages/Review";
 
-const TITLE_KEYS = ["hall", "enroll", "projects", "project", "cut", "review", "admin", "members", "member", "me", "backup", "library", "page", "login"] as const;
+const TITLE_KEYS = ["hall", "enroll", "projects", "project", "cut", "review", "admin", "members", "member", "me", "backup", "link", "local", "library", "page", "login"] as const;
 type TitleKey = (typeof TITLE_KEYS)[number];
 
 function Page() {
@@ -58,6 +63,10 @@ function Page() {
       return <MemberPage />;
     case "backup":
       return <BackupPage />;
+    case "link":
+      return <LinkPage />;
+    case "local":
+      return <LocalPage />;
     case "library":
       return route.segments[1] ? <LibraryPage /> : <LibraryIndexPage />;
     case "page":
@@ -100,7 +109,9 @@ function Routes() {
   if (!loggedIn) return <LoginPage />;
   return (
     <AppShell>
-      <Page />
+      <ErrorBoundary resetKey={route.path}>
+        <Page />
+      </ErrorBoundary>
     </AppShell>
   );
 }
@@ -126,7 +137,9 @@ function ServerRoutes() {
   if (!loggedIn) return <ServerLoading />;
   return (
     <AppShell>
-      <Page />
+      <ErrorBoundary resetKey={route.path}>
+        <Page />
+      </ErrorBoundary>
     </AppShell>
   );
 }
@@ -149,6 +162,7 @@ function ServerApp({ boot }: { boot: ServerBoot }) {
           <FilesProvider>
             <StorageUiProvider>
               <ServerRoutes />
+              <ProblemSender />
               <FilesNotice />
               <Toasts />
             </StorageUiProvider>
@@ -164,15 +178,17 @@ export function App({ boot }: { boot?: Boot } = {}) {
   return (
     <StoreProvider>
       <I18nProvider>
-      <FilesProvider>
-        <StorageUiProvider>
-          <Routes />
-          <StorageNotices />
-          <FilesNotice />
-          <Toasts />
-          <DesktopUpdate />
-        </StorageUiProvider>
-      </FilesProvider>
+        <LinkProvider>
+          <FilesProvider>
+            <StorageUiProvider>
+              <Routes />
+              <StorageNotices />
+              <FilesNotice />
+              <Toasts />
+              <DesktopUpdate />
+            </StorageUiProvider>
+          </FilesProvider>
+        </LinkProvider>
       </I18nProvider>
     </StoreProvider>
   );

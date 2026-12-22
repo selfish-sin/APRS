@@ -133,6 +133,8 @@ export interface WorldRules {
   deadlineFactor?: number;
   /** 超时收回时扣不扣活力点（默认不扣）。 */
   expiryPenalty?: boolean;
+  /** 过了时限自动收回到可接（默认不收：时间只作参考，由管理员管，SPEC §27.1）。 */
+  autoExpire?: boolean;
   /** 管理员改过的工时与系数：组 → 环节 key → 覆盖值。 */
   rates?: Partial<Record<Group, Record<string, RateOverride>>>;
   /** 核对周期（SPEC §20.4）：每天 / 每周 / 每两周，改了只影响以后；提前结束的那几次。没写 = 每周。 */

@@ -6,6 +6,9 @@
 import type { DomainError } from "@/domain/commands";
 import { ERRORS } from "@/domain/errors";
 import type { Id, JournalEntry, Role } from "@/domain/model";
+import type { VersionCompare } from "@/domain/compareVersions";
+import type { LocalProblem } from "@/lib/link/problems";
+import type { DeviceView, ProblemView } from "@/lib/link/protocol";
 import type { WorldFile } from "@/lib/migrations";
 
 export interface WireError {
@@ -34,6 +37,8 @@ export interface MeInfo {
   guild: { id: Id; name: string; base: "demo" | "empty" };
   bindings: { platform: string; bound_at: string }[];
   sessions: number;
+  /** 连着几台电脑（桌面版，SPEC §27）。 */
+  computers?: number;
 }
 
 export interface CommandOpWire {
@@ -178,6 +183,27 @@ export class ServerApi {
   }
   resetMember(id: Id) {
     return this.call<{ revoked: number; unbound: number }>("POST", `/api/members/${encodeURIComponent(id)}/reset`);
+  }
+  deviceCode() {
+    return this.call<{ code: string; expires_at: string }>("POST", "/api/device-codes");
+  }
+  localVersions() {
+    return this.call<{ now: string; devices: DeviceView[] }>("GET", "/api/local");
+  }
+  localVersion(id: string) {
+    return this.call<{ now: string; device: DeviceView; compare: (VersionCompare & { skipped: number }) | null }>("GET", `/api/local/${encodeURIComponent(id)}`);
+  }
+  removeDevice(id: string) {
+    return this.call<object>("DELETE", `/api/local/${encodeURIComponent(id)}`);
+  }
+  sendProblems(problems: LocalProblem[]) {
+    return this.call<{ n: number }>("POST", "/api/problems", { problems });
+  }
+  problems() {
+    return this.call<{ problems: ProblemView[] }>("GET", "/api/problems");
+  }
+  clearProblem(id: string) {
+    return this.call<object>("DELETE", `/api/problems/${encodeURIComponent(id)}`);
   }
   groups() {
     return this.call<{ enabled: boolean; push: boolean; groups: GroupView[] }>("GET", "/api/qq/groups");

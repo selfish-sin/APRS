@@ -10,6 +10,7 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Id, Role } from "@/domain/model";
 import type { Db } from "./db";
+import { removeMemberDevices } from "./devices";
 
 export const SESSION_COOKIE = "arps_sid";
 export const SESSION_DAYS = 30;
@@ -126,6 +127,11 @@ export function consumeInvite(db: Db, code: string, now: string): InviteRow | nu
   return db.get<InviteRow>("SELECT * FROM invites WHERE code_hash = ?", hash) ?? null;
 }
 
+/** 只看不用：这个码现在能不能用、是给谁的。 */
+export function peekInvite(db: Db, code: string, now: string): InviteRow | null {
+  return db.get<InviteRow>("SELECT * FROM invites WHERE code_hash = ? AND revoked_at IS NULL AND uses_left > 0 AND (expires_at IS NULL OR expires_at > ?)", sha256(normalizeCode(code)), now) ?? null;
+}
+
 /** 绑定没成（例如昵称被占了）：把这一次还回去。 */
 export function refundInvite(db: Db, id: string): void {
   db.run("UPDATE invites SET uses_left = uses_left + 1, used = used - 1 WHERE id = ? AND used > 0", id);
@@ -183,8 +189,9 @@ export function activeSessionCount(db: Db, guildId: Id, memberId: Id): number {
 }
 
 /** 管理员重置一个成员：会话全部作废，平台绑定去掉；要再登录得用新邀请码。 */
-export function resetMember(db: Db, guildId: Id, memberId: Id, now: string): { sessions: number; bindings: number } {
-  return db.tx(() => ({ sessions: revokeMemberSessions(db, guildId, memberId, now), bindings: db.run("DELETE FROM bindings WHERE guild_id = ? AND member_id = ?", guildId, memberId) }));
+export function resetMember(db: Db, guildId: Id, memberId: Id, now: string): { sessions: number; bindings: number; devices: number } {
+  const devices = removeMemberDevices(db, guildId, memberId);
+  return db.tx(() => ({ devices, sessions: revokeMemberSessions(db, guildId, memberId, now), bindings: db.run("DELETE FROM bindings WHERE guild_id = ? AND member_id = ?", guildId, memberId) }));
 }
 
 export function sessionCookie(value: string, secure: boolean): string {

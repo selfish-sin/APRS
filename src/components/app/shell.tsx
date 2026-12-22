@@ -13,8 +13,10 @@ import type { Id } from "@/domain/model";
 import { Link, navigate, useRoute } from "@/lib/router";
 import { useGuild, useStore } from "@/lib/store";
 import { isDemoTitle } from "@/lib/worlds";
+import { useLink } from "@/lib/link/LinkProvider";
 import { useServer } from "@/lib/server/ServerStore";
 import { MemberAvatar } from "./bits";
+import { LinkStrip } from "./linkStrip";
 import { ServerSyncStrip } from "./sync";
 
 interface NavItem {
@@ -34,6 +36,7 @@ const isReview = (p: string) => p.startsWith("/review");
 export function AppShell({ children }: { children: ReactNode }) {
   const { world, me, logout, base } = useGuild();
   const server = useServer();
+  const link = useLink();
   const { L, f } = useI18n();
   const route = useRoute();
   const [navOpen, setNavOpen] = useState(false);
@@ -61,6 +64,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     { to: "/members", label: L.nav.members, match: (p) => p.startsWith("/members") || (p.startsWith("/member/") && !p.endsWith(me.id)) },
     { to: "/me", label: L.nav.me, match: isMine },
     { to: "/backup", label: L.nav.backup, match: (p) => p.startsWith("/backup") },
+    // 网页上看每台电脑的本地版本；桌面版上连服务器（SPEC §27）
+    ...(server ? [{ to: "/local", label: L.nav.local, match: (p: string) => p.startsWith("/local"), testId: "nav-local" }] : []),
+    ...(link ? [{ to: "/link", label: L.nav.link, match: (p: string) => p.startsWith("/link"), testId: "nav-link" }] : []),
   ];
   const onTabPage = isHall(route.path) || isProjects(route.path) || isLibrary(route.path) || (reviewer ? isReview(route.path) : isMine(route.path));
   return (
@@ -152,6 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="main">
         <div className="main-inner">
           <ServerSyncStrip />
+          <LinkStrip />
           {children}
         </div>
       </main>

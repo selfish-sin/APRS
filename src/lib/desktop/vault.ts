@@ -308,6 +308,8 @@ export class VaultStorage implements StorageLike {
         } catch (e) {
           this.lastWriteError = e instanceof Error ? e.message : String(e);
           console.warn("[vault] write failed", file, e);
+          // 没写成的留着，下次（自查时、或者下一步）再写；这期间又有新的就写新的
+          if (!this.pending.has(file)) this.pending.set(file, queued);
         }
       }
     });
@@ -465,6 +467,13 @@ export async function pickFilesWithPath(title: string): Promise<File[]> {
     out.push(f);
   }
   return out;
+}
+
+/** 桌面版：只要路径，不读内容（跟着看的画稿文件，SPEC §27.5）。取消 = []。 */
+export async function pickPaths(title: string): Promise<string[]> {
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const r = await open({ multiple: true, directory: false, title });
+  return Array.isArray(r) ? r : typeof r === "string" ? [r] : [];
 }
 
 /** 桌面版存文件：系统「另存为」对话框 → 写到选的位置。取消 = "declined"。 */

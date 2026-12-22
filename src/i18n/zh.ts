@@ -33,6 +33,7 @@ import { zh as h5 } from "./ns/h5";
 import { zh as work } from "./ns/work";
 import { zh as special } from "./ns/special";
 import { zh as sheet } from "./ns/sheet";
+import { zh as link } from "./ns/link";
 
 export const zh = {
   nav,
@@ -66,6 +67,7 @@ export const zh = {
   work,
   special,
   sheet,
+  link,
   common: {
     language: "界面语言",
     save: "保存",

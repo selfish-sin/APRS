@@ -5,6 +5,7 @@
  * 断网能看、能交（排队），联网自动补传。不靠 service worker（没有也照样排队）。
  */
 import { useEffect, useMemo, type ReactNode } from "react";
+import { ErrorBoundary } from "@/components/app/ErrorBoundary";
 import { Toasts } from "@/components/app/shell";
 import { ServerSyncStrip } from "@/components/app/sync";
 import { CheckIcon, EyeIcon, HomeIcon } from "@/components/ui/icons";
@@ -13,6 +14,7 @@ import { theWorld } from "@/domain/queries";
 import { I18nProvider, LangSwitch, U, useI18n } from "@/i18n/I18n";
 import { FilesProvider, RemoteFilesContext, type RemoteFiles } from "@/lib/files/FilesProvider";
 import { Link, navigate, useRoute, useScrollTopOnRoute } from "@/lib/router";
+import { ProblemSender } from "@/lib/link/ProblemSender";
 import { ServerStoreProvider, useServer, type Boot, type ServerBoot } from "@/lib/server/ServerStore";
 import { MemoryStoreProvider, useStore } from "@/lib/store";
 import { isDemoTitle } from "@/lib/worlds";
@@ -85,7 +87,11 @@ function H5Routes() {
   if (first === "submit") page = <SubmitPage />;
   else if (first === "notes") page = <NotesPage />;
   else page = <TasksPage />;
-  return <H5Shell>{page}</H5Shell>;
+  return (
+    <H5Shell>
+      <ErrorBoundary resetKey={route.path}>{page}</ErrorBoundary>
+    </H5Shell>
+  );
 }
 
 function NeedServer() {
@@ -120,6 +126,7 @@ function H5Server({ boot }: { boot: ServerBoot }) {
         <RemoteFilesContext.Provider value={remote}>
           <FilesProvider>
             <H5Routes />
+            <ProblemSender />
             <Toasts />
           </FilesProvider>
         </RemoteFilesContext.Provider>
