@@ -81,6 +81,14 @@
 - 20 × 20，线条图标，颜色跟着文字走（`currentColor`）。文件在 `design-system/icons/`。
 - 图标跟着字一起出现；只有图标的按钮要有读屏文字。
 - 不用 emoji 当图标。
+- 用 `<Icon of="名字" />`。标题前 18，按钮和行里 16，都是次要色；同一种东西到处用同一个图标（命令和图标的对应在 `app/commandIcon.ts`）。
+- 旁边已经有图形时，字后面不再写 ✓ ⚠（只有字的地方，比如筛选和表头，照旧带着）。
+
+**少写字**
+
+- 主要的字 14 以上；次要的字（说明、时间、动态、文件名）一律 12。中文不小于 12。
+- 「怎么算的 · 为什么」收进标题旁边的 `Hint`（ⓘ）。**会丢东西、不能撤销、涉及隐私、点了有后果的话不收**，直接写在页面上。
+- 同一句话、同一个数一屏只写一遍。
 
 ## 7. 状态语言（所有端用同一套叫法和图形）
 
@@ -104,7 +112,7 @@
 | ready | 可以开始 | 空心圆 | 蓝（info） |
 | active | 进行中 x / y | 半实心圆 | 黑 |
 | review | 待验收 | 圆里一个实心点 | 琥珀（warning） |
-| done | 已结束 ✓ | 实心圆 + 对勾 | 绿（success） |
+| done | 已结束 | 实心圆 + 对勾 | 绿（success） |
 
 **交付物的 5 种标记**（`AuditBadge` / `WallTile`）
 
@@ -145,7 +153,9 @@
 
 | 组件 | 代码路径 | 变体 / 状态 | 用途 |
 |---|---|---|---|
-| Button | `ui/Button.tsx` | `Style` Primary（默认）/ Secondary / Ghost / Accent · `Size` Medium / Small · `State` Default / Hover / Disabled（陈列页用） | 动作。Primary 黑底 = 主动作；Accent 鼠尾草绿 = 确认（例「交」）；Secondary 描边；Ghost 只有字 |
+| Button | `ui/Button.tsx` | `Style` Primary（默认）/ Secondary / Ghost / Accent · `Size` Medium / Small · `Icon?` 图标名 · `State` Default / Hover / Disabled（陈列页用） | 动作。Primary 黑底 = 主动作；Accent 鼠尾草绿 = 确认（例「交」）；Secondary 描边；Ghost 只有字 |
+| Icon | `ui/icons` | `of` 图标名（52 个）· `size` | 按名字取图标 |
+| Hint | `ui/Hint.tsx` | 收起 / 指上去 / 点开 · 靠近屏幕底时往上弹 · Esc 或点别处收起 | 标题旁边的 ⓘ，收「怎么算的 · 为什么」（§6） |
 | Chip | `ui/Chip.tsx` | `Tone` Neutral / Selected / Sky / Mint / Peach / Lilac / Stone · `Dot` · `aria-pressed` 为真时显示选中 | 筛选、开关、小标签；「中 / EN」切换也是它 |
 | StatusPill | `ui/StatusPill.tsx` | `Status` 7 种任务状态（§7）· `Label?` 换字（例「待审 v03」） | 任务状态：字 + 颜色 + 圆点 |
 | Avatar | `ui/Avatar.tsx` | `Size` 20 / 28 / 40 / 64 · `Tone` Peach / Lilac / Sand / Sage / Slate / Neutral | 人的头像；五种颜色只给人，Neutral 给不是人的 |

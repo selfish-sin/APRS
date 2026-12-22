@@ -4,6 +4,8 @@
  * 下面是这个项目的资料页（设定集 · 文件命名规范 · 后期流程规范……）。
  */
 import { useMemo, useState } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Empty, SelectField, TextField } from "@/components/app/bits";
 import { DropZone } from "@/components/library/intake";
@@ -28,9 +30,10 @@ export function LibraryIndexPage() {
     <>
       <div className="page-head">
         <div className="page-head-text">
-          <span className="label">{L.library.title}</span>
-          <h1 className="t-title-32">{L.library.title}</h1>
-          <p className="muted">{L.library.indexLead}</p>
+          <div className="title-row">
+            <h1 className="t-title-32">{L.library.title}</h1>
+            <Hint>{L.library.indexLead}</Hint>
+          </div>
         </div>
       </div>
       {list.length === 0 ? (
@@ -128,7 +131,7 @@ export function LibraryPage({ projectId, embedded = false }: { projectId?: strin
           <span className="label">{f(L.library.stats, { n: libraryOf(world, project.id).length, pages: pages.length })}</span>
         </div>
         <div className="page-head-actions">
-          <Button Label={L.library.projectHome} Size="Small" Style="Secondary" onClick={() => navigate(`/project/${project.id}`)} />
+          <Button Label={L.library.projectHome} Icon="workflow" Size="Small" Style="Secondary" onClick={() => navigate(`/project/${project.id}`)} />
         </div>
       </div>
       )}
@@ -159,6 +162,7 @@ export function LibraryPage({ projectId, embedded = false }: { projectId?: strin
       <section className="card" aria-labelledby="files-title">
         <div className="row" data-justify="between">
           <h2 id="files-title" className="t-heading-18">
+            <Icon of="artwork" className="h-icon" />
             {L.library.files} <span className="count">{list.length}</span>
           </h2>
           <TextField label={L.library.search} type="search" value={q} onChange={(e) => setQ(e.target.value)} data-testid="library-search" />
@@ -239,6 +243,7 @@ function PagesSection({ projectId }: { projectId: Id }) {
   return (
     <section className="card" aria-labelledby="pages-title">
       <h2 id="pages-title" className="t-heading-18">
+        <Icon of="page" className="h-icon" />
         {L.library.pages} <span className="count">{pages.length}</span>
       </h2>
       {pages.length ? (
@@ -277,7 +282,7 @@ function PagesSection({ projectId }: { projectId: Id }) {
         }}
       >
         <TextField label={L.library.newPage} placeholder={L.library.newPagePlaceholder} value={title} onChange={(e) => setTitle(e.target.value)} data-testid="page-new-title" />
-        <Button Label={L.library.createPage} Size="Small" Style="Secondary" type="submit" data-testid="page-new" />
+        <Button Label={L.library.createPage} Icon="plus" Size="Small" Style="Secondary" type="submit" data-testid="page-new" />
       </form>
       {error ? <p className="error-text">{error}</p> : null}
     </section>

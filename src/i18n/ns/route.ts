@@ -2,7 +2,7 @@
 import type { Shape } from "../core";
 
 export const zh = {
-  status: { locked: "还没到", ready: "可以开始", active: "进行中", review: "待验收", done: "已结束 ✓" },
+  status: { locked: "还没到", ready: "可以开始", active: "进行中", review: "待验收", done: "已结束" },
   activeCounts: "{passed} / {total}",
   legendAria: "状态图例",
   legend: { passed: "通过", submitted: "待审", working: "在做", open: "可接", locked: "锁住", none: "还没有任务" },
@@ -37,11 +37,11 @@ export const zh = {
   stageOf: "第 {no} / {total} 个环节",
   notStarted: "还没有环节开始",
   phaseCount: "{done} / {total} 结束",
-  phaseAllDone: "全部结束 ✓",
+  phaseAllDone: "全部结束",
   title: "环节路线",
   titleMeta: "{n} 个环节 · 按顺序编号 · 点一行进环节页",
   phaseMeta: "{n} 个环节 · {parts}",
-  collapsed: "{n} 个环节已结束 ✓",
+  collapsed: "{n} 个环节已结束",
   bandNames: "（{names}）",
   expand: "展开",
   collapse: "收起",
@@ -76,7 +76,7 @@ export const zh = {
 };
 
 export const en: Shape<typeof zh> = {
-  status: { locked: "Not yet", ready: "Ready to start", active: "In progress", review: "Awaiting sign-off", done: "Finished ✓" },
+  status: { locked: "Not yet", ready: "Ready to start", active: "In progress", review: "Awaiting sign-off", done: "Finished" },
   activeCounts: "{passed} / {total}",
   legendAria: "Status legend",
   legend: { passed: "Passed", submitted: "Awaiting review", working: "In progress", open: "Open", locked: "Locked", none: "No tasks yet" },
@@ -111,11 +111,11 @@ export const en: Shape<typeof zh> = {
   stageOf: "Stage {no} of {total}",
   notStarted: "No stage has started yet",
   phaseCount: "{done} / {total} finished",
-  phaseAllDone: "all finished ✓",
+  phaseAllDone: "all finished",
   title: "Stage route",
   titleMeta: "{n} {n|stage|stages} · numbered in order · pick a row to open the stage",
   phaseMeta: "{n} {n|stage|stages} · {parts}",
-  collapsed: "{n} {n|stage|stages} finished ✓",
+  collapsed: "{n} {n|stage|stages} finished",
   bandNames: " ({names})",
   expand: "Expand",
   collapse: "Collapse",

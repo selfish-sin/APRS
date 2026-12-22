@@ -3,6 +3,7 @@
  * 做过的步骤每一步都存了，出错的只是这一页的显示。
  */
 import { Component, type ReactNode } from "react";
+import { Icon } from "@/components/ui/icons";
 import { DICTS } from "@/i18n/I18n";
 import { Button } from "@/components/ui/Button";
 import { recordProblem } from "@/lib/link/problems";
@@ -42,7 +43,10 @@ export class ErrorBoundary extends Component<Props, { failed: boolean; tries: nu
     const L = DICTS[document.documentElement.lang.startsWith("en") ? "en" : "zh"].link;
     return (
       <section className="card" role="alert" data-testid="crash">
-        <h2 className="t-heading-18">{L.crashTitle}</h2>
+        <h2 className="t-heading-18">
+          <Icon of="alert" className="h-icon" />
+          {L.crashTitle}
+        </h2>
         <p className="muted">{L.crashLead}</p>
         <div className="form-actions">
           <Button Label={L.crashRetry} Style="Accent" onClick={() => this.setState({ failed: false })} />

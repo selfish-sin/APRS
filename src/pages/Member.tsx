@@ -1,5 +1,7 @@
 /** P9 成员页：Lv · 经验 · 活力点流水 · 准时率 · 做过的环节 · 和谁合作过 · 加入多久。外加成员名单。 */
 import { useMemo, useState } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Empty, Level, MemberAvatar, Stat, Tag, TextField, XpBar } from "@/components/app/bits";
@@ -54,12 +56,12 @@ export function MemberPage() {
         </div>
         {self ? (
           <div className="page-head-actions">
-            <Button Label={L.member.editProfile} Style="Secondary" onClick={() => setEditing("profile")} />
-            {accountOfMember(world, me.id) && !server ? <Button Label={L.member.changePasscode} Style="Secondary" onClick={() => setEditing("passcode")} /> : null}
+            <Button Label={L.member.editProfile} Icon="pen" Style="Secondary" onClick={() => setEditing("profile")} />
+            {accountOfMember(world, me.id) && !server ? <Button Label={L.member.changePasscode} Icon="key" Style="Secondary" onClick={() => setEditing("passcode")} /> : null}
           </div>
         ) : isAdmin(me) ? (
           <div className="page-head-actions">
-            <Button Label={L.work.editCrafts} Style="Secondary" onClick={() => setEditing("crafts")} data-testid="crafts-edit" />
+            <Button Label={L.work.editCrafts} Icon="pen" Style="Secondary" onClick={() => setEditing("crafts")} data-testid="crafts-edit" />
           </div>
         ) : null}
       </div>
@@ -90,12 +92,12 @@ export function MemberPage() {
             </div>
             <XpBar points={growth.points} level={growth.level} />
             <div className="stats">
-              <Stat label={L.member.totalPoints} value={formatPoints(growth.points)} testId="points" />
-              <Stat label={L.member.thisWeek} value={formatPoints(growth.weekPoints)} />
-              <Stat label={L.member.onTime} value={growth.onTime.rate === null ? "—" : `${Math.round(growth.onTime.rate * 100)}%`} />
-              <Stat label={L.member.joinedFor} value={f(L.member.days, { n: growth.joinedDays })} />
-              <Stat label={L.member.mainStage} value={growth.mainStage ? stageEl(growth.mainStage.group, { templateKey: growth.mainStage.key, name: growth.mainStage.name }) : L.member.none} zh />
-              <Stat label={L.member.done} value={f(L.member.tasksN, { n: growth.passedTasks })} />
+              <Stat label={L.member.totalPoints} icon="bolt" value={formatPoints(growth.points)} testId="points" />
+              <Stat label={L.member.thisWeek} icon="bolt" value={formatPoints(growth.weekPoints)} />
+              <Stat label={L.member.onTime} icon="clock" value={growth.onTime.rate === null ? "—" : `${Math.round(growth.onTime.rate * 100)}%`} />
+              <Stat label={L.member.joinedFor} icon="calendar" value={f(L.member.days, { n: growth.joinedDays })} />
+              <Stat label={L.member.mainStage} icon="workflow" value={growth.mainStage ? stageEl(growth.mainStage.group, { templateKey: growth.mainStage.key, name: growth.mainStage.name }) : L.member.none} zh />
+              <Stat label={L.member.done} icon="check" value={f(L.member.tasksN, { n: growth.passedTasks })} />
             </div>
             {growth.onTime.total ? <p className="label">{f(L.member.onTimeNote, { total: growth.onTime.total, n: growth.onTime.onTime })}</p> : null}
           </section>
@@ -105,6 +107,7 @@ export function MemberPage() {
 
           <section className="card" aria-labelledby="ledger-title">
             <h2 id="ledger-title" className="t-heading-18">
+              <Icon of="bolt" className="h-icon" />
               {L.member.ledger} <span className="count">{growth.ledger.length}</span>
             </h2>
             {growth.ledger.length === 0 ? (
@@ -158,6 +161,7 @@ export function MemberPage() {
         <div className="stack">
           <section className="card" aria-labelledby="stages-title">
             <h2 id="stages-title" className="t-heading-18">
+              <Icon of="workflow" className="h-icon" />
               {L.member.stagesDone}
             </h2>
             {growth.stages.length === 0 ? (
@@ -181,6 +185,7 @@ export function MemberPage() {
 
           <section className="card" aria-labelledby="collab-title">
             <h2 id="collab-title" className="t-heading-18">
+              <Icon of="people" className="h-icon" />
               {L.member.collaborators}
             </h2>
             {collaborators.length === 0 ? (
@@ -207,8 +212,13 @@ export function MemberPage() {
           <MemberRolesCard memberId={member.id} self={self} />
           {self || isAdmin(me) ? (
             <section className="card" aria-label={L.member.exportTitle}>
-              <h2 className="t-heading-18">{L.member.exportTitle}</h2>
-              <p className="muted">{L.member.exportLead}</p>
+              <div className="title-row">
+                <h2 className="t-heading-18">
+                  <Icon of="download" className="h-icon" />
+                  {L.member.exportTitle}
+                </h2>
+                <Hint>{L.member.exportLead}</Hint>
+              </div>
               <div className="form-actions">
                 <ExportMyRecord memberId={member.id} />
               </div>
@@ -326,7 +336,6 @@ export function MembersPage() {
     <>
       <div className="page-head">
         <div className="page-head-text">
-          <span className="label">{L.member.members}</span>
           <h1 className="t-title-32">
             {L.member.members} <span className="num">{all.length}</span>
           </h1>
@@ -377,6 +386,7 @@ function MemberRolesCard({ memberId, self }: { memberId: string; self: boolean }
   return (
     <section className="card" aria-labelledby="roles-title" data-testid="member-roles">
       <h2 id="roles-title" className="t-heading-18">
+        <Icon of="tag" className="h-icon" />
         {L.member.rolesTitle}
       </h2>
       <div className="stack" data-gap="small">
@@ -433,7 +443,7 @@ function MemberRolesCard({ memberId, self }: { memberId: string; self: boolean }
                 </option>
               ))}
             </SelectField>
-            <Button Label={L.member.assign} Size="Small" Style="Accent" type="submit" disabled={!pick} data-testid="role-assign" />
+            <Button Label={L.member.assign} Icon="person" Size="Small" Style="Accent" type="submit" disabled={!pick} data-testid="role-assign" />
           </form>
         ) : null}
         {error ? <p className="error-text">{error}</p> : null}
@@ -471,6 +481,7 @@ function InHandCard({ memberId }: { memberId: string }) {
   return (
     <section className="card" aria-labelledby="inhand-title" data-testid="member-inhand">
       <h2 id="inhand-title" className="t-heading-18">
+        <Icon of="contract" className="h-icon" />
         {L.work.nowDoing} <span className="count">{list.length}</span>
       </h2>
       {list.length === 0 ? (
@@ -506,6 +517,7 @@ function ProjectsInCard({ memberId }: { memberId: string }) {
   return (
     <section className="card" aria-labelledby="pin-title" data-testid="member-projects">
       <h2 id="pin-title" className="t-heading-18">
+        <Icon of="folder" className="h-icon" />
         {L.work.projectsIn}
       </h2>
       {list.length === 0 ? (

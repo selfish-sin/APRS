@@ -7,6 +7,7 @@
  *   - 两版对比：并排，或者滑块左右对比。
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { MemberLink, SelectField, Tag, TextField } from "@/components/app/bits";
 import { isReviewer } from "@/domain/commands/core";
@@ -451,7 +452,10 @@ function ImageStage({ file, forReview, panel, focusPinId }: { file: FileRow; for
       <aside className="viewer-side" aria-label={panel === "info" ? L.viewer.sideInfo : L.viewer.sidePins}>
         {panel === "info" ? (
           <div className="stack" data-gap="small">
-            <h2 className="t-heading-18">{L.viewer.sideInfo}</h2>
+            <h2 className="t-heading-18">
+              <Icon of="info" className="h-icon" />
+              {L.viewer.sideInfo}
+            </h2>
             <FileFacts file={file} />
             <NoteSourceEditor file={file} />
             <SaveFileButton file={file} />
@@ -475,6 +479,7 @@ function ImageStage({ file, forReview, panel, focusPinId }: { file: FileRow; for
               <p className="label">{mode === "pin" ? L.viewer.pinHintOn : L.viewer.pinHintOff}</p>
             )}
             <h2 className="t-heading-18">
+              <Icon of="chat" className="h-icon" />
               {L.viewer.notes} <span className="count">{pins.length}</span>
             </h2>
             <div className="row viewer-side-tools">
@@ -668,10 +673,11 @@ export function PinItem({ pin, active, onJump, now }: { pin: PinRow; active: boo
           <textarea className="field-control" aria-label={L.viewer.reply} placeholder={L.viewer.replyPlaceholder} value={reply} onChange={(e) => setReply(e.target.value)} rows={2} data-testid="pin-reply" />
           {error ? <p className="error-text">{error}</p> : null}
           <div className="form-actions">
-            <Button Label={L.viewer.reply} Size="Small" Style="Secondary" type="submit" data-testid="pin-reply-send" />
+            <Button Label={L.viewer.reply} Icon="chat" Size="Small" Style="Secondary" type="submit" data-testid="pin-reply-send" />
             {pin.status === "open" ? (
               <Button
                 Label={L.viewer.resolve}
+                Icon="check"
                 Size="Small"
                 Style="Ghost"
                 data-testid="pin-resolve"

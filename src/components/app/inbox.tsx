@@ -3,6 +3,7 @@
  * 电脑端的大厅和手机 H5 的「收到的意见」用同一个。
  */
 import { useMemo, useState, type ReactNode } from "react";
+import { Icon, type IconName } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -31,13 +32,14 @@ export function InboxCard({ onGoFix }: { onGoFix: (taskId: Id) => void }) {
     <section className="card" aria-labelledby="inbox-title" data-testid="hall-inbox">
       <div className="card-head">
         <h2 id="inbox-title" className="t-heading-18">
+          <Icon of="inbox" className="h-icon" />
           {L.hall.inbox}
         </h2>
         <span className="label num">{f(L.hall.inboxCount, { n: inbox.total })}</span>
       </div>
       {inbox.total === 0 ? <Empty>{L.hall.inboxEmpty}</Empty> : null}
 
-      <InboxGroup title={L.hall.groupLinks} n={inbox.links.length} testId="inbox-group-links">
+      <InboxGroup icon="link" title={L.hall.groupLinks} n={inbox.links.length} testId="inbox-group-links">
         {inbox.links.map((x) => (
           <li key={`${x.submission.id}:${x.link.id}`} data-testid="inbox-broken-link" className="inbox-row" data-kind="link">
             <Tag tone="danger">{L.hall.brokenLinkTag}</Tag>
@@ -52,7 +54,7 @@ export function InboxCard({ onGoFix }: { onGoFix: (taskId: Id) => void }) {
         ))}
       </InboxGroup>
 
-      <InboxGroup title={L.hall.groupPins} n={inbox.pins.length} testId="inbox-group-pins">
+      <InboxGroup icon="pin" title={L.hall.groupPins} n={inbox.pins.length} testId="inbox-group-pins">
         {inbox.pins.map((v) => (
           <li key={v.pin.id} data-testid="inbox-pin" className="inbox-row">
             <button type="button" className="inbox-thumb" onClick={() => setPinOpen({ fileId: v.file.id, pinId: v.pin.id })} aria-label={L.hall.viewImage}>
@@ -69,12 +71,12 @@ export function InboxCard({ onGoFix }: { onGoFix: (taskId: Id) => void }) {
                 {rich(v.pin.cell ? L.hall.cellMeta : v.pin.kind === "box" ? L.hall.boxMeta : L.hall.pinMeta, { who: v.by ? <U>{v.by.nickname}</U> : L.hall.someone })} · {ph(v.whereP)} · {waited(msSince(v.pin.at, now))}
               </span>
             </div>
-            <Button Label={L.hall.viewImage} Size="Small" Style="Secondary" onClick={() => setPinOpen({ fileId: v.file.id, pinId: v.pin.id })} data-testid="inbox-pin-open" />
+            <Button Label={L.hall.viewImage} Icon="eye" Size="Small" Style="Secondary" onClick={() => setPinOpen({ fileId: v.file.id, pinId: v.pin.id })} data-testid="inbox-pin-open" />
           </li>
         ))}
       </InboxGroup>
 
-      <InboxGroup title={L.hall.groupAsked} n={inbox.asked.length} testId="inbox-group-asked">
+      <InboxGroup icon="question" title={L.hall.groupAsked} n={inbox.asked.length} testId="inbox-group-asked">
         {inbox.asked.map((t) => (
           <li key={t.thread.id} className="inbox-row" data-testid="inbox-asked">
             {t.by ? <MemberAvatar member={t.by} size="28" /> : <Tag tone="info">{L.hall.askedTag}</Tag>}
@@ -86,12 +88,12 @@ export function InboxCard({ onGoFix }: { onGoFix: (taskId: Id) => void }) {
                 {rich(L.hall.askedMeta, { who: t.by ? <U>{t.by.nickname}</U> : L.hall.someone })} · {t.cut ? <Link to={`/cut/${t.cut.id}`}>{ph(t.whereP)}</Link> : ph(t.whereP)} · {waited(msSince(t.thread.at, now))}
               </span>
             </div>
-            <Button Label={L.hall.reply} Size="Small" Style="Secondary" onClick={() => setReplyTo(t)} data-testid="inbox-reply" />
+            <Button Label={L.hall.reply} Icon="chat" Size="Small" Style="Secondary" onClick={() => setReplyTo(t)} data-testid="inbox-reply" />
           </li>
         ))}
       </InboxGroup>
 
-      <InboxGroup title={L.hall.groupTodos} n={inbox.todos.length} testId="inbox-group-todos">
+      <InboxGroup icon="checklist" title={L.hall.groupTodos} n={inbox.todos.length} testId="inbox-group-todos">
         {inbox.todos.map((t) => (
           <li key={t.thread.id} className="inbox-row" data-testid="inbox-todo">
             <Tag tone="warning">{L.hall.todoTag}</Tag>
@@ -103,6 +105,7 @@ export function InboxCard({ onGoFix }: { onGoFix: (taskId: Id) => void }) {
             </div>
             <Button
               Label={L.hall.fixed}
+              Icon="check"
               Size="Small"
               Style="Secondary"
               data-testid="inbox-todo-fixed"
@@ -115,7 +118,7 @@ export function InboxCard({ onGoFix }: { onGoFix: (taskId: Id) => void }) {
         ))}
       </InboxGroup>
 
-      <InboxGroup title={L.hall.groupReturned} n={inbox.returned.length} testId="inbox-group-returned">
+      <InboxGroup icon="return" title={L.hall.groupReturned} n={inbox.returned.length} testId="inbox-group-returned">
         {inbox.returned.map((q) => (
           <li key={q.view.task.id} className="inbox-row" data-testid="inbox-returned">
             <StatusPill Status="returned" />
@@ -125,7 +128,7 @@ export function InboxCard({ onGoFix }: { onGoFix: (taskId: Id) => void }) {
                 {q.lastReturn && q.lastReturn.comments.length ? <U>{q.lastReturn.comments.map((c) => c.text).join(lang === "en" ? "; " : "；")}</U> : f(L.hall.returnedMeta, { v: q.view.versionTag ?? "" })}
               </span>
             </div>
-            <Button Label={L.hall.goFix} Size="Small" Style="Secondary" onClick={() => goFix(q.view.task.id)} data-testid="inbox-go-fix" />
+            <Button Label={L.hall.goFix} Icon="pen" Size="Small" Style="Secondary" onClick={() => goFix(q.view.task.id)} data-testid="inbox-go-fix" />
           </li>
         ))}
       </InboxGroup>
@@ -137,11 +140,12 @@ export function InboxCard({ onGoFix }: { onGoFix: (taskId: Id) => void }) {
 }
 
 /** 「等我处理」的一组：小标题「链接打不开 · 1」+ 列表；没有就不显示。 */
-function InboxGroup({ title, n, testId, children }: { title: string; n: number; testId: string; children: ReactNode }) {
+function InboxGroup({ icon, title, n, testId, children }: { icon: IconName; title: string; n: number; testId: string; children: ReactNode }) {
   if (!n) return null;
   return (
     <div className="inbox-group" data-testid={testId}>
       <p className="inbox-group-title label">
+        <Icon of={icon} size={14} />
         {title} · <span className="num">{n}</span>
       </p>
       <ul className="list">{children}</ul>
@@ -170,7 +174,7 @@ function ReplyDialog({ view, onClose }: { view: ThreadView; onClose: () => void 
       actions={
         <>
           <Button Label={L.hall.cancel} Style="Secondary" onClick={onClose} />
-          <Button Label={L.hall.reply} Style="Accent" onClick={send} data-testid="inbox-reply-send" />
+          <Button Label={L.hall.reply} Icon="chat" Style="Accent" onClick={send} data-testid="inbox-reply-send" />
         </>
       }
     >

@@ -2,7 +2,9 @@
  * P7 审核台：待审队列（按等待时间）· 打开一版：链接、文件名、上一版的意见 →
  * 通过（选质量 0.5 / 1.0 / 1.2）/ 退回（加意见：层 · 张号 · 标签 · 文字）/ 自修（填新版本链接）后通过。
  */
+import { Icon } from "@/components/ui/icons";
 import { useMemo, useState } from "react";
+import { Hint } from "@/components/ui/Hint";
 import { DropZone } from "@/components/library/intake";
 import { LinkList } from "@/components/app/links";
 import { FileTile } from "@/components/library/tiles";
@@ -51,10 +53,12 @@ export function ReviewPage() {
       <div className="page-head">
         <div className="page-head-text">
           <span className="label">{L.review.title}</span>
-          <h1 className="t-title-32">
-            {L.review.waiting} <span className="num">{queue.length}</span>
-          </h1>
-          <p className="muted">{L.review.lead}</p>
+          <div className="title-row">
+            <h1 className="t-title-32">
+              {L.review.waiting} <span className="num">{queue.length}</span>
+            </h1>
+            <Hint>{L.review.lead}</Hint>
+          </div>
         </div>
         <div className="page-head-actions">
           <div className="seg" role="radiogroup" aria-label={L.review.scope}>
@@ -174,7 +178,10 @@ function ReviewPanel({ item, next }: { item: ReviewItem; next: ReviewItem | null
           </dd>
         </div>
         <div>
-          <dt className="label">{L.review.links}</dt>
+          <dt className="label title-row">
+            {L.review.links}
+            <Hint>{L.review.linksHint}</Hint>
+          </dt>
           <dd style={{ margin: 0 }}>
             <LinkList submission={submission} />
           </dd>
@@ -229,11 +236,11 @@ function ReviewPanel({ item, next }: { item: ReviewItem; next: ReviewItem | null
       <div className="tabs" role="tablist" aria-label={L.review.verdict}>
         {(
           [
-            ["pass", L.review.pass],
-            ["return", L.review.return],
-            ["fix_pass", L.review.fixPass],
+            ["pass", L.review.pass, "check"],
+            ["return", L.review.return, "return"],
+            ["fix_pass", L.review.fixPass, "pen"],
           ] as const
-        ).map(([k, label]) => (
+        ).map(([k, label, icon]) => (
           <button
             key={k}
             type="button"
@@ -244,6 +251,7 @@ function ReviewPanel({ item, next }: { item: ReviewItem; next: ReviewItem | null
               setError(null);
             }}
           >
+            <Icon of={icon} />
             {label}
           </button>
         ))}
@@ -298,7 +306,7 @@ function ReviewPanel({ item, next }: { item: ReviewItem; next: ReviewItem | null
           </div>
         ))}
         <div className="form-actions">
-          <Button Label={L.review.addNote} Size="Small" Style="Secondary" onClick={() => setComments([...comments, blank()])} />
+          <Button Label={L.review.addNote} Icon="plus" Size="Small" Style="Secondary" onClick={() => setComments([...comments, blank()])} />
         </div>
       </div>
       {error ? (
@@ -307,7 +315,7 @@ function ReviewPanel({ item, next }: { item: ReviewItem; next: ReviewItem | null
         </p>
       ) : null}
       <div className="form-actions">
-        <Button Label={mode === "pass" ? f(L.review.passGo, { q: quality.toFixed(1) }) : mode === "return" ? L.review.returnGo : f(L.review.fixPassGo, { q: quality.toFixed(1) })} Style={mode === "return" ? "Primary" : "Accent"} onClick={send} data-testid="review-submit" />
+        <Button Label={mode === "pass" ? f(L.review.passGo, { q: quality.toFixed(1) }) : mode === "return" ? L.review.returnGo : f(L.review.fixPassGo, { q: quality.toFixed(1) })} Icon="check" Style={mode === "return" ? "Primary" : "Accent"} onClick={send} data-testid="review-submit" />
         {view.cut ? (
           <Link to={`/cut/${view.cut.id}`} className="label">
             {L.review.cutTimeline}
@@ -362,7 +370,7 @@ function ReviewImages({ taskId, submissionId }: { taskId: Id; submissionId: Id }
         {L.review.images}
         {current.length ? f(L.review.imagesThis, { n: current.length }) : L.review.imagesNone}
         {list.length > current.length ? f(L.review.imagesEarlier, { n: list.length - current.length }) : ""}
-        {L.review.imagesLead}
+        <Hint>{L.review.imagesLead}</Hint>
       </span>
       {list.length ? (
         <div className="file-grid">

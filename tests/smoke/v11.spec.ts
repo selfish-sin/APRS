@@ -3,7 +3,7 @@
  *   - 项目页：环节路线按顺序编号；五种状态各至少出现一次（示范制作组）；当前环节高亮；概要行写对第几个环节；
  *     已结束的段折叠、能展开（现建一个从空白开始的小项目，走完前期那一个环节）。
  *   - 环节页：人员、派发、交付物、设置、动态五块都在；「指派一个人」→ 路线上那一行的头像多一个；多选 2 行派给某人；
- *     延期一行；打回一卡；发一张修正任务；改 Tn；验收这个环节 → 回到路线上变「已结束 ✓」。
+ *     延期一行；打回一卡；发一张修正任务；改 Tn；验收这个环节 → 回到路线上变「已结束」。
  *   - 在路线上两个环节之间插一个环节 → 编号顺延 → 新环节页能打开。
  *   - 项目档案：每块「改 → 存 / 取消」只改那一块；没有「改项目」长表了。
  *   - 零日：开局向导的「上一步 / 下一步 / 先跳过」（五步走完、离开再回来、开工以后只有第一批可以开始在 zero.spec.ts）。
@@ -50,7 +50,7 @@ test("路线：按顺序编号 · 五种状态 · 当前环节高亮 · 概要�
   }
   expect([...seen].sort()).toEqual(["active", "done", "locked", "ready", "review"]);
 
-  // —— 「安娜的旅程」：前期 1–6 全部已结束 ✓（整段折起来）· 7 原画 8 原画监督 已结束 · 9 清线 待验收 ·
+  // —— 「安娜的旅程」：前期 1–6 全部已结束（整段折起来）· 7 原画 8 原画监督 已结束 · 9 清线 待验收 ·
   //    「现在」= 最早的那个还没结束、正在做的（10 中割）· 概要行再写最远做到哪（13 上色）——
   await open(page, await projectPath(page, "安娜的旅程"));
   await expect(page.getByTestId("route-phase-pre")).toHaveAttribute("data-collapsed", "yes");
@@ -61,7 +61,7 @@ test("路线：按顺序编号 · 五种状态 · 当前环节高亮 · 概要�
   for (const key of ["key", "key_check"]) await expect(page.locator(`[data-testid="route-row"][data-key="${key}"]`)).toHaveAttribute("data-status", "done");
   await expect(page.locator('[data-testid="route-row"][data-key="clean"]')).toHaveAttribute("data-status", "review");
 
-  // —— 「（示范）星期三的猫」：编号 1…N，前 2 个已结束 ✓、第 3 个进行中（高亮）、其余还没到；概要行写第 3 / N 个 ——
+  // —— 「（示范）星期三的猫」：编号 1…N，前 2 个已结束、第 3 个进行中（高亮）、其余还没到；概要行写第 3 / N 个 ——
   const cat = await projectPath(page, "星期三的猫");
   await open(page, cat);
   await expandRoute(page);
@@ -69,7 +69,7 @@ test("路线：按顺序编号 · 五种状态 · 当前环节高亮 · 概要�
   expect(nums).toEqual(nums.map((_, i) => i + 1));
   const rows = page.getByTestId("route-row");
   await expect(rows.nth(0)).toHaveAttribute("data-status", "done");
-  await expect(rows.nth(0).getByTestId("route-status")).toContainText("已结束 ✓");
+  await expect(rows.nth(0).getByTestId("route-status")).toContainText("已结束");
   await expect(rows.nth(1)).toHaveAttribute("data-status", "done");
   await expect(rows.nth(2)).toHaveAttribute("data-status", "active");
   await expect(rows.nth(2).getByTestId("route-status")).toContainText("进行中 0 / 1");
@@ -112,7 +112,7 @@ test("路线：按顺序编号 · 五种状态 · 当前环节高亮 · 概要�
   expectClean(errors, "路线");
 });
 
-test("环节页：五块都在 · 指派一个人 · 多选 2 行派给某人 · 延期一行 · 打回一卡 · 发修正 · 改 Tn · 验收 → 已结束 ✓", async ({ page }) => {
+test("环节页：五块都在 · 指派一个人 · 多选 2 行派给某人 · 延期一行 · 打回一卡 · 发修正 · 改 Tn · 验收 → 已结束", async ({ page }) => {
   test.setTimeout(180_000);
   const errors = watch(page);
   await enterDemo(page);
@@ -198,7 +198,7 @@ test("环节页：五块都在 · 指派一个人 · 多选 2 行派给某人 ·
   await expect(inbetween.getByTestId("stage-activity").locator('[data-command="stage.set_rate"]')).toHaveCount(1);
   await expectNoPageScrollX(page, "环节页 · 设置");
 
-  // —— 验收这个环节（清线：全部通过、等验收）→ 回到路线上变「已结束 ✓」——
+  // —— 验收这个环节（清线：全部通过、等验收）→ 回到路线上变「已结束」——
   await open(page, andlc);
   await expect(await routeRow(page, "清线")).toHaveAttribute("data-status", "review");
   const clean = await openStage(page, andlc, "清线");
@@ -212,7 +212,7 @@ test("环节页：五块都在 · 指派一个人 · 多选 2 行派给某人 ·
   await clean.getByTestId("stage-back").click();
   const cleanRow = await routeRow(page, "清线");
   await expect(cleanRow).toHaveAttribute("data-status", "done");
-  await expect(cleanRow.getByTestId("route-status")).toContainText("已结束 ✓");
+  await expect(cleanRow.getByTestId("route-status")).toContainText("已结束");
   expectClean(errors, "环节页");
 });
 
@@ -283,7 +283,7 @@ test("已结束的段折叠、能展开：从空白开始 → 加第一个环节
   await open(page, path);
   const pre = page.getByTestId("route-phase-pre");
   await expect(pre).toHaveAttribute("data-collapsed", "yes");
-  await expect(pre).toContainText("1 个环节已结束 ✓（立项）");
+  await expect(pre).toContainText("1 个环节已结束（立项）");
   await expect(pre.getByTestId("route-row")).toHaveCount(0);
   await expect(page.getByTestId("route-summary")).toContainText("前期 1 个全部结束");
   const trial = page.getByTestId("route-row").filter({ hasText: "试做" });

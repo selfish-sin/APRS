@@ -87,7 +87,7 @@ export function ReportDialog({ projectId, onClose }: { projectId: Id; onClose: (
       actions={
         <>
           <Button Label={L.report.cancel} Style="Secondary" onClick={onClose} />
-          <Button Label={busy ? L.report.exporting : L.report.go} Style="Accent" disabled={busy || !keys.length} onClick={() => void go()} data-testid="report-go" />
+          <Button Label={busy ? L.report.exporting : L.report.go} Icon="download" Style="Accent" disabled={busy || !keys.length} onClick={() => void go()} data-testid="report-go" />
         </>
       }
     >
@@ -134,6 +134,7 @@ export function ExportMyRecord({ memberId }: { memberId: Id }) {
   return (
     <Button
       Label={busy ? L.report.exporting : L.report.myRecord}
+      Icon="download"
       Size="Small"
       Style="Secondary"
       disabled={busy}

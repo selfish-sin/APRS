@@ -1,5 +1,7 @@
 /** P3 报到：选组 → 选环节（几张可接、Tn、说明）→ 选熟练度 → 报到 → 弹任务单。像选职业。 */
+import { Hint } from "@/components/ui/Hint";
 import { useMemo, useState } from "react";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Tag } from "@/components/app/bits";
@@ -60,6 +62,7 @@ export function EnrollPage() {
         <section className="card" aria-labelledby="mine-title" data-testid="enroll-mine">
           <div className="card-head">
             <h2 id="mine-title" className="t-heading-18">
+              <Icon of="flag" className="h-icon" />
               {L.enroll.mine}
             </h2>
             <span className="label">{f(L.enroll.mineCount, { n: mine.length })}</span>
@@ -93,7 +96,10 @@ export function EnrollPage() {
       ) : null}
 
       <section className="stack" data-gap="small" aria-label={L.enroll.step1}>
-        <h2 className="t-heading-18">{L.enroll.step1Title}</h2>
+        <h2 className="t-heading-18">
+          <Icon of="film" className="h-icon" />
+          {L.enroll.step1Title}
+        </h2>
         <div className="group-tiles">
           {GROUP.map((g) => (
             <button
@@ -117,7 +123,10 @@ export function EnrollPage() {
       </section>
 
       <section className="stack" data-gap="small" aria-label={L.enroll.step2}>
-        <h2 className="t-heading-18">{L.enroll.step2Title}</h2>
+        <h2 className="t-heading-18">
+          <Icon of="workflow" className="h-icon" />
+          {L.enroll.step2Title}
+        </h2>
         {PHASE.map((phase) => {
           const list = options.filter((o) => o.template.phase === phase);
           if (!list.length) return null;
@@ -167,7 +176,10 @@ export function EnrollPage() {
 
       <section className="card enroll-detail" aria-label={L.enroll.step3} data-testid="enroll-detail">
         {picked ? <PickedStage group={group} option={picked} /> : <p className="muted">{L.enroll.chosenNone}</p>}
-        <h2 className="t-heading-18">{f(L.enroll.step3Title, { what: picked ? f(L.enroll.howGood, { stage: stageName(group, { templateKey: picked.template.key, name: picked.template.name }) }) : L.enroll.pickFirst })}</h2>
+        <h2 className="t-heading-18">
+          <Icon of="trend" className="h-icon" />
+          {f(L.enroll.step3Title, { what: picked ? f(L.enroll.howGood, { stage: stageName(group, { templateKey: picked.template.key, name: picked.template.name }) }) : L.enroll.pickFirst })}
+        </h2>
         <div className="skill-options" role="radiogroup" aria-label={L.enroll.skill}>
           {SKILL_OPTIONS.map((s) => (
             <button key={s.value} type="button" className="option" role="radio" aria-checked={skill === s.value} aria-pressed={skill === s.value} disabled={!picked} onClick={() => setSkill(s.value)}>
@@ -186,9 +198,9 @@ export function EnrollPage() {
             ))}
           </div>
         </div>
-        <p className="label">{L.enroll.skillNote}</p>
         <div className="form-actions">
-          <Button Label={picked?.mine ? L.enroll.update : L.enroll.enroll} Style="Accent" disabled={!picked} onClick={enroll} data-testid="enroll-submit" />
+          <Button Label={picked?.mine ? L.enroll.update : L.enroll.enroll} Icon="flag" Style="Accent" disabled={!picked} onClick={enroll} data-testid="enroll-submit" />
+          <Hint>{L.enroll.skillNote}</Hint>
           {picked && !picked.mine && picked.open ? (
             <Button
               Label={f(L.enroll.claimOne, { stage: stageName(group, { templateKey: picked.template.key, name: picked.template.name }) })}

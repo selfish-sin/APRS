@@ -4,6 +4,7 @@
  *   /local/<id>   一台电脑
  */
 import { useCallback, useEffect, useState } from "react";
+import { Icon, type IconName } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -199,7 +200,10 @@ function OneComputer({ id }: { id: string }) {
         </div>
         <div className="stack">
           <section className="card" aria-label={L.link.happening} data-testid="happening">
-            <h2 className="t-heading-18">{L.link.happening}</h2>
+            <h2 className="t-heading-18">
+              <Icon of="pulse" className="h-icon" />
+              {L.link.happening}
+            </h2>
             {d.events.length ? (
               <ul className="list">
                 {d.events.map((e, i) => (
@@ -219,6 +223,7 @@ function OneComputer({ id }: { id: string }) {
           </section>
           <section className="card" aria-label={L.link.filesOn} data-testid="computer-files">
             <h2 className="t-heading-18">
+              <Icon of="page" className="h-icon" />
               {L.link.filesOn} <span className="count">{d.files.length}</span>
             </h2>
             {d.files.length ? (
@@ -247,7 +252,10 @@ function OneComputer({ id }: { id: string }) {
           </section>
           {d.checks.length ? (
             <section className="card" aria-label={L.link.checksTitle}>
-              <h2 className="t-heading-18">{L.link.checksTitle}</h2>
+              <h2 className="t-heading-18">
+                <Icon of="checklist" className="h-icon" />
+                {L.link.checksTitle}
+              </h2>
               <CheckList checks={d.checks} />
             </section>
           ) : null}
@@ -289,6 +297,7 @@ function Differences({ c }: { c: VersionCompare & { skipped: number } }) {
     <>
       <section className="card" aria-label={L.link.tasksDiff} data-testid="tasks-diff">
         <h2 className="t-heading-18">
+          <Icon of="swap" className="h-icon" />
           {L.link.tasksDiff} <span className="count">{c.tasksTotal}</span>
         </h2>
         {c.skipped ? <p className="error-text">{f(L.link.skippedN, { n: c.skipped })}</p> : null}
@@ -324,8 +333,8 @@ function Differences({ c }: { c: VersionCompare & { skipped: number } }) {
         )}
         {c.others.length ? <p className="label">{f(L.link.othersDiff, { list: c.others.map((o) => f(L.link.otherItem, { name: tables[o.table], n: o.n })).join(" · ") })}</p> : null}
       </section>
-      <Steps title={L.link.onlyLocal} empty={L.link.onlyLocalEmpty} list={c.localSteps} n={c.localOnly} testId="only-local" />
-      <Steps title={L.link.onlyCrew} empty={L.link.onlyCrewEmpty} list={c.crewSteps} n={c.crewOnly} testId="only-crew" />
+      <Steps icon="monitor" title={L.link.onlyLocal} empty={L.link.onlyLocalEmpty} list={c.localSteps} n={c.localOnly} testId="only-local" />
+      <Steps icon="people" title={L.link.onlyCrew} empty={L.link.onlyCrewEmpty} list={c.crewSteps} n={c.crewOnly} testId="only-crew" />
     </>
   );
 }
@@ -345,11 +354,12 @@ function Side({ s }: { s: TaskSide | null }) {
   );
 }
 
-function Steps({ title, empty, list, n, testId }: { title: string; empty: string; list: StepLine[]; n: number; testId: string }) {
+function Steps({ icon, title, empty, list, n, testId }: { icon: IconName; title: string; empty: string; list: StepLine[]; n: number; testId: string }) {
   const { L, f, ph, dateTime } = useI18n();
   return (
     <section className="card" aria-label={title} data-testid={testId}>
       <h2 className="t-heading-18">
+        <Icon of={icon} className="h-icon" />
         {title} <span className="count">{n}</span>
       </h2>
       {list.length ? (

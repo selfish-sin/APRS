@@ -7,6 +7,8 @@
  *   两个环节之间悬停出「+ 在这里插一个环节」，点开是就地的小弹层。点一行进环节页。
  */
 import { useState } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { isAdmin, isReviewer } from "@/domain/commands/core";
 import { StageThumbStrip, useDeliveries, WallViewer, type WallPick } from "@/components/audit/wall";
@@ -31,7 +33,12 @@ export function RouteStatusBadge({ status, counts, plain = false }: { status: Ro
       <RouteStatusIcon status={status} />
       <span>
         {L.route.status[status]}
-        {status === "active" && counts ? ` ${f(L.route.activeCounts, { passed: counts.passed, total: counts.total })}` : ""}
+        {status === "active" && counts ? (
+          <>
+            {" "}
+            <span className="route-status-counts">{f(L.route.activeCounts, { passed: counts.passed, total: counts.total })}</span>
+          </>
+        ) : null}
       </span>
     </span>
   );
@@ -222,8 +229,9 @@ export function StageRouteView({ projectId }: { projectId: Id }) {
       <div className="card route-summary" data-testid="route-summary">
         <div className="route-summary-main">
           <h2 id="route-title" className="t-heading-18">
+            <Icon of="pin" className="h-icon" />
             {route.current ? (
-              <>
+              <span>
                 {f(L.route.atStage, { no: route.current.no, total: route.total })} · {stageEl(group, route.current.stage)}
                 {route.farthest ? (
                   <span className="route-farthest" data-testid="route-farthest">
@@ -231,12 +239,12 @@ export function StageRouteView({ projectId }: { projectId: Id }) {
                     {f(L.route.farthest, { no: route.farthest.no })} {stageEl(group, route.farthest.stage)}
                   </span>
                 ) : null}
-              </>
+              </span>
             ) : (
               L.route.notStarted
             )}
+            <Hint>{summary.join(" · ")}</Hint>
           </h2>
-          <p className="label">{summary.join(" · ")}</p>
           {deliveries ? (
             <p className="label" data-testid="route-deliveries">
               {f(L.audit.summaryLine, { missing: deliveries.total.missing, pending: deliveries.total.pending })}
@@ -283,6 +291,7 @@ export function StageRouteView({ projectId }: { projectId: Id }) {
         <section className="card route-card" aria-labelledby="route-card-title">
           <div className="card-head">
             <h2 id="route-card-title" className="t-heading-18">
+              <Icon of="workflow" className="h-icon" />
               {L.route.title} <span className="label">{f(L.route.titleMeta, { n: route.total })}</span>
             </h2>
             <RouteLegend />

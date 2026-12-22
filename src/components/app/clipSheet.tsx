@@ -3,6 +3,8 @@
  * 读出每层张数和律表 → 跟卡表比（张数 · 秒数），对不上标出来，管理员一键按文件改；隐藏的旧版本 / 别的动画层另列；律表能导出 Excel。
  */
 import { useEffect, useMemo, useState } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Tag } from "@/components/app/bits";
 import { DropZone } from "@/components/library/intake";
@@ -119,12 +121,15 @@ export function ClipSheetCard({ project, cut }: { project: ProjectRow; cut: CutR
     <section className="card clip-sheet" aria-labelledby="clip-sheet-title" data-testid="clip-sheet">
       <div className="card-head">
         <div className="stack" data-gap="tight">
-          <h2 id="clip-sheet-title" className="t-heading-18">
-            {L.sheet.title}
-          </h2>
-          <span className="label">{L.sheet.lead}</span>
+          <div className="title-row">
+            <h2 id="clip-sheet-title" className="t-heading-18">
+              <Icon of="grid" className="h-icon" />
+              {L.sheet.title}
+            </h2>
+            <Hint>{L.sheet.lead}</Hint>
+          </div>
         </div>
-        {sheet ? <Button Label={L.sheet.export} Size="Small" Style="Secondary" onClick={() => void exportIt()} data-testid="clip-sheet-export" /> : null}
+        {sheet ? <Button Label={L.sheet.export} Icon="download" Size="Small" Style="Secondary" onClick={() => void exportIt()} data-testid="clip-sheet-export" /> : null}
       </div>
       <div className="row">
         {clips.length ? (
@@ -249,8 +254,6 @@ export function ClipSheetCard({ project, cut }: { project: ProjectRow; cut: CutR
             </div>
           ) : null}
         </div>
-      ) : !cur && state === "idle" ? (
-        <p className="label">{L.sheet.none}</p>
       ) : null}
     </section>
   );

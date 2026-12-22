@@ -2,6 +2,7 @@
  * 交成果时挂的链接（SPEC §15.1）：交一版时编辑几条链接（马上认平台、提示会过期 / 要权限 / 类型对不上 / 重复）·
  * 列出一版的链接（点了在新标签页打开）· 审核员标「打不开」· 交的人换一条。
  */
+import { Hint } from "@/components/ui/Hint";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { isReviewer, isAdmin } from "@/domain/commands/core";
@@ -97,9 +98,9 @@ export function LinksEditor({ value, onChange }: { value: LinkDraft[]; onChange:
         );
       })}
       <div className="form-actions">
-        <Button Label={L.thread.addLink} Size="Small" Style="Secondary" onClick={() => onChange([...value, emptyLink()])} data-testid="link-add" disabled={value.length >= 10} />
+        <Button Label={L.thread.addLink} Icon="plus" Size="Small" Style="Secondary" onClick={() => onChange([...value, emptyLink()])} data-testid="link-add" disabled={value.length >= 10} />
+        <Hint>{L.thread.linksNote}</Hint>
       </div>
-      <p className="label">{L.thread.linksNote}</p>
     </div>
   );
 }

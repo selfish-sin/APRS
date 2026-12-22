@@ -1,5 +1,7 @@
 /** 桌面版「连接服务器」（SPEC §27.3）：连上 / 断开 · 我在画的文件 · 自查。 */
 import { useState } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Tag, TextField } from "@/components/app/bits";
@@ -79,7 +81,7 @@ function ConnectCard() {
         ) : null}
         <p className="label">{L.link.noClip}</p>
         <div className="form-actions">
-          <Button Label={busy ? L.link.connecting : L.link.connect} Style="Accent" type="submit" disabled={busy || !code.trim()} data-testid="link-go" />
+          <Button Label={busy ? L.link.connecting : L.link.connect} Icon="link" Style="Accent" type="submit" disabled={busy || !code.trim()} data-testid="link-go" />
         </div>
       </form>
     </section>
@@ -102,7 +104,7 @@ function ConnectedCard() {
       </p>
       <p className="label">{L.link.noClip}</p>
       <div className="form-actions">
-        <Button Label={L.link.reportNow} Style="Secondary" onClick={() => void client.retry()} />
+        <Button Label={L.link.reportNow} Icon="send" Style="Secondary" onClick={() => void client.retry()} />
         <Button Label={L.link.disconnect} Style="Ghost" onClick={() => setAsk(true)} data-testid="link-off" />
       </div>
       <Drawer
@@ -160,8 +162,13 @@ function ChecksCard({ checks }: { checks: CheckResult[] }) {
   const bad = checks.filter((c) => !c.ok).length;
   return (
     <section className="card" aria-label={L.link.checksTitle} data-testid="checks">
-      <h2 className="t-heading-18">{L.link.checksTitle}</h2>
-      <p className="muted">{L.link.checksLead}</p>
+      <div className="title-row">
+        <h2 className="t-heading-18">
+          <Icon of="checklist" className="h-icon" />
+          {L.link.checksTitle}
+        </h2>
+        <Hint>{L.link.checksLead}</Hint>
+      </div>
       {checks.length ? <p>{bad ? f(L.link.checksBad, { n: bad }) : f(L.link.checksAllOk, { n: checks.length })}</p> : null}
       <CheckList checks={checks} />
     </section>

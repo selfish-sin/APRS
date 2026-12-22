@@ -5,6 +5,7 @@
  * 「检查这张表」：空着的必填列 · 日期 / 数字写成了文字 · 公式报错，点一条跳到那个格子。只提醒，不改原表。
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { isReviewer } from "@/domain/commands/core";
 import type { FileRow, Id } from "@/domain/model";
@@ -250,7 +251,10 @@ export function SheetStage({ file, forReview, panel, focusPinId }: { file: FileR
       <aside className="viewer-side" aria-label={panel === "info" ? L.viewer.sideInfo : L.viewer.sideSheetPins}>
         {panel === "info" ? (
           <div className="stack" data-gap="small">
-            <h2 className="t-heading-18">{L.viewer.sideInfo}</h2>
+            <h2 className="t-heading-18">
+              <Icon of="info" className="h-icon" />
+              {L.viewer.sideInfo}
+            </h2>
             <FileFacts file={file} />
             <NoteSourceEditor file={file} />
             <SaveFileButton file={file} />
@@ -261,6 +265,7 @@ export function SheetStage({ file, forReview, panel, focusPinId }: { file: FileR
               <div className="stack" data-gap="small" data-testid="sheet-issues">
                 <div className="row" data-justify="between">
                   <h2 className="t-heading-18">
+                    <Icon of="alert" className="h-icon" />
                     {L.viewer.issues} <span className="count">{issues.length}</span>
                   </h2>
                   <Button Label={L.viewer.collapse} Size="Small" Style="Ghost" onClick={() => setIssues(null)} />
@@ -306,6 +311,7 @@ export function SheetStage({ file, forReview, panel, focusPinId }: { file: FileR
             ) : null}
             <div className="row" data-justify="between">
               <h2 className="t-heading-18">
+                <Icon of="chat" className="h-icon" />
                 {L.viewer.cellNotes} <span className="count">{pins.length}</span>
               </h2>
               {pins.some((p) => p.status === "resolved") ? (

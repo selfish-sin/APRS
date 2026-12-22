@@ -938,6 +938,8 @@ select.field-control {
 
 .quest-sub {
   color: var(--color-text-on-inverse-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--leading-caption-12);
 }
 
 /* 标题在左，大号倒计时在右上（手机放到标题下面）。 */
@@ -2007,6 +2009,8 @@ table.data th.num {
 }
 
 .empty {
+  font-size: var(--font-size-caption);
+  line-height: var(--leading-caption-12);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -3039,7 +3043,7 @@ a.ui-button[data-size="Medium"] {
 
 .route-summary {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: var(--space-4) var(--space-6);
   align-items: center;
 }
@@ -3949,9 +3953,11 @@ a.stage-chain-item:hover {
 
 .sp-activity li {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: var(--space-3);
-  align-items: baseline;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: start;
+  font-size: var(--font-size-caption);
+  line-height: var(--leading-caption-12);
 }
 
 .form-grid[data-cols="2"] {
@@ -4017,11 +4023,6 @@ a.stage-chain-item:hover {
 
   .disp-row > .disp-menu {
     grid-area: menu;
-  }
-
-  .sp-activity li {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
   }
 
   .form-grid[data-cols="2"] {
@@ -6570,4 +6571,210 @@ button.cut-chip {
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--color-surface-muted);
+}
+
+/* —— 图标 + 小字（DESIGN.md §3 · §6）——————————————————————————————————
+   主要的字留在 14 以上；次要的字（页面头的说明、卡片里的说明、动态）一律 12，前面带一个图标。 */
+
+.icon,
+.h-icon {
+  flex: none;
+}
+
+.h-icon {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.t-heading-18 > .h-icon,
+.t-section-24 > .h-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.card-head h2 > .h-icon,
+.card-head h3 > .h-icon {
+  margin-right: 0;
+}
+
+/* 标题 + ⓘ */
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.hint {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  vertical-align: middle;
+}
+
+.hint-button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-label);
+  cursor: pointer;
+}
+
+.hint-button:hover,
+.hint-button[aria-expanded="true"] {
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
+}
+
+.hint-pop {
+  position: fixed;
+  z-index: 70;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-inverse);
+  color: var(--color-text-on-inverse);
+  font-size: var(--font-size-caption);
+  line-height: var(--leading-caption-12);
+  font-weight: 400;
+  text-align: left;
+  pointer-events: none;
+}
+
+.hint-pop[data-up] {
+  transform: translateY(-100%);
+}
+
+.page-head-text > .muted,
+.card > p.muted,
+.card .list-main > .muted {
+  font-size: var(--font-size-caption);
+  line-height: var(--leading-caption-12);
+}
+
+/* 动态：一条一行小字，图标帮着认是哪一种 */
+.feed > li {
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--leading-caption-12);
+}
+
+.feed .icon,
+.sp-activity .icon {
+  margin-top: 1px;
+  color: var(--color-text-label);
+}
+
+.stat-label,
+.inbox-group-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.quest-stat span,
+.quest-rows dt,
+.quest-notes .label,
+.copy-button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.quest-rows dt {
+  align-self: start;
+  min-height: 22px;
+}
+
+.tabs button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.nav a .icon {
+  color: inherit;
+}
+
+.dropzone > .icon {
+  color: var(--color-text-label);
+}
+
+.dropzone > .dropzone-text {
+  flex: 1;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* 标题可能折行：图标和 ⓘ 不跟着折 */
+.route-summary h2 {
+  display: flex;
+  align-items: flex-start;
+}
+
+.route-summary h2 > .h-icon {
+  margin-top: var(--space-1);
+}
+
+/* 路线行里的状态：放不下时数字换到下一行，不压到进度条 */
+.route-row .route-status {
+  white-space: normal;
+  align-items: flex-start;
+}
+
+.route-row .route-status .route-icon {
+  margin-top: 1px;
+}
+
+.route-status-counts {
+  white-space: nowrap;
+}
+
+.sp-activity li {
+  grid-template-columns: 16px minmax(0, 1fr);
+}
+
+.sp-plan {
+  align-items: center;
+}
+
+.quest-actions .ui-button {
+  padding-inline: var(--space-4);
+}
+
+/* 灰底上的标签：nav 色只有 4.2:1，用 label 色（4.7:1） */
+.tabs button:not([aria-selected="true"]) {
+  color: var(--color-text-label);
+}
+
+/* 手指点：ⓘ 看着还是 28，能点的范围 44 */
+@media (pointer: coarse) {
+  .hint-button {
+    position: relative;
+  }
+
+  .hint-button::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--space-2) * -1);
+  }
+}
+
+/* 手机：标题和旁边那句小字放不下时，小字整句换到下一行 */
+@media (max-width: 599px) {
+  .card-head h2,
+  .card-head h3 {
+    flex-wrap: wrap;
+  }
 }

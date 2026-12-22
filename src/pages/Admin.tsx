@@ -1,6 +1,8 @@
 /**
  * P8 管理（管理员）：开项目 · 枢纽派发 · 设定问题拍板 · 成员和角色 · 工时与系数。
  */
+import { Hint } from "@/components/ui/Hint";
+import { Icon, type IconName } from "@/components/ui/icons";
 import { CraftChips, CraftsDialog } from "@/components/app/work";
 import { CRAFTS } from "@/domain/positions";
 import { useMemo, useState } from "react";
@@ -46,6 +48,8 @@ const SERVER_TABS = new Set<string>(["invites", "qq", "problems"]);
 
 type Tab = (typeof TABS)[number];
 
+const TAB_ICON: Record<Tab, IconName> = { new: "plus", dispatch: "send", ruling: "check", members: "people", invites: "key", qq: "chat", problems: "alert", rates: "sliders" };
+
 export function AdminPage() {
   const { me } = useGuild();
   const server = useServer();
@@ -66,13 +70,13 @@ export function AdminPage() {
     <>
       <div className="page-head">
         <div className="page-head-text">
-          <span className="label">{L.admin.title}</span>
           <h1 className="t-title-32">{L.admin.title}</h1>
         </div>
       </div>
       <div className="tabs" role="tablist" aria-label={L.admin.title}>
         {tabs.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => navigate(`/admin?tab=${t}`, { replace: true })}>
+            <Icon of={TAB_ICON[t]} />
             {label[t]}
           </button>
         ))}
@@ -112,8 +116,13 @@ function Dispatch() {
 
   return (
     <section className="card" aria-label={L.admin.dispatchTitle}>
-      <h2 className="t-heading-18">{L.admin.dispatchTitle}</h2>
-      <p className="muted">{L.admin.dispatchLead}</p>
+      <div className="title-row">
+        <h2 className="t-heading-18">
+          <Icon of="send" className="h-icon" />
+          {L.admin.dispatchTitle}
+        </h2>
+        <Hint>{L.admin.dispatchLead}</Hint>
+      </div>
       <div className="form-grid">
         <SelectField label={L.admin.project} value={projectId} onChange={(e) => { setProjectId(e.target.value); setHubId(""); }}>
           {all.map((p) => (
@@ -265,7 +274,7 @@ export function HubDispatchForm({ hubId }: { hubId: Id }) {
         </p>
       ) : null}
       <div className="form-actions">
-        <Button Label={L.admin.dispatchGo} Style="Accent" onClick={send} data-testid="dispatch-submit" />
+        <Button Label={L.admin.dispatchGo} Icon="send" Style="Accent" onClick={send} data-testid="dispatch-submit" />
       </div>
     </div>
   );
@@ -348,6 +357,7 @@ function Rulings() {
     <div className="stack">
       <section className="card" aria-label={L.admin.openQuestions}>
         <h2 className="t-heading-18">
+          <Icon of="question" className="h-icon" />
           {L.admin.openQuestions} <span className="count">{open.length}</span>
         </h2>
         {open.length === 0 ? (
@@ -366,7 +376,10 @@ function Rulings() {
       </section>
       {all.length ? (
         <section className="card" aria-label={L.admin.freeRuling}>
-          <h2 className="t-heading-18">{L.admin.freeRuling}</h2>
+          <h2 className="t-heading-18">
+            <Icon of="contract" className="h-icon" />
+            {L.admin.freeRuling}
+          </h2>
           <SelectField label={L.admin.project} value={freeProject} onChange={(e) => setFreeProject(e.target.value)}>
             {all.map((p) => (
               <option key={p.id} value={p.id} data-uc="">
@@ -459,6 +472,7 @@ function Members() {
     <div className="stack">
       <section className="card" aria-label={L.admin.members}>
         <h2 className="t-heading-18">
+          <Icon of="people" className="h-icon" />
           {L.admin.members} <span className="count">{list.length}</span>
         </h2>
         <div className="table-scroll">
@@ -504,7 +518,7 @@ function Members() {
                     <td>
                       <span className="row" data-wrap="yes">
                         <CraftChips crafts={m.crafts} max={2} />
-                        <Button Label={L.work.editCrafts} Size="Small" Style="Ghost" onClick={() => setCraftsFor(m.id)} data-testid="admin-crafts-edit" />
+                        <Button Label={L.work.editCrafts} Icon="pen" Size="Small" Style="Ghost" onClick={() => setCraftsFor(m.id)} data-testid="admin-crafts-edit" />
                       </span>
                     </td>
                     {server ? null : <td>{acc ? <span className="num">{acc.login}</span> : <span className="muted">{L.admin.noAccount}</span>}</td>}
@@ -512,7 +526,7 @@ function Members() {
                       {server ? (
                         <ServerMemberActions member={m} />
                       ) : acc ? (
-                        <Button Label={m.id === me.id ? L.admin.changeMyPasscode : L.admin.resetPasscode} Size="Small" Style="Ghost" onClick={() => setResetFor({ accountId: acc.id, name: m.id === me.id ? L.admin.changeMyPasscode : f(L.admin.resetPasscodeFor, { name: m.nickname }) })} />
+                        <Button Label={m.id === me.id ? L.admin.changeMyPasscode : L.admin.resetPasscode} Icon="key" Size="Small" Style="Ghost" onClick={() => setResetFor({ accountId: acc.id, name: m.id === me.id ? L.admin.changeMyPasscode : f(L.admin.resetPasscodeFor, { name: m.nickname }) })} />
                       ) : (
                         <Button Label={L.admin.createAccount} Size="Small" Style="Secondary" onClick={() => { setAccountFor({ memberId: m.id, name: m.nickname }); setAccountLogin(""); }} />
                       )}
@@ -525,7 +539,10 @@ function Members() {
         </div>
       </section>
       <section className="card" aria-label={L.admin.addMember}>
-        <h2 className="t-heading-18">{L.admin.addMember}</h2>
+        <h2 className="t-heading-18">
+          <Icon of="plus" className="h-icon" />
+          {L.admin.addMember}
+        </h2>
         <div className="form-grid">
           <TextField label={L.admin.nickname} value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={16} />
           <SelectField label={L.admin.role} value={role} onChange={(e) => setRole(e.target.value as Role)}>
@@ -633,10 +650,13 @@ function CheckPeriodCard() {
   const shown = pending?.kind ?? kind;
   return (
     <section className="card" aria-labelledby="check-period-title" data-testid="check-period-settings">
-      <h2 id="check-period-title" className="t-heading-18">
-        {L.check.settingsTitle}
-      </h2>
-      <p className="label">{L.check.settingsLead}</p>
+      <div className="title-row">
+        <h2 id="check-period-title" className="t-heading-18">
+          <Icon of="calendar" className="h-icon" />
+          {L.check.settingsTitle}
+        </h2>
+        <Hint>{L.check.settingsLead}</Hint>
+      </div>
       <div className="chips" role="group" aria-label={L.check.settingsAria}>
         {CHECK_PERIOD_KIND.map((k) => (
           <button
@@ -681,7 +701,10 @@ function Rates() {
     <div className="stack">
       <CheckPeriodCard />
       <section className="card" aria-label={L.admin.rules}>
-        <h2 className="t-heading-18">{L.admin.rules}</h2>
+        <h2 className="t-heading-18">
+          <Icon of="sliders" className="h-icon" />
+          {L.admin.rules}
+        </h2>
         <div className="form-grid">
           <TextField label={L.admin.deadlineFactor} type="number" step={0.1} min={0.5} max={5} value={factor} onChange={(e) => setFactor(e.target.value)} />
         </div>
@@ -721,7 +744,10 @@ function Rates() {
       </section>
       <section className="card" aria-label={L.admin.ratesTitle}>
         <div className="card-head">
-          <h2 className="t-heading-18">{L.admin.ratesTitle}</h2>
+          <h2 className="t-heading-18">
+            <Icon of="clock" className="h-icon" />
+            {L.admin.ratesTitle}
+          </h2>
           <div className="chips">
             {GROUP.map((g) => (
               <button key={g} type="button" className="ui-chip" aria-pressed={group === g} onClick={() => setGroup(g)}>

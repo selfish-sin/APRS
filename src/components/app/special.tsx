@@ -2,6 +2,8 @@
  * 特殊需求 · 应急（SPEC §24）：项目页顶上 · 卡页 一整块（能记能改），任务卡 · 任务详情 一小条（只看没处理好的）。
  */
 import { useMemo, useState } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Tag } from "@/components/app/bits";
 import { DropZone } from "@/components/library/intake";
@@ -138,7 +140,7 @@ export function SpecialPanel({ projectId, cutId = null }: { projectId: Id; cutId
         ) : null}
         {editable ? (
           <div className="row">
-            <Button Label={entry.done ? L.special.reopen : L.special.markDone} Size="Small" Style={entry.done ? "Ghost" : "Secondary"} onClick={() => run("special.update", { ...t, specialId: entry.id, done: !entry.done }, entry.done ? L.special.reopenedToast : L.special.doneToast)} data-testid="special-done" />
+            <Button Label={entry.done ? L.special.reopen : L.special.markDone} Icon="check" Size="Small" Style={entry.done ? "Ghost" : "Secondary"} onClick={() => run("special.update", { ...t, specialId: entry.id, done: !entry.done }, entry.done ? L.special.reopenedToast : L.special.doneToast)} data-testid="special-done" />
             {!entry.done ? <Button Label={entry.urgent ? L.special.notUrgent : L.special.makeUrgent} Size="Small" Style="Ghost" onClick={() => run("special.update", { ...t, specialId: entry.id, urgent: !entry.urgent }, L.special.savedToast)} data-testid="special-urgent" /> : null}
             <Button Label={L.special.remove} Size="Small" Style="Ghost" onClick={() => run("special.remove", { ...t, specialId: entry.id }, L.special.removedToast)} data-testid="special-remove" />
           </div>
@@ -150,12 +152,15 @@ export function SpecialPanel({ projectId, cutId = null }: { projectId: Id; cutId
     <section className="card special-panel" aria-labelledby={`special-title-${cutId ?? projectId}`} data-testid="special-panel" data-has-urgent={open.some((x) => x.entry.urgent) ? "yes" : undefined}>
       <div className="card-head">
         <div className="stack" data-gap="tight">
-          <h2 id={`special-title-${cutId ?? projectId}`} className="t-heading-18">
-            {L.special.title} <span className="count">{open.length}</span>
-          </h2>
-          <span className="label">{cutId ? L.special.leadCut : L.special.leadProject}</span>
+          <div className="title-row">
+            <h2 id={`special-title-${cutId ?? projectId}`} className="t-heading-18">
+              <Icon of="alert" className="h-icon" />
+              {L.special.title} <span className="count">{open.length}</span>
+            </h2>
+            <Hint>{cutId ? L.special.leadCut : L.special.leadProject}</Hint>
+          </div>
         </div>
-        {!adding ? <Button Label={L.special.add} Size="Small" onClick={() => setAdding(true)} data-testid="special-add" /> : null}
+        {!adding ? <Button Label={L.special.add} Icon="plus" Size="Small" onClick={() => setAdding(true)} data-testid="special-add" /> : null}
       </div>
       {adding ? <SpecialForm projectId={projectId} target={target} onDone={() => setAdding(false)} /> : null}
       {open.length ? <ul className="special-list">{open.map(row)}</ul> : !adding ? <p className="label">{L.special.none}</p> : null}

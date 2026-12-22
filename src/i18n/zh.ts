@@ -69,6 +69,7 @@ export const zh = {
   sheet,
   link,
   common: {
+    hint: "这是什么",
     language: "界面语言",
     save: "保存",
     saved: "存好了",

@@ -3,6 +3,7 @@
  * 在任何环节留意见 / 问上游 · 当前任务的动作。
  */
 import { useMemo, useState } from "react";
+import { Icon, type IconName } from "@/components/ui/icons";
 import { CutFilmstrip, useDeliveries } from "@/components/audit/wall";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -27,6 +28,8 @@ import { ClipSheetCard } from "@/components/app/clipSheet";
 import { isAdmin } from "@/domain/commands/core";
 
 type DotKind = "review" | "return" | "submit" | "thread" | "todo" | "pin" | "file" | "other";
+
+const DOT_ICON: Record<DotKind, IconName> = { review: "check", return: "return", submit: "upload", thread: "chat", todo: "alert", pin: "pin", file: "artwork", other: "contract" };
 
 function dotKind(item: TimelineItem): DotKind {
   if (item.kind === "review") return item.review?.verdict === "return" ? "return" : "review";
@@ -92,6 +95,7 @@ export function CutPage() {
       {todos.length ? (
         <section className="card" data-tone="muted" aria-label={L.cut.todos}>
           <h2 className="t-heading-18">
+            <Icon of="checklist" className="h-icon" />
             {L.cut.todosTitle} <span className="count">{todos.length}</span>
           </h2>
           <ul className="list">
@@ -109,6 +113,7 @@ export function CutPage() {
       {extras.length ? (
         <section className="card" aria-labelledby="extras-title" data-testid="cut-extras">
           <h2 id="extras-title" className="t-heading-18">
+            <Icon of="layers" className="h-icon" />
             {L.cut.extrasTitle} <span className="count">{extras.length}</span>
           </h2>
           <ul className="list">
@@ -138,6 +143,7 @@ export function CutPage() {
       <div className="grid-2">
         <section className="card" aria-labelledby="stages-title">
           <h2 id="stages-title" className="t-heading-18">
+            <Icon of="workflow" className="h-icon" />
             {L.cut.stagesTitle}
           </h2>
           <ul className="list">
@@ -182,6 +188,7 @@ export function CutPage() {
           {isAdmin(me) ? <CutAdminCard cut={cut} /> : null}
           <section className="card" aria-labelledby="compose-title">
             <h2 id="compose-title" className="t-heading-18">
+              <Icon of="chat" className="h-icon" />
               {L.cut.composeTitle}
             </h2>
             <CutComposer cutId={cut.id} />
@@ -189,6 +196,7 @@ export function CutPage() {
           <CutFiles cutId={cut.id} onOpen={(start) => setViewer({ start, pin: null })} />
           <section className="card" aria-labelledby="timeline-title">
             <h2 id="timeline-title" className="t-heading-18">
+              <Icon of="pulse" className="h-icon" />
               {L.cut.timeline} <span className="count">{timeline.length}</span>
             </h2>
             {timeline.length === 0 ? (
@@ -198,7 +206,7 @@ export function CutPage() {
                 {timeline.map((item) => (
                   <li key={item.key}>
                     <span className="dot" data-kind={dotKind(item)} aria-hidden="true">
-                      {L.cut.dot[dotKind(item)]}
+                      <Icon of={DOT_ICON[dotKind(item)]} />
                     </span>
                     <div className="timeline-body">
                       {item.thread ? (
@@ -282,6 +290,7 @@ function CutFiles({ cutId, onOpen }: { cutId: Id; onOpen: (fileId: Id) => void }
   return (
     <section className="card" aria-labelledby="cut-files-title" data-testid="cut-files">
       <h2 id="cut-files-title" className="t-heading-18">
+        <Icon of="artwork" className="h-icon" />
         {L.cut.filesTitle} <span className="count">{list.length}</span>
       </h2>
       <DropZone

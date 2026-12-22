@@ -22,9 +22,10 @@ import { AuditBadge, Hatch, MarkIcon, Thumb, WallTile, type WallSize } from "@/c
 import { CHECK_BADGE_KINDS, CheckBadge, CheckIcon, PeriodStatusBadge } from "@/components/check/parts";
 import { PERIOD_STATUSES } from "@/domain/check/align";
 import { Avatar, AvatarStack, AvatarTile, Button, Chip, EmptyState, IdentityPill, Input, Menu, StatusPill, Toast } from "@/components/ui";
-import { ICONS } from "@/components/ui/icons";
+import { Icon, ICONS } from "@/components/ui/icons";
 import { AVATAR_TONES } from "@/components/ui/avatarTone";
 import type { ButtonStyle } from "@/components/ui/Button";
+import { Hint } from "@/components/ui/Hint";
 import type { ChipTone } from "@/components/ui/Chip";
 import type { InputState } from "@/components/ui/Input";
 import { buildDemoWorld, DEMO_WORLD_ID } from "@/data/demo";
@@ -70,6 +71,9 @@ const G = {
     small: "小号",
     buttonLabel: "交一版",
     chip: "小标签",
+    hint: "收起来的说明",
+    hintTitle: "标题",
+    hintBody: "怎么算的、为什么：指上去或者点一下就看到。",
     dot: "带点",
     disabled: "不能点",
     statusPill: "任务状态（7 种）",
@@ -155,6 +159,9 @@ const G = {
     small: "Small",
     buttonLabel: "Submit",
     chip: "Chip",
+    hint: "Folded note",
+    hintTitle: "Title",
+    hintBody: "How and why: hover or tap to read it.",
     dot: "With dot",
     disabled: "Disabled",
     statusPill: "Task status (7)",
@@ -528,6 +535,15 @@ function Gallery() {
                 </Labeled>
               </div>
             ))}
+          </div>
+        </Spec>
+        <Spec name="Hint" title={g.hint} path="src/components/ui/Hint.tsx">
+          <div className="title-row">
+            <span className="t-heading-18">
+              <Icon of="folder" className="h-icon" />
+              {g.hintTitle}
+            </span>
+            <Hint>{g.hintBody}</Hint>
           </div>
         </Spec>
         <Spec name="Chip" title={g.chip} path="src/components/ui/Chip.tsx">

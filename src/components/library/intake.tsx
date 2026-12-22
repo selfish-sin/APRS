@@ -1,6 +1,7 @@
 /**
  * 放文件进来的三种办法（SPEC §11.2）：拖进来 · 点「添加文件」选 · 直接粘贴截图（Ctrl/⌘+V）。多个一次放。
  */
+import { Icon } from "@/components/ui/icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { useI18n } from "@/i18n/I18n";
@@ -90,7 +91,7 @@ export function AddFilesButton({ onFiles, label, accept, testId, style = "Second
   };
   return (
     <>
-      <Button Label={label ?? L.library.addFile} Size="Small" Style={style} onClick={() => void pick()} data-testid={testId} />
+      <Button Label={label ?? L.library.addFile} Icon="plus" Size="Small" Style={style} onClick={() => void pick()} data-testid={testId} />
       <input
         ref={input}
         type="file"
@@ -115,6 +116,7 @@ export function DropZone({ onFiles, hint, children, testId, paste = true }: { on
   usePaste(onFiles, paste);
   return (
     <div className="dropzone" data-over={drop.over ? "yes" : "no"} data-testid={testId} {...drop.props}>
+      <Icon of="upload" size={20} />
       <div className="dropzone-text">
         <span className="t-body-14m">{paste ? L.library.dropOrPaste : L.library.dropHere}</span>
         {hint ? <span className="label">{hint}</span> : null}

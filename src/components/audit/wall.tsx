@@ -3,6 +3,8 @@
  * 数据都从 deliveriesOf（纯函数）来；这里只画。
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { AuditBadge, MarkIcon, Thumb, WallTile, type WallSize } from "./parts";
 import { MARKS_SHOWN, wallCell, wallStages, type DeliveryCell, type DeliveryMark, type Deliveries, type StageRemaining } from "@/domain/audit/deliveries";
@@ -177,7 +179,10 @@ export function DeliveryWall({
     <section className="card audit-wall-card" data-testid={testId} data-size={size}>
       <div className="card-head">
         <div className="stack" data-gap="tight">
-          <h2 className="t-section-24">{L.audit.wallTitle}</h2>
+          <h2 className="t-section-24">
+            <Icon of="artwork" className="h-icon" />
+            {L.audit.wallTitle}
+          </h2>
           <span className="label">{f(L.audit.wallLead, { cuts: d.facts.cuts.length, stages: wallStages(d.facts, false).length })}</span>
         </div>
         <div className="row audit-wall-tools">
@@ -470,7 +475,10 @@ export function StageThumbStrip({ d, stage, onOpen }: { d: Deliveries; stage: St
           {more > 0 ? <span className="label num route-thumbs-more">{f(L.audit.stripMore, { n: more })}</span> : null}
         </>
       ) : (
-        <span className="label">{L.audit.stripNone}</span>
+        <span className="label" title={L.audit.stripNone}>
+          <span aria-hidden="true">—</span>
+          <span className="sr-only">{L.audit.stripNone}</span>
+        </span>
       )}
     </div>
   );
@@ -494,10 +502,13 @@ export function CutFilmstrip({ d, cut, group }: { d: Deliveries; cut: CutRow; gr
     <section className="card" data-testid="cut-filmstrip" aria-labelledby="film-title">
       <div className="card-head">
         <div className="stack" data-gap="tight">
-          <h2 id="film-title" className="t-section-24">
-            {f(L.audit.filmTitle, { cut: cutOf(cut, group) })}
-          </h2>
-          <span className="label">{L.audit.filmLead}</span>
+          <div className="title-row">
+            <h2 id="film-title" className="t-section-24">
+              <Icon of="film" className="h-icon" />
+              {f(L.audit.filmTitle, { cut: cutOf(cut, group) })}
+            </h2>
+            <Hint>{L.audit.filmLead}</Hint>
+          </div>
         </div>
         <div className="chips">
           <button type="button" className="ui-chip" aria-pressed={reviews} onClick={() => setReviews((x) => !x)} data-testid="film-reviews">
@@ -552,7 +563,7 @@ export function CutFilmstrip({ d, cut, group }: { d: Deliveries; cut: CutRow; gr
                   <th scope="row">
                     <span className="num">{no.get(s.id) ?? ""}</span> {stageEl(group, s)}
                   </th>
-                  <td>
+                  <td className="nowrap">
                     {L.labels.taskStatus[c.task.status]}
                     {c.sub ? ` · ${vLabel(c.sub.versionNo)}` : ""}
                   </td>

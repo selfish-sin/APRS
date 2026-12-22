@@ -1,5 +1,6 @@
 /** 页面里常用的小件：头像、表单字段、经验条、空状态、标签、状态胶囊。 */
 import { useId, type ReactNode, type SelectHTMLAttributes, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { Icon, type IconName } from "@/components/ui/icons";
 import { U, useI18n } from "@/i18n/I18n";
 import { Avatar, type AvatarSize } from "@/components/ui/Avatar";
 import type { AvatarTone } from "@/components/ui/avatarTone";
@@ -115,10 +116,13 @@ export function Tag({ children, tone }: { children: ReactNode; tone?: "danger" |
   );
 }
 
-export function Stat({ label, value, zh = false, testId }: { label: string; value: ReactNode; zh?: boolean; testId?: string }) {
+export function Stat({ label, value, icon, zh = false, testId }: { label: string; value: ReactNode; icon?: IconName; zh?: boolean; testId?: string }) {
   return (
     <div className="stat">
-      <span className="label">{label}</span>
+      <span className="label stat-label">
+        {icon ? <Icon of={icon} size={14} /> : null}
+        {label}
+      </span>
       <span className="stat-value" data-text={zh ? "zh" : undefined} data-testid={testId}>
         {value}
       </span>

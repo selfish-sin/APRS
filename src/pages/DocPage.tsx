@@ -67,7 +67,7 @@ export function DocPage() {
           <span className="label">{f(L.doc.stats, { n: blocks.length })}</span>
         </div>
         <div className="page-head-actions">
-          <Button Label={L.doc.rename} Size="Small" Style="Secondary" onClick={() => { setTitle(page.title); setRenaming(true); }} />
+          <Button Label={L.doc.rename} Icon="pen" Size="Small" Style="Secondary" onClick={() => { setTitle(page.title); setRenaming(true); }} />
           <Button Label={L.doc.delete} Size="Small" Style="Ghost" onClick={() => setConfirmDelete(true)} />
         </div>
       </div>
@@ -248,7 +248,7 @@ function Checklist({ block }: { block: BlockRow }) {
         }}
       >
         <input className="field-control" aria-label={L.doc.addItem} placeholder={L.doc.addItem} value={adding} onChange={(e) => setAdding(e.target.value)} />
-        <Button Label={L.doc.add} Size="Small" Style="Ghost" type="submit" />
+        <Button Label={L.doc.add} Icon="plus" Size="Small" Style="Ghost" type="submit" />
       </form>
     </div>
   );

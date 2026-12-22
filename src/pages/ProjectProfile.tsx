@@ -4,6 +4,8 @@
  * 改了什么照旧记进项目动态。这里的表单开局向导（§17.4）也用：向导里「下一步」= 存这一步的表单。
  */
 import { useMemo, useState, type ReactNode } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon, type IconName } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Empty, MemberAvatar, SelectField, Tag, TextArea, TextField } from "@/components/app/bits";
 import { FileImage } from "@/components/library/tiles";
@@ -23,6 +25,7 @@ import { AddCutsForm, AddPositionForm, ArchiveCutDialog, CutEditForm, KeyDateTim
 // ---------------------------------------------------------------------------
 
 type BlockId = "intro" | "dates" | "structure" | "staff";
+const BLOCK_ICON: Record<BlockId, IconName> = { intro: "contract", dates: "calendar", structure: "film", staff: "people" };
 
 export function ProjectProfile({ project }: { project: ProjectRow }) {
   const { me } = useGuild();
@@ -38,7 +41,10 @@ export function ProjectProfile({ project }: { project: ProjectRow }) {
   void t2;
   return (
     <div className="profile-layout" data-testid="project-profile">
-      <p className="label profile-lead">{admin ? L.profile.leadAdmin : L.profile.lead}</p>
+      <p className="label profile-lead">
+        {L.profile.lead}
+        {admin ? <Hint>{L.profile.leadAdmin}</Hint> : null}
+      </p>
       <div className="profile-col">
         {block("intro", L.zero.coverTitle, L.profile.introHint, <CoverView project={project} />, <CoverForm project={project} onSaved={done} onCancel={done} />)}
         {block(
@@ -63,8 +69,13 @@ export function ProjectProfile({ project }: { project: ProjectRow }) {
         {block("staff", L.zero.staffTitle, missing ? f(L.profile.staffHintMissing, { n: missing }) : L.profile.staffHint, <StaffView project={project} />, <StaffEditor project={project} onSaved={done} onCancel={done} />)}
         {!zero && isReviewer(me) ? (
           <section className="card" data-testid="profile-audit">
-            <h2 className="t-heading-18">{L.audit.profileEntry}</h2>
-            <p className="label">{L.audit.profileEntryLead}</p>
+            <div className="title-row">
+              <h2 className="t-heading-18">
+                <Icon of="checklist" className="h-icon" />
+                {L.audit.profileEntry}
+              </h2>
+              <Hint>{L.audit.profileEntryLead}</Hint>
+            </div>
             <Link to={`/project/${project.id}/audit`} className="ui-button" data-style="Secondary" data-size="Small" data-testid="profile-audit-open">
               {L.audit.auditLink}
             </Link>
@@ -82,6 +93,7 @@ function ProfileBlock({ id, title, hint, admin, editing, onEdit, view, form }: {
     <section className="card profile-block" aria-labelledby={`pf-${id}`} data-testid={`profile-${id}`} data-mode={mine ? "edit" : "view"}>
       <div className="card-head">
         <h2 id={`pf-${id}`} className="t-heading-18">
+          <Icon of={BLOCK_ICON[id]} className="h-icon" />
           {title} <span className="label">{hint}</span>
         </h2>
         {mine ? (
@@ -515,9 +527,11 @@ function CutsView({ project }: { project: ProjectRow }) {
         {layers.length ? <Tile big={layers.length} small={f(L.profile.tileLayers, { names: layers.join(" / ") })} /> : null}
         <Tile big={f(L.profile.tileSecondsAbout, { n: num(avg) })} small={L.profile.tileSecondsSmall} />
       </div>
-      <p className="label">{f(L.zero.cutsTotal, { n: live.length })}</p>
+      <p className="label">
+        {f(L.zero.cutsTotal, { n: live.length })}
+        <Hint>{L.profile.cutsWhere}</Hint>
+      </p>
       <CutChips cuts={cutChipsOf(cuts, project.group, lang)} />
-      <p className="label">{L.profile.cutsWhere}</p>
     </div>
   );
 }

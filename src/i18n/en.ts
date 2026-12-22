@@ -69,6 +69,7 @@ export const en: Shape<typeof zh> = {
   sheet,
   link,
   common: {
+    hint: "What’s this?",
     language: "Language",
     save: "Save",
     saved: "Saved",

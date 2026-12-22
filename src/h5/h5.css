@@ -121,3 +121,9 @@
 .h5 .quest {
   margin: 0;
 }
+
+/* 识别结果的小标签：字长时折行，不伸出卡片 */
+.h5-read .tag {
+  height: auto;
+  white-space: normal;
+}

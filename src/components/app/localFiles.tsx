@@ -5,6 +5,8 @@
  *   QuestFiles      任务单（黑卡）上这张任务的文件
  */
 import { useState } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Empty, Tag } from "@/components/app/bits";
 import type { Id } from "@/domain/model";
@@ -104,10 +106,13 @@ export function MyFiles() {
   const files = link.snap.files;
   return (
     <section className="card" aria-label={L.link.filesTitle} data-testid="my-files">
-      <h2 className="t-heading-18">
-        {L.link.filesTitle} <span className="count">{files.length}</span>
-      </h2>
-      <p className="muted">{L.link.filesLead}</p>
+      <div className="title-row">
+        <h2 className="t-heading-18">
+          <Icon of="page" className="h-icon" />
+          {L.link.filesTitle} <span className="count">{files.length}</span>
+        </h2>
+        <Hint>{L.link.filesLead}</Hint>
+      </div>
       {files.length ? (
         <ul className="list">
           {files.map((x) => (
@@ -133,7 +138,7 @@ export function MyFiles() {
         <Empty>{L.link.filesEmpty}</Empty>
       )}
       <div className="form-actions">
-        <Button Label={L.link.addFile} Style="Secondary" onClick={() => void act.add(null)} data-testid="pick-files" />
+        <Button Label={L.link.addFile} Icon="plus" Style="Secondary" onClick={() => void act.add(null)} data-testid="pick-files" />
       </div>
     </section>
   );

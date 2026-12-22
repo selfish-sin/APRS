@@ -1,5 +1,7 @@
 /** P10 备份：导出 / 导入· 存储 · 恢复示范制作组 · 换制作组。 */
 import { useState } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { backupLabel, usageLabel, useStorageUi } from "@/components/storage";
@@ -57,46 +59,65 @@ export function BackupPage() {
     <>
       <div className="page-head">
         <div className="page-head-text">
-          <span className="label">{L.backup.title}</span>
           <h1 className="t-title-32">{L.backup.title}</h1>
           <p className="muted">{server ? L.server.backupLead : rich(L.backup.lead, { title: <U>{title}</U> })}</p>
         </div>
       </div>
       <div className="cards">
         <section className="card" aria-label={L.backup.exportTitle}>
-          <h2 className="t-heading-18">{L.backup.exportTitle}</h2>
-          <p className="muted">{L.backup.exportLead}</p>
+          <div className="title-row">
+            <h2 className="t-heading-18">
+              <Icon of="download" className="h-icon" />
+              {L.backup.exportTitle}
+            </h2>
+            <Hint>{L.backup.exportLead}</Hint>
+          </div>
           <p className="label">{ph(backupLabel(days))}</p>
           <label className="check-row">
             <input type="checkbox" checked={withFiles} onChange={(e) => setWithFiles(e.target.checked)} data-testid="export-with-files" />
             <span>{f(L.backup.withFiles, { n: lib.files, size: sizeLabel(lib.bytes) })}</span>
           </label>
+          {/* 不勾会少东西，直接写着，不收进 ⓘ */}
           <p className="label">{L.backup.withoutFilesNote}</p>
           <div className="form-actions">
-            <Button Label={busy ? L.backup.exporting : L.backup.exportGo} Style="Accent" data-testid="export" disabled={busy} onClick={() => void doExport()} />
+            <Button Label={busy ? L.backup.exporting : L.backup.exportGo} Icon="download" Style="Accent" data-testid="export" disabled={busy} onClick={() => void doExport()} />
           </div>
         </section>
         {server ? (
           <section className="card" aria-label={L.backup.importTitle}>
-            <h2 className="t-heading-18">{L.backup.importTitle}</h2>
+            <h2 className="t-heading-18">
+              <Icon of="upload" className="h-icon" />
+              {L.backup.importTitle}
+            </h2>
             <p className="muted">{L.server.importServer}</p>
           </section>
         ) : (
           <section className="card" aria-label={L.backup.importTitle}>
-            <h2 className="t-heading-18">{L.backup.importTitle}</h2>
-            <p className="muted">{L.backup.importLead}</p>
+            <div className="title-row">
+              <h2 className="t-heading-18">
+                <Icon of="upload" className="h-icon" />
+                {L.backup.importTitle}
+              </h2>
+              <Hint>{L.backup.importLead}</Hint>
+            </div>
             <div className="form-actions">
-              <Button Label={L.backup.pickFile} Style="Secondary" onClick={ui.pickImport} data-testid="import" />
+              <Button Label={L.backup.pickFile} Icon="upload" Style="Secondary" onClick={ui.pickImport} data-testid="import" />
             </div>
           </section>
         )}
         <section className="card" aria-label={L.backup.copyTitle}>
-          <h2 className="t-heading-18">{L.backup.copyTitle}</h2>
-          <p className="muted">{L.backup.copyLead}</p>
+          <div className="title-row">
+            <h2 className="t-heading-18">
+              <Icon of="copy" className="h-icon" />
+              {L.backup.copyTitle}
+            </h2>
+            <Hint>{L.backup.copyLead}</Hint>
+          </div>
           <p className="label">{L.backup.copyNote}</p>
           <div className="form-actions">
             <Button
               Label={L.backup.copyGo}
+              Icon="copy"
               Style="Secondary"
               data-testid="export-copy"
               onClick={() => {
@@ -157,7 +178,10 @@ export function BackupPage() {
         {server ? null : (
         <>
         <section className="card" aria-label={L.backup.storageTitle}>
-          <h2 className="t-heading-18">{L.backup.storageTitle}</h2>
+          <h2 className="t-heading-18">
+            <Icon of="monitor" className="h-icon" />
+            {L.backup.storageTitle}
+          </h2>
           <p className="muted" data-testid="usage-records">
             {L.backup.records}
             {storage.available ? ph(usageLabel(storage.ratio)) : L.backup.recordsBlocked}
@@ -182,11 +206,17 @@ export function BackupPage() {
           </div>
         </section>
         <section className="card" aria-label={L.backup.switchTitle}>
-          <h2 className="t-heading-18">{L.backup.switchTitle}</h2>
-          <p className="muted">{L.backup.switchLead}</p>
+          <div className="title-row">
+            <h2 className="t-heading-18">
+              <Icon of="swap" className="h-icon" />
+              {L.backup.switchTitle}
+            </h2>
+            <Hint>{L.backup.switchLead}</Hint>
+          </div>
           <div className="form-actions">
             <Button
               Label={L.backup.backToDoor}
+              Icon="swap"
               Style="Secondary"
               onClick={() => {
                 leaveGuild();
@@ -199,7 +229,10 @@ export function BackupPage() {
         )}
         {base === "demo" && isAdmin(me) && !server ? (
           <section className="card" aria-label={L.backup.resetTitle}>
-            <h2 className="t-heading-18">{L.backup.resetTitle}</h2>
+            <h2 className="t-heading-18">
+              <Icon of="return" className="h-icon" />
+              {L.backup.resetTitle}
+            </h2>
             <p className="muted">{L.backup.resetLead}</p>
             <div className="form-actions">
               <Button Label={L.backup.resetGo} Style="Secondary" onClick={() => setConfirmReset(true)} />
@@ -234,6 +267,7 @@ export function BackupPage() {
               <Button Label={L.backup.cancel} Style="Secondary" onClick={() => setConfirmReset(false)} />
               <Button
                 Label={L.backup.reset}
+                Icon="return"
                 onClick={() => {
                   resetDemo();
                   setConfirmReset(false);

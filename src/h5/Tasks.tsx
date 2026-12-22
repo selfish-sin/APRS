@@ -1,5 +1,7 @@
 /** H5「我的任务」（SPEC §19.6）：手上的任务单（QuestCard，一屏一张黑卡）· 交上去等审的 · 可接的按环节列出来。 */
 import { useMemo, useState } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Empty, Tag } from "@/components/app/bits";
 import { MiniQuest, QuestCard } from "@/components/app/quest";
@@ -44,13 +46,17 @@ export function TasksPage() {
         <QuestCard quest={current} showCutLink={false} onSubmit={() => navigate(`/submit/${current.view.task.id}`)} />
       ) : (
         <section className="card" aria-label={L.h5.noTask} data-testid="h5-no-task">
-          <h2 className="t-heading-18">{L.h5.noTask}</h2>
-          <Empty action={enrolled ? <Button Label={L.h5.claimOne} Style="Accent" onClick={() => claim()} data-testid="h5-claim" /> : null}>{enrolled ? L.h5.noTaskLead : L.h5.notEnrolled}</Empty>
+          <h2 className="t-heading-18">
+            <Icon of="inbox" className="h-icon" />
+            {L.h5.noTask}
+          </h2>
+          <Empty action={enrolled ? <Button Label={L.h5.claimOne} Icon="contract" Style="Accent" onClick={() => claim()} data-testid="h5-claim" /> : null}>{enrolled ? L.h5.noTaskLead : L.h5.notEnrolled}</Empty>
         </section>
       )}
       {inHand.length > 1 ? (
         <section className="stack" data-gap="small" aria-label={L.h5.inHand}>
           <h2 className="t-heading-18">
+            <Icon of="contract" className="h-icon" />
             {L.h5.inHand} <span className="count">{inHand.length}</span>
           </h2>
           {inHand.map((q) => (
@@ -61,6 +67,7 @@ export function TasksPage() {
       {waiting.length ? (
         <section className="stack" data-gap="small" aria-label={L.h5.waiting} data-testid="h5-waiting">
           <h2 className="t-heading-18">
+            <Icon of="clock" className="h-icon" />
             {L.h5.waiting} <span className="count">{waiting.length}</span>
           </h2>
           {waiting.map((q) => (
@@ -69,8 +76,13 @@ export function TasksPage() {
         </section>
       ) : null}
       <section className="card" aria-label={L.h5.openTitle} data-testid="h5-open">
-        <h2 className="t-heading-18">{L.h5.openTitle}</h2>
-        <p className="label">{L.h5.openLead}</p>
+        <div className="title-row">
+          <h2 className="t-heading-18">
+            <Icon of="layers" className="h-icon" />
+            {L.h5.openTitle}
+          </h2>
+          <Hint>{L.h5.openLead}</Hint>
+        </div>
         {open.length ? (
           <ul className="list">
             {open.map(({ group, o }) => (
@@ -87,7 +99,7 @@ export function TasksPage() {
                     ) : null}
                   </span>
                 </div>
-                <Button Label={L.h5.claimOne} Size="Small" Style={o.mine ? "Secondary" : "Ghost"} onClick={() => claim({ stageKey: o.template.key, group })} data-testid="h5-claim-stage" />
+                <Button Label={L.h5.claimOne} Icon="contract" Size="Small" Style={o.mine ? "Secondary" : "Ghost"} onClick={() => claim({ stageKey: o.template.key, group })} data-testid="h5-claim-stage" />
               </li>
             ))}
           </ul>

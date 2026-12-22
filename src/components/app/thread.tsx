@@ -69,16 +69,17 @@ export function ThreadBody({ thread, compact = false }: { thread: ThreadRow; com
           <textarea className="field-control" aria-label={L.thread.reply} placeholder={L.thread.replyPlaceholder} value={reply} onChange={(e) => setReply(e.target.value)} />
           {error ? <p className="error-text">{error}</p> : null}
           <div className="form-actions">
-            <Button Label={L.thread.reply} Size="Small" Style="Accent" onClick={send} />
+            <Button Label={L.thread.reply} Icon="chat" Size="Small" Style="Accent" onClick={send} />
             <Button Label={L.thread.never} Size="Small" Style="Ghost" onClick={() => setOpen(false)} />
           </div>
         </div>
       ) : (
         <div className="form-actions">
-          <Button Label={L.thread.reply} Size="Small" Style="Secondary" onClick={() => setOpen(true)} />
+          <Button Label={L.thread.reply} Icon="chat" Size="Small" Style="Secondary" onClick={() => setOpen(true)} />
           {canClose ? (
             <Button
               Label={thread.kind === "todo" ? L.thread.fixed : L.thread.close}
+              Icon="check"
               Size="Small"
               Style="Ghost"
               onClick={() => {

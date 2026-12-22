@@ -5,7 +5,10 @@
  *   右边：人员（动作就在这里）· 交付物（全部通过后才能验收）· 这个环节的设置（默认收起，就地改、就地存）。
  *   所有动作都在这一页就地做，不再有「改项目」大表。
  */
+import { Hint } from "@/components/ui/Hint";
+import { commandIcon } from "@/components/app/commandIcon";
 import { useMemo, useState, type ReactNode } from "react";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { Empty, MemberAvatar, SelectField, Tag, TextField } from "@/components/app/bits";
@@ -176,9 +179,13 @@ function Overview({ page, filter, setFilter }: { page: StagePageData; filter: Bu
   const weeks = row.plan ? row.plan.end - row.plan.start + 1 : null;
   return (
     <section className="card" aria-labelledby="sp-overview" data-testid="stage-overview">
-      <h2 id="sp-overview" className="t-heading-18">
-        {L.stagePage.overview} <span className="label">{L.stagePage.overviewHint}</span>
-      </h2>
+      <div className="title-row">
+        <h2 id="sp-overview" className="t-heading-18">
+          <Icon of="trend" className="h-icon" />
+          {L.stagePage.overview}
+        </h2>
+        <Hint>{L.stagePage.overviewHint}</Hint>
+      </div>
       <div className="sp-counts" role="group" aria-label={L.stagePage.countsAria}>
         <button type="button" className="sp-count" data-part="all" aria-pressed={filter === null} onClick={() => setFilter(null)} data-testid="count-all">
           <span className="num t-heading-18">{row.counts.total}</span>
@@ -202,10 +209,10 @@ function Overview({ page, filter, setFilter }: { page: StagePageData; filter: Bu
         </span>
         <span>{actualLine(i18n, row)}</span>
         {row.overrun ? <span className="route-over">{f(L.route.over, { n: row.overrun })}</span> : null}
-      </p>
-      <p className="label" data-testid="stage-params">
+        <Hint testId="stage-params">
         {f(L.stagePage.paramsLine, { tn: num(stage.tn), per: stage.per === 1 ? "" : `${stage.per} `, unit: unitOf(stage.unit, project.group, stage.per), factor: num(factor), min: num(min), cycle: project.cycleDays ?? 7 })}
         {stage.adminSet ? L.labels.adminSet : ""}
+        </Hint>
       </p>
     </section>
   );
@@ -262,11 +269,12 @@ function PeopleBlock({ page, admin }: { page: StagePageData; admin: boolean }) {
     <section className="card" aria-labelledby="sp-people" data-testid="stage-people">
       <div className="card-head">
         <h2 id="sp-people" className="t-heading-18">
+          <Icon of="people" className="h-icon" />
           {L.stagePage.people} <span className="label">{f(L.stagePage.peopleMeta, { n: page.people.length, r: reviewer ? 1 : 0 })}</span>
         </h2>
         {admin ? (
           <div className="pop-anchor">
-            <Button Label={L.stagePage.assignOpen} Size="Small" Style="Secondary" onClick={() => setPop(pop === "assign" ? null : "assign")} aria-expanded={pop === "assign"} data-testid="assign-person-open" />
+            <Button Label={L.stagePage.assignOpen} Icon="person" Size="Small" Style="Secondary" onClick={() => setPop(pop === "assign" ? null : "assign")} aria-expanded={pop === "assign"} data-testid="assign-person-open" />
             {pop === "assign" ? (
               <Pop title={L.stagePage.assignTitle} onClose={() => setPop(null)} testId="assign-person-pop">
                 <AssignPersonForm stage={stage} onDone={() => setPop(null)} />
@@ -399,12 +407,15 @@ function HubBlock({ page }: { page: StagePageData }) {
   return (
     <section className="card" aria-labelledby="sp-hub" data-testid="stage-hub">
       <div className="card-head">
-        <h2 id="sp-hub" className="t-heading-18">
-          {L.stagePage.hubTitle} <span className="label">{L.stagePage.hubOnly}</span>
-        </h2>
+        <div className="title-row">
+          <h2 id="sp-hub" className="t-heading-18">
+            <Icon of="workflow" className="h-icon" />
+            {L.stagePage.hubTitle} <span className="label">{L.stagePage.hubOnly}</span>
+          </h2>
+          <Hint>{L.stagePage.hubLead}</Hint>
+        </div>
         <Button Label={open ? L.stagePage.configClose : L.stagePage.hubOpen} Size="Small" Style={open ? "Ghost" : "Primary"} onClick={() => setOpen(!open)} aria-expanded={open} data-testid="hub-open" />
       </div>
-      <p className="label">{L.stagePage.hubLead}</p>
       <div className="stage-chain" data-tone="muted">
         <span className="stage-chain-here">
           <span className="num">{page.row.no}</span> {stageEl(group, page.row.stage)}
@@ -488,10 +499,11 @@ function DispatchBlock({ page, admin, filter, setFilter, open, setOpen }: { page
       <section className="card" aria-labelledby="sp-dispatch" data-testid="stage-dispatch">
         <div className="card-head">
           <h2 id="sp-dispatch" className="t-heading-18">
+            <Icon of="send" className="h-icon" />
             {L.stagePage.dispatch} <span className="label">{f(L.stagePage.dispatchMeta, { n: page.tasks.length })}</span>
           </h2>
           <span className="row">
-            {canPublish ? <Button Label={L.project.publish} Size="Small" Style="Primary" onClick={() => setPublishing(!publishing)} aria-expanded={publishing} data-testid="publish-open" /> : null}
+            {canPublish ? <Button Label={L.project.publish} Icon="send" Size="Small" Style="Primary" onClick={() => setPublishing(!publishing)} aria-expanded={publishing} data-testid="publish-open" /> : null}
             <button type="button" className="inline-link t-body-14m" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="dispatch-expand">
               {open ? L.stagePage.dispatchFold : L.stagePage.dispatchUnfold}
             </button>
@@ -862,6 +874,7 @@ function DeliverBlock({ page, admin }: { page: StagePageData; admin: boolean }) 
     <section className="card" aria-labelledby="sp-deliver" data-testid="stage-deliverables">
       <div className="card-head">
         <h2 id="sp-deliver" className="t-heading-18">
+          <Icon of="artwork" className="h-icon" />
           {L.stagePage.deliverables}{" "}
           <span className="label">
             {f(L.audit.deliverLead, { passed: page.row.counts.passed, total: page.row.counts.total })}
@@ -883,7 +896,7 @@ function DeliverBlock({ page, admin }: { page: StagePageData; admin: boolean }) 
         </p>
       ) : (
         <div className="sp-accept-box" data-ready={canAccept ? "yes" : undefined}>
-          {admin && active ? <Button Label={L.stagePage.acceptOpen} Style={canAccept ? "Accent" : "Secondary"} disabled={!canAccept} onClick={() => setSub("accept")} data-testid="stage-accept-open" /> : null}
+          {admin && active ? <Button Label={L.stagePage.acceptOpen} Icon="check" Style={canAccept ? "Accent" : "Secondary"} disabled={!canAccept} onClick={() => setSub("accept")} data-testid="stage-accept-open" /> : null}
           <p className="label">
             {canAccept
               ? L.stagePage.readyToAccept
@@ -935,9 +948,10 @@ function ConfigBlock({ page, admin }: { page: StagePageData; admin: boolean }) {
     <section className="card sp-config" aria-labelledby="sp-config" data-testid="stage-config" data-mode={open ? "edit" : "view"}>
       <div className="card-head">
         <h2 id="sp-config" className="t-heading-18">
+          <Icon of="sliders" className="h-icon" />
           {L.stagePage.config} {open ? <span className="label">{L.stagePage.editingNow}</span> : null}
         </h2>
-        {admin && active && !open ? <Button Label={L.stagePage.configOpen} Size="Small" Style="Secondary" onClick={() => setOpen(true)} aria-expanded={open} data-testid="stage-edit-open" /> : null}
+        {admin && active && !open ? <Button Label={L.stagePage.configOpen} Icon="pen" Size="Small" Style="Secondary" onClick={() => setOpen(true)} aria-expanded={open} data-testid="stage-edit-open" /> : null}
       </div>
       {!open ? (
         <p className="label sp-config-sum">
@@ -1125,15 +1139,21 @@ function ActivityBlock({ stageId }: { stageId: Id }) {
   const items = more ? all : all.slice(0, ACTIVITY_SHOWN);
   return (
     <section className="card" aria-labelledby="sp-activity" data-testid="stage-activity">
-      <h2 id="sp-activity" className="t-heading-18">
-        {L.stagePage.activity} <span className="label">{L.stagePage.activityHint}</span>
-      </h2>
+      <div className="title-row">
+        <h2 id="sp-activity" className="t-heading-18">
+          <Icon of="pulse" className="h-icon" />
+          {L.stagePage.activity}
+        </h2>
+        <Hint>{L.stagePage.activityHint}</Hint>
+      </div>
       {items.length ? (
         <ol className="sp-activity">
           {items.map((i) => (
             <li key={i.entry.id} data-testid="stage-activity-item" data-command={i.entry.command}>
-              <span className="label num">{dateTime(i.at)}</span>
-              <span className="break">{ph(i.phrase)}</span>
+              <Icon of={commandIcon(i.entry.command)} />
+              <span className="break">
+                {ph(i.phrase)} <span className="label num nowrap">{dateTime(i.at)}</span>
+              </span>
             </li>
           ))}
         </ol>

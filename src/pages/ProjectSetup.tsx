@@ -5,7 +5,10 @@
  *   - AcceptDialog（验收）· ExtendDialog（延期）· AddCutsForm / CutEditForm / ArchiveCutDialog（加卡 · 改卡 · 停用）· ProjectTimelineCard（项目时间线）
  * 原来的「改项目」大表（ProjectSettingsPage）去掉了：介绍 / 日期 / 结构 / 人员在项目档案里就地改，环节在路线上插、在环节页里改。
  */
+import { commandIcon } from "@/components/app/commandIcon";
 import { useMemo, useState } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -48,8 +51,13 @@ export function NewProjectForm() {
   };
   return (
     <section className="card" aria-label={L.zero.createTitle}>
-      <h2 className="t-heading-18">{L.zero.createTitle}</h2>
-      <p className="muted">{L.zero.createLead}</p>
+      <div className="title-row">
+        <h2 className="t-heading-18">
+          <Icon of="plus" className="h-icon" />
+          {L.zero.createTitle}
+        </h2>
+        <Hint>{L.zero.createLead}</Hint>
+      </div>
       <span className="label">{L.zero.templateTitle}</span>
       <div className="roles" role="radiogroup" aria-label={L.zero.templateTitle}>
         {PROJECT_TEMPLATE_KEYS.map((k) => {
@@ -104,6 +112,7 @@ export function StartCheckCard({ project, admin }: { project: ProjectRow; admin:
     <section className="card start-card" aria-labelledby="start-title" data-testid="start-check">
       <div className="card-head">
         <h2 id="start-title" className="t-heading-18">
+          <Icon of="flag" className="h-icon" />
           {L.zero.startCard}
         </h2>
         <span className="label" data-testid="start-ready">
@@ -177,7 +186,7 @@ function StartButton({ project }: { project: ProjectRow }) {
   const n = project.cutsPlan?.length ?? 0;
   return (
     <>
-      <Button Label={L.zero.start} Style="Accent" onClick={() => setOpen(true)} data-testid="zero-start" />
+      <Button Label={L.zero.start} Icon="flag" Style="Accent" onClick={() => setOpen(true)} data-testid="zero-start" />
       {open ? (
         <Drawer
           Type="Dialog"
@@ -190,6 +199,7 @@ function StartButton({ project }: { project: ProjectRow }) {
               <Button Label={L.common.cancel} Style="Secondary" onClick={() => setOpen(false)} />
               <Button
                 Label={L.zero.start}
+                Icon="flag"
                 Style="Accent"
                 data-testid="zero-start-confirm"
                 onClick={() => {
@@ -242,10 +252,13 @@ export function StagesPreview({ project }: { project: ProjectRow }) {
   const stages = tpl.stages ? groupTemplate(project.group).stages : [];
   return (
     <section className="card" aria-labelledby="stages-preview-title">
-      <h2 id="stages-preview-title" className="t-heading-18">
-        {L.zero.stagesTitle} <span className="count">{stages.length}</span>
-      </h2>
-      <p className="muted">{tpl.stages ? f(L.zero.stagesLead, { template: t2(tpl.name) }) : L.zero.stagesBlank}</p>
+      <div className="title-row">
+        <h2 id="stages-preview-title" className="t-heading-18">
+          <Icon of="workflow" className="h-icon" />
+          {L.zero.stagesTitle} <span className="count">{stages.length}</span>
+        </h2>
+        <Hint>{tpl.stages ? f(L.zero.stagesLead, { template: t2(tpl.name) }) : L.zero.stagesBlank}</Hint>
+      </div>
       {PHASE.map((ph) => {
         const list = stages.filter((s) => s.phase === ph);
         if (!list.length) return null;
@@ -274,7 +287,10 @@ export function ProjectExtendCard({ project }: { project: ProjectRow }) {
   const [error, setError] = useState<string | null>(null);
   return (
     <section className="card" aria-label={L.edit.projectExtend}>
-      <h2 className="t-heading-18">{L.edit.projectExtend}</h2>
+      <h2 className="t-heading-18">
+        <Icon of="calendar" className="h-icon" />
+        {L.edit.projectExtend}
+      </h2>
       <form
         className="form-grid"
         onSubmit={(e) => {
@@ -291,7 +307,7 @@ export function ProjectExtendCard({ project }: { project: ProjectRow }) {
         <TextField label={L.edit.projectExtendUntil} type="date" value={until} onChange={(e) => setUntil(e.target.value)} data-testid="project-extend-until" />
         <TextField label={L.common.reason} hint={L.common.reasonHint} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="project-extend-reason" />
         <div className="form-actions">
-          <Button Label={L.edit.extendGo} Size="Small" Style="Accent" type="submit" data-testid="project-extend-go" />
+          <Button Label={L.edit.extendGo} Icon="clock" Size="Small" Style="Accent" type="submit" data-testid="project-extend-go" />
         </div>
       </form>
       {error ? <p className="error-text">{error}</p> : null}
@@ -310,7 +326,10 @@ export function AddCutsForm({ projectId, onDone }: { projectId: Id; onDone?: () 
   const [error, setError] = useState<string | null>(null);
   return (
     <section className="card" aria-label={L.edit.addCuts} data-testid="add-cuts">
-      <h2 className="t-heading-18">{L.edit.addCuts}</h2>
+      <h2 className="t-heading-18">
+        <Icon of="film" className="h-icon" />
+        {L.edit.addCuts}
+      </h2>
       <form
         className="form-grid"
         onSubmit={(e) => {
@@ -555,7 +574,7 @@ function AcceptRow({ task }: { task: TaskRow }) {
           </form>
         ) : (
           <div className="form-actions">
-            <Button Label={L.edit.redo} Size="Small" Style="Ghost" onClick={() => setOpen(true)} data-testid="redo-open" />
+            <Button Label={L.edit.redo} Icon="return" Size="Small" Style="Ghost" onClick={() => setOpen(true)} data-testid="redo-open" />
           </div>
         )
       ) : null}
@@ -606,7 +625,7 @@ export function ExtendDialog({ target, tasks, onClose }: { target: { kind: "stag
       actions={
         <>
           <Button Label={L.common.cancel} Style="Secondary" onClick={onClose} />
-          <Button Label={L.edit.extendGo} Style="Accent" onClick={go} data-testid="extend-go" />
+          <Button Label={L.edit.extendGo} Icon="clock" Style="Accent" onClick={go} data-testid="extend-go" />
         </>
       }
     >
@@ -646,10 +665,13 @@ export function ProjectTimelineCard({ projectId }: { projectId: Id }) {
   const items = projectTimeline(world, projectId);
   return (
     <section className="card" aria-labelledby="ptl-title" data-testid="project-timeline">
-      <h2 id="ptl-title" className="t-heading-18">
-        {L.edit.timelineTitle} <span className="count">{items.length}</span>
-      </h2>
-      <p className="label">{L.edit.timelineLead}</p>
+      <div className="title-row">
+        <h2 id="ptl-title" className="t-heading-18">
+          <Icon of="pulse" className="h-icon" />
+          {L.edit.timelineTitle} <span className="count">{items.length}</span>
+        </h2>
+        <Hint>{L.edit.timelineLead}</Hint>
+      </div>
       {items.length === 0 ? (
         <Empty>{L.edit.timelineEmpty}</Empty>
       ) : (
@@ -657,7 +679,7 @@ export function ProjectTimelineCard({ projectId }: { projectId: Id }) {
           {items.slice(0, 60).map((i) => (
             <li key={i.key} data-testid="project-timeline-item" data-command={i.command}>
               <span className="dot" data-kind="other" aria-hidden="true">
-                ·
+                <Icon of={commandIcon(i.command)} />
               </span>
               <div className="timeline-body">
                 <div className="timeline-head">
@@ -702,11 +724,12 @@ export function CutAdminCard({ cut }: { cut: CutRow }) {
   return (
     <section className="card" aria-labelledby="cut-admin-title" data-testid="cut-admin">
       <h2 id="cut-admin-title" className="t-heading-18">
+        <Icon of="film" className="h-icon" />
         {L.edit.cutAdmin}
       </h2>
       <div className="form-actions">
-        <Button Label={L.edit.extendOpen} Size="Small" Style="Secondary" disabled={!running.length} onClick={() => setSub("extend")} data-testid="cut-extend-open" />
-        <Button Label={L.edit.redo} Size="Small" Style="Secondary" disabled={!passed.length} onClick={() => setSub(sub === "redo" ? null : "redo")} data-testid="cut-redo-open" />
+        <Button Label={L.edit.extendOpen} Icon="clock" Size="Small" Style="Secondary" disabled={!running.length} onClick={() => setSub("extend")} data-testid="cut-extend-open" />
+        <Button Label={L.edit.redo} Icon="return" Size="Small" Style="Secondary" disabled={!passed.length} onClick={() => setSub(sub === "redo" ? null : "redo")} data-testid="cut-redo-open" />
         <Button Label={L.edit.archiveCut} Size="Small" Style="Ghost" onClick={() => setSub("archive")} data-testid="cut-archive-open" />
       </div>
       {!running.length ? <span className="label">{L.edit.noRunning}</span> : null}

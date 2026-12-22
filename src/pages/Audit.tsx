@@ -4,6 +4,8 @@
  * 自动的只提示；写回项目一定是人点了「写回」以后，并且整批能撤销。
  */
 import { useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Empty, Tag } from "@/components/app/bits";
 import { AuditBadge, Thumb } from "@/components/audit/parts";
@@ -111,10 +113,13 @@ function AuditOverview({ project }: { project: ProjectRow }) {
         <section className="card" aria-labelledby="remaining-title">
           <div className="card-head">
             <div className="stack" data-gap="tight">
-              <h2 id="remaining-title" className="t-section-24">
-                {L.audit.remainingTitle}
-              </h2>
-              <span className="label">{L.audit.remainingLead}</span>
+              <div className="title-row">
+                <h2 id="remaining-title" className="t-section-24">
+                  <Icon of="checklist" className="h-icon" />
+                  {L.audit.remainingTitle}
+                </h2>
+                <Hint>{L.audit.remainingLead}</Hint>
+              </div>
             </div>
             <span className="label" data-testid="remaining-latest">
               {latest && latestP ? (latest.status === "written" ? f(L.audit.latestWritten, { date: monthDay(localDate(latest.at)) }) : f(L.audit.latest, { date: monthDay(localDate(latest.at)), done: latestP.done, total: latestP.total })) : L.audit.noAuditYet}
@@ -132,13 +137,16 @@ function AuditOverview({ project }: { project: ProjectRow }) {
         </section>
         <div className="stack">
           <section className="card" aria-labelledby="audit-start-title" data-testid="audit-start-card">
-            <h2 id="audit-start-title" className="t-heading-18">
-              {L.audit.startTitle}
-            </h2>
-            <p className="label">{L.audit.startLead}</p>
+            <div className="title-row">
+              <h2 id="audit-start-title" className="t-heading-18">
+                <Icon of="checklist" className="h-icon" />
+                {L.audit.startTitle}
+              </h2>
+              <Hint>{L.audit.startLead}</Hint>
+            </div>
             {can ? (
               <div className="stack" data-gap="small">
-                <Button Label={fromStage ? f(L.audit.startStage, { stage: stageName(project.group, fromStage) }) : L.audit.start} onClick={start} data-testid="audit-start" />
+                <Button Label={fromStage ? f(L.audit.startStage, { stage: stageName(project.group, fromStage) }) : L.audit.start} Icon="checklist" onClick={start} data-testid="audit-start" />
                 {openOne ? (
                   <Link to={`/project/${project.id}/audit/${openOne.id}`} className="ui-button" data-style="Secondary" data-size="Medium" data-testid="audit-continue">
                     {f(L.audit.continueRun, { date: monthDay(localDate(openOne.at)), ...progressOf(openOne) })}
@@ -149,6 +157,7 @@ function AuditOverview({ project }: { project: ProjectRow }) {
           </section>
           <section className="card" aria-labelledby="audit-history-title" data-testid="audit-history">
             <h2 id="audit-history-title" className="t-heading-18">
+              <Icon of="clock" className="h-icon" />
               {L.audit.history}
             </h2>
             {audits.length ? (
@@ -412,11 +421,14 @@ function IntakeStep({ audit }: { audit: AuditRow }) {
           <svg width="28" height="28" viewBox="0 0 16 16" aria-hidden="true" className="audit-drop-icon">
             <path d="M4 1.8h5.2L12.5 5v9.2H4z" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
           </svg>
-          <h3 className="t-section-24">{L.audit.dropTitle}</h3>
+          <h3 className="t-section-24">
+            <Icon of="upload" className="h-icon" />
+            {L.audit.dropTitle}
+          </h3>
           <p className="label">{L.audit.dropLead}</p>
           <div className="row" data-justify="center">
-            <Button Label={L.audit.pickFolder} onClick={() => folderInput.current?.click()} disabled={!can || reading} data-testid="pick-folder" />
-            <Button Label={L.audit.pickFiles} Style="Secondary" onClick={() => fileInput.current?.click()} disabled={!can || reading} data-testid="pick-files" />
+            <Button Label={L.audit.pickFolder} Icon="folder" onClick={() => folderInput.current?.click()} disabled={!can || reading} data-testid="pick-folder" />
+            <Button Label={L.audit.pickFiles} Icon="upload" Style="Secondary" onClick={() => fileInput.current?.click()} disabled={!can || reading} data-testid="pick-files" />
           </div>
           <input
             ref={folderInput}
@@ -493,10 +505,13 @@ function IntakeStep({ audit }: { audit: AuditRow }) {
       </div>
       <div className="stack">
         <section className="card" aria-labelledby="paste-title" data-testid="paste-card">
-          <h3 id="paste-title" className="t-heading-18">
-            {L.audit.pasteTitle}
-          </h3>
-          <p className="label">{L.audit.pasteLead}</p>
+          <div className="title-row">
+            <h3 id="paste-title" className="t-heading-18">
+              <Icon of="copy" className="h-icon" />
+              {L.audit.pasteTitle}
+            </h3>
+            <Hint>{L.audit.pasteLead}</Hint>
+          </div>
           <textarea className="field-control audit-paste" rows={5} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="ANDLC_EP01_SC001_CUT006_B_ANI_v02.clip  18.2MB  10-20" aria-label={L.audit.pasteTitle} data-testid="paste-text" disabled={!can} />
           <div className="row" data-justify="between">
             <span className="label" data-tone={pasted.length ? "success" : undefined} data-testid="paste-count">
@@ -518,6 +533,7 @@ function IntakeStep({ audit }: { audit: AuditRow }) {
         </section>
         <section className="card" aria-labelledby="where-title">
           <h3 id="where-title" className="t-heading-18">
+            <Icon of="link" className="h-icon" />
             {L.audit.whereTitle} <span className="label">{L.audit.optional}</span>
           </h3>
           <input className="field-control" value={link} onChange={(e) => setLink(e.target.value)} onBlur={saveLink} placeholder="https://" aria-label={L.audit.whereTitle} data-testid="audit-link" disabled={!can} />
@@ -525,6 +541,7 @@ function IntakeStep({ audit }: { audit: AuditRow }) {
         </section>
         <section className="card" aria-labelledby="keep-title">
           <h3 id="keep-title" className="t-heading-18">
+            <Icon of="archive" className="h-icon" />
             {L.audit.keepTitle}
           </h3>
           {(["thumbs", "full"] as const).map((k) => (
@@ -588,12 +605,11 @@ function CheckStep({ project, c, onReview }: { project: ProjectRow; c: AuditChec
   return (
     <>
       <section className="card audit-summary" data-testid="audit-summary">
-        <div className="row" data-justify="between">
-          <span className="t-body-14m" data-testid="audit-sum-line">
-            {f(L.audit.sumLine, { ...s })}
-          </span>
-          <span className="label">{L.audit.autoNote}</span>
-        </div>
+        {/* 数字都在下面的格子里；整句留给读屏 */}
+        <p className="sr-only" data-testid="audit-sum-line">
+          {f(L.audit.sumLine, { ...s })}
+        </p>
+        <span className="label">{L.audit.autoNote}</span>
         <div className="audit-sum-tiles">
           {SUM_KEYS.map((k) => (
             <button key={k} type="button" className="audit-sum-tile" aria-pressed={filter === k} data-kind={k} onClick={() => setFilter(k)} data-testid={`sum-${k}`} aria-label={f(L.audit.sumFilterAria, { name: L.audit.sum[k] })}>
@@ -608,6 +624,7 @@ function CheckStep({ project, c, onReview }: { project: ProjectRow; c: AuditChec
           {filter !== "read" ? (
             <section className="card" data-testid="sum-list" data-kind={filter}>
               <h3 className="t-heading-18">
+                <Icon of="checklist" className="h-icon" />
                 {L.audit.sum[filter]} <span className="num">{s[filter]}</span>
               </h3>
               <ul className="audit-entry-list">
@@ -634,6 +651,7 @@ function CheckStep({ project, c, onReview }: { project: ProjectRow; c: AuditChec
         </div>
         <section className="card audit-issues" data-testid="audit-issues">
           <h3 className="t-heading-18">
+            <Icon of="alert" className="h-icon" />
             {f(L.audit.issuesTitle, { n: s.issues })} <AuditBadge mark="issue" />
           </h3>
           {groups.size ? (

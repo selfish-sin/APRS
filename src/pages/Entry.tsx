@@ -1,5 +1,6 @@
 /** P1 进门：进示范制作组看看 · 建自己的空制作组（建的人是管理员）· 导入备份 · 这台设备上的制作组。 */
 import { useMemo, useState } from "react";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { useStorageUi } from "@/components/storage";
 import { TextField, Empty, Tag } from "@/components/app/bits";
@@ -81,6 +82,7 @@ function DesktopEntry() {
 
         <section className="card" aria-labelledby="recent-title">
           <h2 id="recent-title" className="t-heading-18">
+            <Icon of="monitor" className="h-icon" />
             {L.entry.vaultRecentTitle}
           </h2>
           {own.length === 0 ? (
@@ -120,6 +122,7 @@ function DesktopEntry() {
         <div className="cards">
           <section className="card" aria-labelledby="open-title">
             <h2 id="open-title" className="t-heading-18">
+              <Icon of="folder" className="h-icon" />
               {L.entry.vaultOpenTitle}
             </h2>
             <p className="muted">{L.entry.vaultOpenLead}</p>
@@ -129,13 +132,14 @@ function DesktopEntry() {
               </p>
             ) : null}
             <div className="form-actions">
-              <Button Label={L.entry.vaultOpen} Style="Accent" data-testid="open-folder" onClick={() => void openPicked()} />
+              <Button Label={L.entry.vaultOpen} Icon="folder" Style="Accent" data-testid="open-folder" onClick={() => void openPicked()} />
             </div>
           </section>
 
           <section className="card" aria-labelledby="demo-title">
             <div className="card-head">
               <h2 id="demo-title" className="t-heading-18">
+                <Icon of="show" className="h-icon" />
                 {L.entry.demoTitle}
               </h2>
               <Tag tone="sky">{L.entry.demoTag}</Tag>
@@ -144,6 +148,7 @@ function DesktopEntry() {
             <div className="form-actions">
               <Button
                 Label={L.entry.openDemo}
+                Icon="show"
                 Style="Secondary"
                 data-testid="open-demo"
                 onClick={() => {
@@ -158,13 +163,14 @@ function DesktopEntry() {
         <section className="card" aria-labelledby="new-title">
           <div className="card-head">
             <h2 id="new-title" className="t-heading-18">
+              <Icon of="plus" className="h-icon" />
               {L.entry.newTitle}
             </h2>
             <span className="label">{L.entry.newCreatorAdmin}</span>
           </div>
           <p className="muted">{L.entry.vaultNewLead}</p>
           <div className="form-actions">
-            <Button Label={folder ? L.entry.vaultPickAgain : L.entry.vaultPickNew} Style={folder ? "Ghost" : "Secondary"} onClick={() => void pickNew()} />
+            <Button Label={folder ? L.entry.vaultPickAgain : L.entry.vaultPickNew} Icon="folder" Style={folder ? "Ghost" : "Secondary"} onClick={() => void pickNew()} />
             {folder ? <span className="label">{f(L.entry.vaultPicked, { path: folder })}</span> : null}
           </div>
           <form
@@ -238,6 +244,7 @@ function BrowserEntry() {
           <section className="card" aria-labelledby="demo-title">
             <div className="card-head">
               <h2 id="demo-title" className="t-heading-18">
+                <Icon of="show" className="h-icon" />
                 {L.entry.demoTitle}
               </h2>
               <Tag tone="sky">{L.entry.demoTag}</Tag>
@@ -261,6 +268,7 @@ function BrowserEntry() {
             <div className="form-actions">
               <Button
                 Label={L.entry.openDemo}
+                Icon="show"
                 Style="Accent"
                 data-testid="open-demo"
                 onClick={() => {
@@ -273,11 +281,12 @@ function BrowserEntry() {
 
           <section className="card" aria-labelledby="import-title">
             <h2 id="import-title" className="t-heading-18">
+              <Icon of="upload" className="h-icon" />
               {L.entry.importTitle}
             </h2>
             <p className="muted">{L.entry.importLead}</p>
             <div className="form-actions">
-              <Button Label={L.entry.pickBackup} Style="Secondary" onClick={ui.pickImport} />
+              <Button Label={L.entry.pickBackup} Icon="upload" Style="Secondary" onClick={ui.pickImport} />
             </div>
           </section>
         </div>
@@ -285,6 +294,7 @@ function BrowserEntry() {
         <section className="card" aria-labelledby="new-title">
           <div className="card-head">
             <h2 id="new-title" className="t-heading-18">
+              <Icon of="plus" className="h-icon" />
               {L.entry.newTitle}
             </h2>
             <span className="label">{L.entry.newCreatorAdmin}</span>
@@ -318,6 +328,7 @@ function BrowserEntry() {
 
         <section className="card" aria-labelledby="here-title">
           <h2 id="here-title" className="t-heading-18">
+            <Icon of="monitor" className="h-icon" />
             {L.entry.hereTitle}
           </h2>
           {guilds.length === 0 ? (

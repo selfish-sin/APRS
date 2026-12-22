@@ -91,6 +91,7 @@ export function SaveFileButton({ file, style = "Secondary" }: { file: FileRow; s
   return (
     <Button
       Label={busy ? L.library.saving : L.library.saveToDevice}
+      Icon="download"
       Size="Small"
       Style={style}
       disabled={busy || !present.has(file.sha256)}
@@ -199,6 +200,7 @@ export function NoteSourceEditor({ file }: { file: FileRow }) {
     return (
       <Button
         Label={L.work.editNote}
+        Icon="pen"
         Size="Small"
         Style="Secondary"
         data-testid="file-note-edit"

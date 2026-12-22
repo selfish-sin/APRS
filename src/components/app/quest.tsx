@@ -2,6 +2,7 @@
  * 任务单（黑卡）：项目 / 卡 / 环节 / 工作量 / 时限倒计时 / 奖励 / 收什么 · 交到哪 · 文件名 / 交 · 放弃 · 提问。
  * 一屏最多一两张黑卡，给「现在这件事」。
  */
+import { Icon } from "@/components/ui/icons";
 import { useState } from "react";
 import { LinksEditor, emptyLink, type LinkDraft } from "./links";
 import { DropZone } from "@/components/library/intake";
@@ -78,15 +79,24 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
       </div>
       <div className="quest-stats">
         <div className="quest-stat">
-          <span>{L.quest.statWorkload}</span>
+          <span>
+            <Icon of="layers" size={14} />
+            {L.quest.statWorkload}
+          </span>
           <b>{fixed ? L.quest.fixedWork : `${num(task.workload)} ${unit}`}</b>
         </div>
         <div className="quest-stat">
-          <span>{L.quest.statHours}</span>
+          <span>
+            <Icon of="clock" size={14} />
+            {L.quest.statHours}
+          </span>
           <b className="num">{fixed ? "—" : `${num(hours)}h`}</b>
         </div>
         <div className="quest-stat" data-kind="reward">
-          <span>{L.quest.statReward}</span>
+          <span>
+            <Icon of="bolt" size={14} />
+            {L.quest.statReward}
+          </span>
           <b>{f(L.quest.rewardPoints, { p: formatPoints(quest.reward, true) })}</b>
         </div>
       </div>
@@ -100,6 +110,7 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
           {quest.lastReturn.comments.map((c, i) => (
             <li key={i}>
               <span className="label">
+                <Icon of="return" size={14} />
                 {L.quest.returned} · <Joined parts={[c.layer ? f(L.labels.layer, { layer: c.layer }) : null, c.sheets ? rich(L.quest.sheetNo, { n: <U>{c.sheets}</U> }) : null, c.tag ? tag(c.tag) : null]} fallback={L.quest.comment} />
               </span>
               <span>
@@ -113,7 +124,10 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
         <ul className="quest-notes" aria-label={L.quest.todos}>
           {indicator.todos.map((t) => (
             <li key={t.id}>
-              <span className="label">{L.quest.todoAfterRuling}</span>
+              <span className="label">
+                <Icon of="check" size={14} />
+                {L.quest.todoAfterRuling}
+              </span>
               <span>
                 <U>{t.text.replace(/^要补：/, "")}</U>
               </span>
@@ -124,7 +138,10 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
 
       <dl className="quest-rows">
         <div>
-          <dt>{L.quest.receive}</dt>
+          <dt>
+            <Icon of="inbox" size={14} />
+            {L.quest.receive}
+          </dt>
           <dd>
             <span>{uc(st.uc.receive, st.receive)}</span>
             {indicator.receive.from.map((src) =>
@@ -148,7 +165,10 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
           </dd>
         </div>
         <div>
-          <dt>{L.quest.deliverTo}</dt>
+          <dt>
+            <Icon of="folder" size={14} />
+            {L.quest.deliverTo}
+          </dt>
           <dd>
             <span className="quest-code" data-uc="">
               {indicator.deliver.folder}
@@ -163,16 +183,23 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
           </dd>
         </div>
         <div>
-          <dt>{L.quest.fileName}</dt>
+          <dt>
+            <Icon of="tag" size={14} />
+            {L.quest.fileName}
+          </dt>
           <dd>
             <span className="quest-code">{indicator.deliver.fileName}</span>
             <button type="button" className="copy-button" onClick={async () => notify((await copyText(indicator.deliver.fileName)) ? L.quest.fileNameCopied : L.quest.copyBlocked, "Neutral")}>
+              <Icon of="copy" size={14} />
               {L.quest.copyFileName}
             </button>
           </dd>
         </div>
         <div>
-          <dt>{L.quest.deliver}</dt>
+          <dt>
+            <Icon of="upload" size={14} />
+            {L.quest.deliver}
+          </dt>
           <dd>
             <span>{uc(st.uc.deliver, st.deliver)}</span>
             <span className="quest-sub">
@@ -185,12 +212,13 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
 
       {actions ? (
         <div className="quest-actions">
-          {inHand ? <Button Label={task.status === "returned" ? L.quest.resubmit : L.quest.submit} Style="Accent" onClick={() => (onSubmit ? onSubmit() : setDialog("submit"))} data-testid="quest-submit" /> : null}
-          <Button Label={L.quest.ask} Style="Secondary" onClick={() => setDialog("ask")} />
-          {inHand ? <Button Label={L.work.logWork} Style="Secondary" onClick={() => setDialog("work")} data-testid="quest-log-work" /> : null}
-          {inHand ? <Button Label={L.quest.release} Style="Secondary" onClick={() => setDialog("release")} /> : null}
+          {inHand ? <Button Label={task.status === "returned" ? L.quest.resubmit : L.quest.submit} Icon="upload" Style="Accent" onClick={() => (onSubmit ? onSubmit() : setDialog("submit"))} data-testid="quest-submit" /> : null}
+          <Button Label={L.quest.ask} Icon="question" Style="Secondary" onClick={() => setDialog("ask")} />
+          {inHand ? <Button Label={L.work.logWork} Icon="clock" Style="Secondary" onClick={() => setDialog("work")} data-testid="quest-log-work" /> : null}
+          {inHand ? <Button Label={L.quest.release} Icon="return" Style="Secondary" onClick={() => setDialog("release")} /> : null}
           {showCutLink && cut ? (
             <Link to={`/cut/${cut.id}`} className="ui-button" data-style="Secondary" data-size="Medium">
+              <Icon of="film" />
               {L.quest.viewCut}
             </Link>
           ) : null}
@@ -243,7 +271,7 @@ export function SubmitDialog({ quest, onClose }: { quest: Quest; onClose: () => 
       actions={
         <>
           <Button Label={L.quest.cancel} Style="Secondary" onClick={onClose} />
-          <Button Label={L.quest.submit} Style="Accent" onClick={submit} data-testid="submit-confirm" />
+          <Button Label={L.quest.submit} Icon="upload" Style="Accent" onClick={submit} data-testid="submit-confirm" />
         </>
       }
     >
@@ -356,6 +384,7 @@ export function ReleaseDialog({ taskId, label, onClose }: { taskId: Id; label: s
           <Button Label={L.quest.keep} Style="Secondary" onClick={onClose} />
           <Button
             Label={L.quest.release}
+            Icon="return"
             onClick={() => {
               const r = dispatch("task.release", { taskId });
               if (r.ok) notify(f(L.quest.released, { label }), "Neutral");

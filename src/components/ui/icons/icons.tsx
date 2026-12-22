@@ -186,6 +186,136 @@ export function MenuIcon(props: IconProps) {
   return <Glyph {...props}><Stroke d="M4 6H16M4 10H16M4 14H16" /></Glyph>;
 }
 
+/** Icon/flag · 报到、开工 */
+export function FlagIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M5 17V3.5M5 4.5H15L12.8 7.5L15 10.5H5" /></Glyph>;
+}
+
+/** Icon/folder · 文件夹、资料库 */
+export function FolderIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M3 6C3 5.17 3.67 4.5 4.5 4.5H7.8L9.5 6.5H15.5C16.33 6.5 17 7.17 17 8V14C17 14.83 16.33 15.5 15.5 15.5H4.5C3.67 15.5 3 14.83 3 14V6Z" /></Glyph>;
+}
+
+/** Icon/sliders · 设置、管理 */
+export function SlidersIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M3.5 6H9M13 6H16.5M3.5 14H7M11 14H16.5M13 6C13 7.105 12.105 8 11 8C9.895 8 9 7.105 9 6C9 4.895 9.895 4 11 4C12.105 4 13 4.895 13 6ZM11 14C11 15.105 10.105 16 9 16C7.895 16 7 15.105 7 14C7 12.895 7.895 12 9 12C10.105 12 11 12.895 11 14Z" /></Glyph>;
+}
+
+/** Icon/person · 一个人 */
+export function PersonIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M4 17C4.7 13.8 7 12.2 10 12.2C13 12.2 15.3 13.8 16 17M13 6.8C13 8.457 11.657 9.8 10 9.8C8.343 9.8 7 8.457 7 6.8C7 5.143 8.343 3.8 10 3.8C11.657 3.8 13 5.143 13 6.8Z" /></Glyph>;
+}
+
+/** Icon/archive · 备份、存起来 */
+export function ArchiveIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M3 4.5H17V8H3V4.5ZM4.2 8V15.5H15.8V8M8 11H12" /></Glyph>;
+}
+
+/** Icon/monitor · 电脑、这台设备 */
+export function MonitorIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M4 4H16C16.55 4 17 4.45 17 5V12C17 12.55 16.55 13 16 13H4C3.45 13 3 12.55 3 12V5C3 4.45 3.45 4 4 4ZM7 16.5H13M10 13V16.5" /></Glyph>;
+}
+
+/** Icon/download · 导出、收下来 */
+export function DownloadIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M10 3.5V12M10 12L6.5 8.5M10 12L13.5 8.5M4 16.5H16" /></Glyph>;
+}
+
+/** Icon/upload · 交、放进来 */
+export function UploadIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M10 12.5V4M10 4L6.5 7.5M10 4L13.5 7.5M4 16.5H16" /></Glyph>;
+}
+
+/** Icon/copy · 复制 */
+export function CopyIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M7.5 7.5H16V16.5H7.5V7.5ZM12.5 7.5V3.5H4V12.5H7.5" /></Glyph>;
+}
+
+/** Icon/chat · 意见、讨论 */
+export function ChatIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M4 4.5H16C16.55 4.5 17 4.95 17 5.5V12.5C17 13.05 16.55 13.5 16 13.5H9L5.5 16.5V13.5H4C3.45 13.5 3 13.05 3 12.5V5.5C3 4.95 3.45 4.5 4 4.5Z" /></Glyph>;
+}
+
+/** Icon/question · 提问 */
+export function QuestionIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M17 10C17 13.866 13.866 17 10 17C6.134 17 3 13.866 3 10C3 6.134 6.134 3 10 3C13.866 3 17 6.134 17 10ZM7.9 8C7.9 6.8 8.8 6 10 6C11.2 6 12.1 6.8 12.1 7.9C12.1 9.4 10 9.6 10 11.2M10 13.8H10.01" /></Glyph>;
+}
+
+/** Icon/info · 点开看说明 */
+export function InfoIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M17 10C17 13.866 13.866 17 10 17C6.134 17 3 13.866 3 10C3 6.134 6.134 3 10 3C13.866 3 17 6.134 17 10ZM10 9.2V13.5M10 6.5H10.01" /></Glyph>;
+}
+
+/** Icon/bolt · 活力点 */
+export function BoltIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M11 2.8L4.5 11.2H9.5L9 17.2L15.5 8.8H10.5L11 2.8Z" /></Glyph>;
+}
+
+/** Icon/trend · 成长、进度 */
+export function TrendIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M3.5 14.5L8 10L11 13L16.5 6.5M12.5 6.5H16.5V10.5" /></Glyph>;
+}
+
+/** Icon/return · 退回、撤销 */
+export function ReturnIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M7 4.5L3.5 8L7 11.5M3.5 8H12C14.4 8 16.5 9.9 16.5 12.25C16.5 14.6 14.4 16.5 12 16.5H8" /></Glyph>;
+}
+
+/** Icon/swap · 换人、换一个 */
+export function SwapIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M4 7H15.5M15.5 7L12.5 4M16 13H4.5M4.5 13L7.5 16" /></Glyph>;
+}
+
+/** Icon/lock · 锁住、只给指派的人 */
+export function LockIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M5 9H15V16.5H5V9ZM7 9V6.5C7 4.84 8.34 3.5 10 3.5C11.66 3.5 13 4.84 13 6.5V9" /></Glyph>;
+}
+
+/** Icon/key · 口令、连接码 */
+export function KeyIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M9.6 10.4L16 4M13.2 6.8L15.6 9.2M10.6 12.8C10.6 14.678 9.078 16.2 7.2 16.2C5.322 16.2 3.8 14.678 3.8 12.8C3.8 10.922 5.322 9.4 7.2 9.4C9.078 9.4 10.6 10.922 10.6 12.8Z" /></Glyph>;
+}
+
+/** Icon/inbox · 等我处理 */
+export function InboxIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M3.5 11L5.5 4.5H14.5L16.5 11V15.5H3.5V11ZM3.5 11H7.5L8.5 13H11.5L12.5 11H16.5" /></Glyph>;
+}
+
+/** Icon/tag · 工种、标签 */
+export function TagIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M3.5 3.5H10L16.8 10.3L10.3 16.8L3.5 10V3.5ZM7 7H7.01" /></Glyph>;
+}
+
+/** Icon/grid · 表格、卡 × 环节 */
+export function GridIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M3.5 3.5H16.5V16.5H3.5V3.5ZM3.5 8H16.5M8 3.5V16.5" /></Glyph>;
+}
+
+/** Icon/checklist · 盘点、核对 */
+export function ChecklistIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M3.5 5.5L5 7L7.5 4M3.5 13L5 14.5L7.5 11.5M10.5 5.5H16.5M10.5 13.5H16.5" /></Glyph>;
+}
+
+/** Icon/pulse · 动态 */
+export function PulseIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M2.5 10H6L8 5L12 15L14 10H17.5" /></Glyph>;
+}
+
+/** Icon/send · 派发、发出去 */
+export function SendIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M3 10L17 3.5L12.5 16.5L9.5 11.5L3 10ZM9.5 11.5L17 3.5" /></Glyph>;
+}
+
+/** Icon/film · 镜头、卡 */
+export function FilmIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M3 4.5H17V15.5H3V4.5ZM6.5 4.5V15.5M13.5 4.5V15.5M3 8.2H6.5M3 11.8H6.5M13.5 8.2H17M13.5 11.8H17" /></Glyph>;
+}
+
+/** Icon/layers · 层、张数、工作量 */
+export function LayersIcon(props: IconProps) {
+  return <Glyph {...props}><Stroke d="M10 3L17 7L10 11L3 7L10 3ZM3.5 10.4L10 14.1L16.5 10.4M3.5 13.6L10 17.3L16.5 13.6" /></Glyph>;
+}
+
 export const ICONS = [
   { name: "Icon/home", Icon: HomeIcon },
   { name: "Icon/calendar", Icon: CalendarIcon },
@@ -213,4 +343,42 @@ export const ICONS = [
   { name: "Icon/alert", Icon: AlertIcon },
   { name: "Icon/x", Icon: XIcon },
   { name: "Icon/menu", Icon: MenuIcon },
+  { name: "Icon/flag", Icon: FlagIcon },
+  { name: "Icon/folder", Icon: FolderIcon },
+  { name: "Icon/sliders", Icon: SlidersIcon },
+  { name: "Icon/person", Icon: PersonIcon },
+  { name: "Icon/archive", Icon: ArchiveIcon },
+  { name: "Icon/monitor", Icon: MonitorIcon },
+  { name: "Icon/download", Icon: DownloadIcon },
+  { name: "Icon/upload", Icon: UploadIcon },
+  { name: "Icon/copy", Icon: CopyIcon },
+  { name: "Icon/chat", Icon: ChatIcon },
+  { name: "Icon/question", Icon: QuestionIcon },
+  { name: "Icon/info", Icon: InfoIcon },
+  { name: "Icon/bolt", Icon: BoltIcon },
+  { name: "Icon/trend", Icon: TrendIcon },
+  { name: "Icon/return", Icon: ReturnIcon },
+  { name: "Icon/swap", Icon: SwapIcon },
+  { name: "Icon/lock", Icon: LockIcon },
+  { name: "Icon/key", Icon: KeyIcon },
+  { name: "Icon/inbox", Icon: InboxIcon },
+  { name: "Icon/tag", Icon: TagIcon },
+  { name: "Icon/grid", Icon: GridIcon },
+  { name: "Icon/checklist", Icon: ChecklistIcon },
+  { name: "Icon/pulse", Icon: PulseIcon },
+  { name: "Icon/send", Icon: SendIcon },
+  { name: "Icon/film", Icon: FilmIcon },
+  { name: "Icon/layers", Icon: LayersIcon },
 ] as const;
+
+/** 图标的名字（不带 Icon/）。 */
+export type IconName = (typeof ICONS)[number]["name"] extends `Icon/${infer N}` ? N : never;
+
+const BY_NAME = new Map(ICONS.map(({ name, Icon }) => [name.slice(5) as IconName, Icon]));
+
+/** 按名字用图标：标题、按钮、数字块、列表行里都用它。跟着字一起出现，默认 16px、不读出来。 */
+export function Icon({ of, size = 16, className = "icon", ...props }: IconProps & { of: IconName }) {
+  const Shape = BY_NAME.get(of)!;
+  return <Shape size={size} className={className} {...props} />;
+}
+

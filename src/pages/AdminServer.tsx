@@ -3,6 +3,8 @@
  * 这些都是直接调服务器接口（邀请码、会话、群不是制作组日志里的东西）；停用成员是命令 member.deactivate。
  */
 import { useCallback, useEffect, useState } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Empty, SelectField, Tag, TextField, copyText } from "@/components/app/bits";
@@ -59,8 +61,13 @@ export function InvitesTab() {
   return (
     <div className="stack">
       <section className="card" aria-label={L.server.tabInvites}>
-        <h2 className="t-heading-18">{L.server.tabInvites}</h2>
-        <p className="muted">{L.server.invitesLead}</p>
+        <div className="title-row">
+          <h2 className="t-heading-18">
+            <Icon of="key" className="h-icon" />
+            {L.server.tabInvites}
+          </h2>
+          <Hint>{L.server.invitesLead}</Hint>
+        </div>
         <div className="form-grid">
           <SelectField label={L.server.inviteFor} value={forWho} onChange={(e) => setForWho(e.target.value)} data-testid="invite-for">
             <option value="new">{L.server.inviteNew}</option>
@@ -104,6 +111,7 @@ export function InvitesTab() {
             </div>
             <Button
               Label={L.server.copy}
+              Icon="copy"
               Style="Secondary"
               Size="Small"
               onClick={() => {
@@ -115,6 +123,7 @@ export function InvitesTab() {
       </section>
       <section className="card" aria-label={L.server.invitesList}>
         <h2 className="t-heading-18">
+          <Icon of="link" className="h-icon" />
           {L.server.invitesList} <span className="count">{invites?.length ?? 0}</span>
         </h2>
         {invites && !invites.length ? <Empty>{L.server.invitesEmpty}</Empty> : null}
@@ -207,8 +216,13 @@ export function QqTab() {
 
   return (
     <section className="card" aria-label={L.server.tabQq} data-testid="qq-groups">
-      <h2 className="t-heading-18">{L.server.tabQq}</h2>
-      <p className="muted">{L.server.qqLead}</p>
+      <div className="title-row">
+        <h2 className="t-heading-18">
+          <Icon of="link" className="h-icon" />
+          {L.server.tabQq}
+        </h2>
+        <Hint>{L.server.qqLead}</Hint>
+      </div>
       {data && !data.enabled ? <p className="muted">{L.server.qqOff}</p> : null}
       {data && data.enabled && !data.push ? <p className="label">{L.server.qqPushOff}</p> : null}
       {error ? <p className="error-text">{err(error)}</p> : null}
@@ -279,10 +293,10 @@ export function ServerMemberActions({ member }: { member: MemberRow }) {
   };
   return (
     <span className="row" data-gap="small">
-      <Button Label={L.server.sendInvite} Size="Small" Style="Secondary" onClick={() => navigate(`/admin?tab=invites&member=${member.id}`)} />
+      <Button Label={L.server.sendInvite} Icon="send" Size="Small" Style="Secondary" onClick={() => navigate(`/admin?tab=invites&member=${member.id}`)} />
       {self ? null : (
         <>
-          <Button Label={L.server.resetLogin} Size="Small" Style="Ghost" onClick={() => setConfirm("reset")} data-testid={`reset-${member.id}`} />
+          <Button Label={L.server.resetLogin} Icon="key" Size="Small" Style="Ghost" onClick={() => setConfirm("reset")} data-testid={`reset-${member.id}`} />
           <Button Label={L.server.deactivate} Size="Small" Style="Ghost" onClick={() => setConfirm("deactivate")} data-testid={`deactivate-${member.id}`} />
         </>
       )}
@@ -297,6 +311,7 @@ export function ServerMemberActions({ member }: { member: MemberRow }) {
             <Button Label={L.admin.cancel} Style="Secondary" onClick={close} />
             <Button
               Label={confirm === "reset" ? L.server.resetLogin : L.server.deactivate}
+              Icon="key"
               Style="Primary"
               data-testid="confirm-member-action"
               onClick={async () => {
@@ -348,6 +363,7 @@ function ConnectComputer() {
       <div className="form-actions">
         <Button
           Label={L.link.getCode}
+          Icon="key"
           Style="Secondary"
           data-testid="get-connect-code"
           onClick={async () => {
@@ -373,7 +389,10 @@ export function AccountCard() {
   const qq = me.bindings.some((b) => b.platform === "qq");
   return (
     <section className="card" aria-label={L.server.accountTitle} data-testid="account-card">
-      <h2 className="t-heading-18">{L.server.accountTitle}</h2>
+      <h2 className="t-heading-18">
+        <Icon of="person" className="h-icon" />
+        {L.server.accountTitle}
+      </h2>
       <p className="label">
         {f(L.server.devices, { n: me.sessions })} · {qq ? L.server.qqBound : L.server.qqNotBound}
       </p>

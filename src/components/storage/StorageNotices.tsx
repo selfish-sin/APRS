@@ -102,6 +102,7 @@ function StorageDialog() {
           <Button Label={L.storage.close} Style="Secondary" onClick={ui.close} />
           <Button
             Label={L.storage.exportBackup}
+            Icon="download"
             onClick={() => {
               void exportWorld().then((r) => {
                 if (!r.ok) ui.open({ kind: "error", message: r.message });

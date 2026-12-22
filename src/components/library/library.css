@@ -173,7 +173,8 @@
 }
 
 .file-tile-name {
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-caption);
+  line-height: var(--leading-caption-12);
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;

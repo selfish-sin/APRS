@@ -5,6 +5,7 @@
  * 做到第几步存在项目上（project.set_setup_step），随时离开、回来接着做。「下一步」= 存这一步的表再往后走。
  */
 import type { ReactNode } from "react";
+import { Hint } from "@/components/ui/Hint";
 import { Button } from "@/components/ui/Button";
 import { Tag } from "@/components/app/bits";
 import { isAdmin } from "@/domain/commands/core";
@@ -48,10 +49,12 @@ export function ZeroWizard({ project }: { project: ProjectRow }) {
             <span>›</span>
             <span className="num">{project.code}</span>
           </div>
-          <h1 className="t-title-32 wizard-title">
-            <span>{L.wizard.setup}</span> · <U>{project.name}</U> <Tag tone="inverse">{L.zero.short}</Tag>
-          </h1>
-          <p className="muted">{admin ? L.wizard.lead : L.zero.adminOnly}</p>
+          <div className="title-row">
+            <h1 className="t-title-32 wizard-title">
+              <span>{L.wizard.setup}</span> · <U>{project.name}</U> <Tag tone="inverse">{L.zero.short}</Tag>
+            </h1>
+            <Hint>{admin ? L.wizard.lead : L.zero.adminOnly}</Hint>
+          </div>
         </div>
         <div className="page-head-actions">
           <span className="label wizard-saved">{f(L.wizard.savedAt, { at: dateTime(project.updatedAt) })}</span>

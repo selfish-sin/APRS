@@ -8,6 +8,8 @@
  * 导入不改项目；只有管理员（主检查员）能结束一期、拍板。
  */
 import { useMemo, useRef, useState, type ReactNode } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Empty, Tag } from "@/components/app/bits";
@@ -65,10 +67,13 @@ function PeriodList({ project }: { project: ProjectRow }) {
     <section className="card check-periods" aria-labelledby="check-periods-title" data-testid="check-periods">
       <div className="card-head">
         <div className="stack" data-gap="tight">
-          <h2 id="check-periods-title" className="t-section-24">
-            {L.check.periodsTitle}
-          </h2>
-          <p className="label">{L.check.periodsLead}</p>
+          <div className="title-row">
+            <h2 id="check-periods-title" className="t-section-24">
+              <Icon of="calendar" className="h-icon" />
+              {L.check.periodsTitle}
+            </h2>
+            <Hint>{L.check.periodsLead}</Hint>
+          </div>
         </div>
         <div className="stack check-kind" data-gap="tight">
           <span className="t-body-14m" data-testid="check-kind-now">
@@ -274,6 +279,7 @@ function PeriodDetail({ project, periodId }: { project: ProjectRow; periodId: st
             {L.check.back}
           </Link>
           <h2 className="t-section-24">
+            <Icon of="calendar" className="h-icon" />
             <span className="num">{f(L.check.detailTitle, { period: period.id })}</span>
           </h2>
           <span className="row">
@@ -289,24 +295,30 @@ function PeriodDetail({ project, periodId }: { project: ProjectRow; periodId: st
       <div className="check-actions">
         {inspector ? (
           <section className="card" aria-labelledby="check-export-title" data-testid="check-export-card">
-            <h3 id="check-export-title" className="t-heading-18">
-              {L.check.exportTitle}
-            </h3>
-            <p className="label">{L.check.exportLead}</p>
+            <div className="title-row">
+              <h3 id="check-export-title" className="t-heading-18">
+                <Icon of="download" className="h-icon" />
+                {L.check.exportTitle}
+              </h3>
+              <Hint>{L.check.exportLead}</Hint>
+            </div>
             {!al.ended ? <p className="label" data-tone="warning">{L.check.exportOpen}</p> : null}
             <div className="form-actions">
-              <Button Label={L.check.exportGo} Style="Accent" onClick={() => void doExport()} data-testid="check-export" />
+              <Button Label={L.check.exportGo} Icon="download" Style="Accent" onClick={() => void doExport()} data-testid="check-export" />
             </div>
           </section>
         ) : null}
         {inspector ? (
           <section className="card" aria-labelledby="check-import-title" data-testid="check-import-card">
-            <h3 id="check-import-title" className="t-heading-18">
-              {L.check.importTitle}
-            </h3>
-            <p className="label">{L.check.importLead}</p>
+            <div className="title-row">
+              <h3 id="check-import-title" className="t-heading-18">
+                <Icon of="upload" className="h-icon" />
+                {L.check.importTitle}
+              </h3>
+              <Hint>{L.check.importLead}</Hint>
+            </div>
             <div className="form-actions">
-              <Button Label={L.check.importPick} Style="Secondary" onClick={() => fileInput.current?.click()} data-testid="check-import-pick" />
+              <Button Label={L.check.importPick} Icon="upload" Style="Secondary" onClick={() => fileInput.current?.click()} data-testid="check-import-pick" />
             </div>
             <input
               ref={fileInput}
@@ -348,6 +360,7 @@ function PeriodDetail({ project, periodId }: { project: ProjectRow; periodId: st
 
       <section className="card" aria-labelledby="check-sheets-title" data-testid="check-sheets">
         <h3 id="check-sheets-title" className="t-heading-18">
+          <Icon of="checklist" className="h-icon" />
           {L.check.sheetsTitle}
         </h3>
         <ul className="check-sheets">
@@ -521,7 +534,7 @@ function Handling({ row, project, admin, onRule }: { row: AlignRow; project: Pro
         <span className="row">
           {row.cls === "conflict" ? <Button Label={L.check.decide} Size="Small" onClick={() => onRule("decide")} data-testid="check-decide" /> : null}
           {row.written ? <Button Label={L.check.keep} Size="Small" Style="Secondary" onClick={() => onRule("keep")} data-testid="check-keep" /> : null}
-          {row.written ? <Button Label={L.check.undo} Size="Small" Style="Ghost" onClick={() => onRule("undo")} data-testid="check-undo" /> : null}
+          {row.written ? <Button Label={L.check.undo} Icon="return" Size="Small" Style="Ghost" onClick={() => onRule("undo")} data-testid="check-undo" /> : null}
         </span>
       ) : null}
     </span>
@@ -574,7 +587,7 @@ function RuleDialog({ project, period, al, row, action, onClose, log }: { projec
       actions={
         <>
           <Button Label={L.common.cancel} Style="Secondary" onClick={onClose} />
-          <Button Label={action === "undo" ? L.check.undo : L.check.go} onClick={go} data-testid="check-rule-go" />
+          <Button Label={action === "undo" ? L.check.undo : L.check.go} Icon="return" onClick={go} data-testid="check-rule-go" />
         </>
       }
     >
@@ -619,6 +632,7 @@ function ExportPreview({ result }: { result: ExportResult }) {
     <section className="card" aria-labelledby="check-preview-title" data-testid="check-brief-preview">
       <div className="card-head">
         <h3 id="check-preview-title" className="t-heading-18">
+          <Icon of="eye" className="h-icon" />
           {L.check.previewTitle}
         </h3>
         <span className="label" data-uc="">
@@ -631,8 +645,8 @@ function ExportPreview({ result }: { result: ExportResult }) {
             {L.check.exportBlocked}
           </p>
           <div className="row">
-            <Button Label={L.check.copyJson} Size="Small" Style="Secondary" onClick={() => copy(result.json)} />
-            <Button Label={L.check.copyMd} Size="Small" Style="Secondary" onClick={() => copy(result.md)} />
+            <Button Label={L.check.copyJson} Icon="copy" Size="Small" Style="Secondary" onClick={() => copy(result.json)} />
+            <Button Label={L.check.copyMd} Icon="copy" Size="Small" Style="Secondary" onClick={() => copy(result.md)} />
           </div>
           <textarea className="field-control" readOnly rows={4} value={result.json} aria-label={result.jsonName} onFocus={(e) => e.currentTarget.select()} data-testid="check-export-json-text" />
         </div>

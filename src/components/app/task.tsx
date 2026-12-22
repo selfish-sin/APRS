@@ -33,6 +33,7 @@ export function TaskActions({ task, size = "Small" }: { task: TaskRow; size?: "S
       {task.status === "open" ? (
         <Button
           Label={L.task.claim}
+          Icon="contract"
           Size={size}
           Style="Accent"
           onClick={() => {
@@ -41,15 +42,15 @@ export function TaskActions({ task, size = "Small" }: { task: TaskRow; size?: "S
           }}
         />
       ) : null}
-      {inHand && (mine || admin) ? <Button Label={mine ? L.task.submit : L.task.submitFor} Size={size} Style={mine ? "Accent" : "Secondary"} onClick={() => setDialog("submit")} /> : null}
-      {inHand && (mine || admin) ? <Button Label={mine ? L.task.release : L.task.reclaimToAll} Size={size} Style="Secondary" onClick={() => setDialog("release")} /> : null}
+      {inHand && (mine || admin) ? <Button Label={mine ? L.task.submit : L.task.submitFor} Icon="upload" Size={size} Style={mine ? "Accent" : "Secondary"} onClick={() => setDialog("submit")} /> : null}
+      {inHand && (mine || admin) ? <Button Label={mine ? L.task.release : L.task.reclaimToAll} Icon="return" Size={size} Style="Secondary" onClick={() => setDialog("release")} /> : null}
       {review?.ok ? (
         <Link to={`/review?task=${task.id}`} className="ui-button" data-style="Accent" data-size={size}>
           {L.task.goReview}
         </Link>
       ) : null}
-      {canLogWork(task, me.id, admin, submissionsOf(world, task.id).map((s) => s.byMemberId)) ? <Button Label={L.work.logWork} Size={size} Style="Ghost" onClick={() => setDialog("work")} data-testid="task-log-work" /> : null}
-      {admin && (task.status === "open" || task.status === "reclaimed") ? <Button Label={L.task.assign} Size={size} Style="Secondary" onClick={() => setDialog("assign")} /> : null}
+      {canLogWork(task, me.id, admin, submissionsOf(world, task.id).map((s) => s.byMemberId)) ? <Button Label={L.work.logWork} Icon="clock" Size={size} Style="Ghost" onClick={() => setDialog("work")} data-testid="task-log-work" /> : null}
+      {admin && (task.status === "open" || task.status === "reclaimed") ? <Button Label={L.task.assign} Icon="person" Size={size} Style="Secondary" onClick={() => setDialog("assign")} /> : null}
       {admin && task.status === "reclaimed" ? (
         <Button
           Label={L.task.reopen}
@@ -64,6 +65,7 @@ export function TaskActions({ task, size = "Small" }: { task: TaskRow; size?: "S
       {admin && task.status !== "passed" && task.status !== "locked" && task.status !== "reclaimed" ? (
         <Button
           Label={L.task.reclaim}
+          Icon="return"
           Size={size}
           Style="Ghost"
           onClick={() => {
@@ -108,7 +110,7 @@ export function AssignDialog({ view, onClose }: { view: TaskView; onClose: () =>
       actions={
         <>
           <Button Label={L.task.cancel} Style="Secondary" onClick={onClose} />
-          <Button Label={L.task.assign} Style="Accent" onClick={save} />
+          <Button Label={L.task.assign} Icon="person" Style="Accent" onClick={save} />
         </>
       }
     >

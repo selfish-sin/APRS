@@ -3,7 +3,7 @@
  *   用「动画短片 · 标准」模板建项目 → 开局向导：① 介绍 ② 日期 + 关键日（中途离开再回来接着这一步）③ 结构（3 卡）
  *   ④ 人员（2 个成员 + 1 个外部名字，留 1 个缺人）⑤ 开工 → 路线上只有第一批是「可以开始」→
  *   填了人的成员自动报到、能拿到任务单 → 在路线上加一个环节「分镜检查」→ 在 Layout 环节页加 2 卡 → 延期一张任务 →
- *   Layout 验收：打回 1 卡重做、其余验收通过 → 路线上变「已结束 ✓」→ 项目动态里每一步都有记录 → 刷新还在 → 375 宽能用 → 控制台 0 报错。
+ *   Layout 验收：打回 1 卡重做、其余验收通过 → 路线上变「已结束」→ 项目动态里每一步都有记录 → 刷新还在 → 375 宽能用 → 控制台 0 报错。
  * 2 个成员 = 示范制作组里的木星（member01，制作人 → 策划）和栗子（Layout）；外部 = 音响写一个名字；监督（导演）留着缺人。
  */
 import { expect, test } from "@playwright/test";
@@ -190,7 +190,7 @@ test("零日与改项目：模板建项目 → 开局向导五步（离开再回
     await expect(page.getByText(/通过了 C00\d · Layout/).first()).toBeVisible();
   }
 
-  // —— 验收 Layout（环节页的交付物里）：打回 C002 重做，其余验收通过 → 路线上变「已结束 ✓」——
+  // —— 验收 Layout（环节页的交付物里）：打回 C002 重做，其余验收通过 → 路线上变「已结束」——
   stage = await openStage(page, projectPath, "Layout");
   // 交付物块默认是这一环节的交付物墙（§18.6）：一卡一格
   await expect(stage.getByTestId("stage-wall-cell")).toHaveCount(5);
@@ -210,7 +210,7 @@ test("零日与改项目：模板建项目 → 开局向导五步（离开再回
   await accept.getByRole("button", { name: "关上" }).click();
   await open(page, projectPath);
   await expect(await routeRow(page, "Layout")).toHaveAttribute("data-status", "done");
-  await expect((await routeRow(page, "Layout")).getByTestId("route-status")).toContainText("已结束 ✓");
+  await expect((await routeRow(page, "Layout")).getByTestId("route-status")).toContainText("已结束");
 
   // —— 木星那边：C002 回到退回、带意见（原来的活力点不扣）——
   await openGrid(page, projectPath);

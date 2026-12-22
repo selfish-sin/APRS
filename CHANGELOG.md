@@ -3,6 +3,13 @@
 版本号跟着 `package.json` 和 `src-tauri/tauri.conf.json`（读的是同一个）。发布时推一个同名标签（例如 `v1.5.0`）。
 Version numbers follow `package.json` (Tauri reads the same one). Release by pushing a matching tag such as `v1.5.0`.
 
+## 1.7.0 · 2026-12
+
+**界面更轻 · A lighter interface**
+- 导航、标题、按钮、数字格、动态和时间线都配了线条图标，扫一眼能找到。· Navigation, headings, buttons, number tiles and activity lists now have line icons.
+- 「怎么算的 · 为什么」这类说明收进标题旁边的 ⓘ，指上去或点一下就看到；会丢东西、不能撤销、涉及隐私的话照旧直接写着。· How-and-why explanations moved into an ⓘ next to the title. Warnings about losing data, permanent actions and privacy stay on the page.
+- 次要文字统一 12 号；重复的字和符号去掉。· Secondary text is 12px throughout, and repeated words and symbols are gone.
+
 ## 1.6.0 · 2026-12
 
 **连接服务器 · Connect to server**

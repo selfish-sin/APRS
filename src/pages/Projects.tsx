@@ -50,7 +50,6 @@ export function ProjectsPage() {
     <>
       <div className="page-head">
         <div className="page-head-text">
-          <span className="label">{L.project.projects}</span>
           <h1 className="t-title-32">{L.project.projects}</h1>
           {admin ? <p className="label">{L.wizard.newLead}</p> : null}
         </div>

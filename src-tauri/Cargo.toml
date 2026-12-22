@@ -1,6 +1,6 @@
 [package]
 name = "arps-guild"
-version = "1.6.0"
+version = "1.7.0"
 description = "ARPS 制作进行中 · 桌面版"
 edition = "2021"
 

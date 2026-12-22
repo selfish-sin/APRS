@@ -1,7 +1,9 @@
 /**
  * v1.5（SPEC §22）的界面：工种选择 · 工时登记 / 核实 · 项目的「工期」页 · 进度简报。
  */
+import { Hint } from "@/components/ui/Hint";
 import { useMemo, useState } from "react";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -297,19 +299,25 @@ export function WorkTab({ projectId }: { projectId: Id }) {
   return (
     <section className="card" aria-labelledby="work-title" data-testid="work-tab">
       <div className="row" data-justify="between">
-        <h2 id="work-title" className="t-section-24">
-          {L.work.workTitle}
-        </h2>
-        <Button Label={L.work.exportXlsx} Size="Small" Style="Secondary" onClick={exportIt} data-testid="work-export" />
+        <div className="title-row">
+          <h2 id="work-title" className="t-section-24">
+            <Icon of="clock" className="h-icon" />
+            {L.work.workTitle}
+          </h2>
+          <Hint>
+            {L.work.workLead}
+            <br />
+            {L.work.workRules}
+          </Hint>
+        </div>
+        <Button Label={L.work.exportXlsx} Icon="download" Size="Small" Style="Secondary" onClick={exportIt} data-testid="work-export" />
       </div>
-      <p className="label">{L.work.workLead}</p>
-      <p className="label">{L.work.workRules}</p>
       <div className="stats">
-        <Stat label={L.work.estimate} value={h(t.estimate)} />
-        <Stat label={L.work.loggedH} value={h(t.logged)} />
-        <Stat label={L.work.checked} value={h(t.checked)} />
-        <Stat label={L.work.flags} value={f(L.work.tasksFlagged, { n: t.flagged })} testId="work-flagged" />
-        <Stat label={L.work.filterUnlogged} value={f(L.work.tasksN, { n: t.unlogged })} />
+        <Stat label={L.work.estimate} icon="layers" value={h(t.estimate)} />
+        <Stat label={L.work.loggedH} icon="clock" value={h(t.logged)} />
+        <Stat label={L.work.checked} icon="check" value={h(t.checked)} />
+        <Stat label={L.work.flags} icon="alert" value={f(L.work.tasksFlagged, { n: t.flagged })} testId="work-flagged" />
+        <Stat label={L.work.filterUnlogged} icon="question" value={f(L.work.tasksN, { n: t.unlogged })} />
       </div>
       <div className="chips" role="group">
         {(["all", "flagged", "unlogged", "checked"] as WorkFilter[]).map((k) => (
@@ -388,7 +396,7 @@ export function WorkTab({ projectId }: { projectId: Id }) {
                     </td>
                     <td>
                       <div className="row" data-wrap="yes">
-                        {canLogWork(w.task, me.id, admin, subsBy) ? <Button Label={L.work.logWork} Size="Small" Style="Ghost" onClick={() => setLogging(w.task.id)} /> : null}
+                        {canLogWork(w.task, me.id, admin, subsBy) ? <Button Label={L.work.logWork} Icon="clock" Size="Small" Style="Ghost" onClick={() => setLogging(w.task.id)} /> : null}
                         {reviewer ? <Button Label={L.work.confirm} Size="Small" Style="Secondary" onClick={() => setConfirming(w)} data-testid="work-confirm" /> : null}
                       </div>
                     </td>
@@ -416,6 +424,7 @@ export function MemberWorkCard({ memberId, self }: { memberId: Id; self: boolean
   return (
     <section className="card" aria-labelledby="mywork-title" data-testid="member-work">
       <h2 id="mywork-title" className="t-heading-18">
+        <Icon of="clock" className="h-icon" />
         {self ? L.work.myWork : L.work.memberWork}
       </h2>
       {list.length === 0 ? (
@@ -423,9 +432,9 @@ export function MemberWorkCard({ memberId, self }: { memberId: Id; self: boolean
       ) : (
         <>
           <div className="stats">
-            <Stat label={L.work.thisMonth} value={f(L.work.h, { n: num(sum(list.filter((x) => x.entry.date.startsWith(month)))) })} />
-            <Stat label={L.work.total} value={f(L.work.h, { n: num(sum(list)) })} />
-            <Stat label={L.work.date} value={f(L.work.daysN, { n: days })} />
+            <Stat label={L.work.thisMonth} icon="calendar" value={f(L.work.h, { n: num(sum(list.filter((x) => x.entry.date.startsWith(month)))) })} />
+            <Stat label={L.work.total} icon="clock" value={f(L.work.h, { n: num(sum(list)) })} />
+            <Stat label={L.work.date} icon="calendar" value={f(L.work.daysN, { n: days })} />
           </div>
           <ul className="list">
             {list.slice(0, 8).map(({ taskId, entry }) => {
@@ -505,17 +514,17 @@ export function BriefDialog({ projectId, onClose }: { projectId: Id; onClose: ()
       actions={
         <>
           <Button Label={L.work.close} Style="Secondary" onClick={onClose} />
-          <Button Label={L.work.copyText} Style="Secondary" onClick={copy} data-testid="brief-copy" />
-          <Button Label={L.work.exportXlsx} Style="Accent" onClick={exportIt} data-testid="brief-export" />
+          <Button Label={L.work.copyText} Icon="copy" Style="Secondary" onClick={copy} data-testid="brief-copy" />
+          <Button Label={L.work.exportXlsx} Icon="download" Style="Accent" onClick={exportIt} data-testid="brief-export" />
         </>
       }
     >
       <div className="stack" data-gap="small" data-testid="brief">
         <div className="stats">
-          <Stat label={L.work.phaseNow} value={L.work.phase[b.phase]} testId="brief-phase" />
-          <Stat label={L.work.overallLabel} value={pct(overall)} />
-          <Stat label={L.work.lastEntry} value={b.lastDate ? monthDay(b.lastDate) : L.work.lastEntryNone} testId="brief-last" />
-          <Stat label={L.work.sinceLabel} value={b.sinceLast === null ? "—" : b.sinceLast === 0 ? L.work.today : f(L.work.daysAgo, { n: b.sinceLast })} />
+          <Stat label={L.work.phaseNow} icon="workflow" value={L.work.phase[b.phase]} testId="brief-phase" />
+          <Stat label={L.work.overallLabel} icon="clock" value={pct(overall)} />
+          <Stat label={L.work.lastEntry} icon="calendar" value={b.lastDate ? monthDay(b.lastDate) : L.work.lastEntryNone} testId="brief-last" />
+          <Stat label={L.work.sinceLabel} icon="calendar" value={b.sinceLast === null ? "—" : b.sinceLast === 0 ? L.work.today : f(L.work.daysAgo, { n: b.sinceLast })} />
         </div>
         <div className="brief-phases">
           {b.phases.map((p) => (
@@ -578,6 +587,7 @@ export function ExportAllBriefs() {
     <>
       <Button
         Label={L.work.exportAll}
+        Icon="download"
         Style="Secondary"
         data-testid="brief-export-all"
         onClick={async () => {

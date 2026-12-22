@@ -3,6 +3,8 @@
  *   环节（默认）· 卡 × 环节（原来的三关地图 + 网格）· 排期 · 资料库 · 项目动态 · 项目档案。
  * 零日的项目进开局向导（§17.4）。点路线上任何一行 → 第二层环节页。
  */
+import { Hint } from "@/components/ui/Hint";
+import { Icon, type IconName } from "@/components/ui/icons";
 import { SpecialPanel } from "@/components/app/special";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -37,6 +39,7 @@ import { NotFound } from "./NotFound";
 const FILTERS: GridFilter[] = ["all", "mine", "review", "stuck"];
 export const PROJECT_TABS = ["route", "grid", "schedule", "work", "library", "activity", "profile", "audit"] as const;
 export type ProjectTab = (typeof PROJECT_TABS)[number];
+const TAB_ICON: Record<ProjectTab, IconName> = { route: "workflow", grid: "grid", schedule: "calendar", work: "clock", library: "folder", activity: "pulse", profile: "contract", audit: "checklist" };
 
 export function ProjectPage() {
   const { world, me, now } = useGuild();
@@ -103,14 +106,15 @@ export function ProjectPage() {
               {L.project.feishuRoot}
             </a>
           ) : null}
-          <Button Label={L.work.brief} Style="Secondary" onClick={() => setBriefing(true)} data-testid="brief-open" />
-          <Button Label={L.project.exportReport} Style="Secondary" onClick={() => setReporting(true)} data-testid="report-open" />
+          <Button Label={L.work.brief} Icon="page" Style="Secondary" onClick={() => setBriefing(true)} data-testid="brief-open" />
+          <Button Label={L.project.exportReport} Icon="download" Style="Secondary" onClick={() => setReporting(true)} data-testid="report-open" />
         </div>
       </div>
 
       <div className="tabs project-tabs" role="tablist" aria-label={L.project.views}>
         {tabs.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => navigate(tabHref(t), { replace: !(t === "audit" || inAudit) })} data-testid={`ptab-${t}`}>
+            <Icon of={TAB_ICON[t]} />
             {label[t]}
           </button>
         ))}
@@ -121,13 +125,16 @@ export function ProjectPage() {
       {tab === "grid" ? <GridTab project={project} /> : null}
       {tab === "schedule" ? (
         <section className="card" aria-labelledby="schedule-title">
-          <h2 id="schedule-title" className="t-section-24">
-            {L.project.scheduleTitle}
-          </h2>
-          <p className="label">
-            {L.project.scheduleLead}
-            {admin ? L.project.scheduleAdmin : ""}
-          </p>
+          <div className="title-row">
+            <h2 id="schedule-title" className="t-section-24">
+              <Icon of="calendar" className="h-icon" />
+              {L.project.scheduleTitle}
+            </h2>
+            <Hint>
+              {L.project.scheduleLead}
+              {admin ? L.project.scheduleAdmin : ""}
+            </Hint>
+          </div>
           <ScheduleView projectId={project.id} />
         </section>
       ) : null}
@@ -184,6 +191,7 @@ function GridTab({ project }: { project: ProjectRow }) {
       <section className="stack" data-gap="small" aria-labelledby="map-title">
         <div className="card-head">
           <h2 id="map-title" className="t-section-24">
+            <Icon of="workflow" className="h-icon" />
             {rich(L.project.mapTitle, { pct: <span className="num">{Math.round(pipeline.progress * 100)}%</span> })}
           </h2>
           <MapLegend />
@@ -194,6 +202,7 @@ function GridTab({ project }: { project: ProjectRow }) {
       <section className="card" aria-labelledby="grid-title">
         <div className="card-head">
           <h2 id="grid-title" className="t-section-24">
+            <Icon of="grid" className="h-icon" />
             {f(L.project.gridTitle, { unit: L.project.gridUnit[project.group] })}
           </h2>
           <div className="chips" role="tablist" aria-label={L.project.filter}>
@@ -258,6 +267,7 @@ function ActivityTab({ project }: { project: ProjectRow }) {
     <>
       <section className="card" aria-labelledby="pthreads-title">
         <h2 id="pthreads-title" className="t-heading-18">
+          <Icon of="chat" className="h-icon" />
           {L.project.threadsTitle} <span className="count">{threads.length}</span>
         </h2>
         <ProjectThreadComposer projectId={project.id} />

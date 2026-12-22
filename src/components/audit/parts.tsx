@@ -52,13 +52,16 @@ export function MarkIcon({ mark, size = 12 }: { mark: DeliveryMark; size?: numbe
   }
 }
 
+/** 旁边已经有图形了，字后面的 ✓ ⚠ 就不再写一遍。 */
+const wordOnly = (s: string) => s.replace(/\s*[✓⚠]$/u, "");
+
 /** 格子右上角的状态小标：字 + 颜色 + 图形；compact = 只有图形（小格子）。 */
 export function AuditBadge({ mark, compact = false, children }: { mark: DeliveryMark; compact?: boolean; children?: ReactNode }) {
   const { L } = useI18n();
   return (
     <span className="audit-badge" data-mark={mark} data-compact={compact ? "yes" : undefined} title={compact ? L.audit.mark[mark] : undefined} aria-label={compact ? L.audit.mark[mark] : undefined} data-testid="audit-badge">
       <MarkIcon mark={mark} />
-      {compact ? null : <span>{children ?? L.audit.mark[mark]}</span>}
+      {compact ? null : <span>{children ?? wordOnly(L.audit.mark[mark])}</span>}
     </span>
   );
 }

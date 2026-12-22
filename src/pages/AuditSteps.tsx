@@ -5,6 +5,7 @@
  *   写回：先列清单（核实 · 补录 · 打回 · 加卡 · 不动），点「写回」才改项目；写回以后能整批撤销、能和上一次比。
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Tag } from "@/components/app/bits";
 import { AuditBadge, NameSegs, Thumb } from "@/components/audit/parts";
@@ -331,7 +332,10 @@ export function ReviewStep({ project, audit, c, onWrite }: { project: ProjectRow
           <span className="label audit-keys">{L.audit.keys}</span>
         </section>
         <aside className="card audit-next" data-testid="review-next">
-          <h3 className="t-heading-18">{L.audit.upNext}</h3>
+          <h3 className="t-heading-18">
+            <Icon of="checklist" className="h-icon" />
+            {L.audit.upNext}
+          </h3>
           {upNext.length ? (
             <ul>
               {upNext.map((q) => (
@@ -488,7 +492,10 @@ function BulkConfirm({ c, items, onDone, audit, group }: { c: AuditCheck; items:
   void c;
   return (
     <section className="card" data-testid="bulk-confirm">
-      <h3 className="t-section-24">{f(L.audit.bulkTitle, { n: items.length })}</h3>
+      <h3 className="t-section-24">
+        <Icon of="checklist" className="h-icon" />
+        {f(L.audit.bulkTitle, { n: items.length })}
+      </h3>
       <p className="label">{L.audit.bulkLead}</p>
       <div className="audit-bulk-grid">
         {items.map((q) => {
@@ -616,6 +623,7 @@ export function WriteStep({ project, audit, c, onBack }: { project: ProjectRow; 
           <section className="card" data-testid="write-backfill">
             <div className="card-head">
               <h3 className="t-heading-18">
+                <Icon of="upload" className="h-icon" />
                 {f(L.audit.backfillTitle, { n: plan.backfill.length })} <span className="label">{L.audit.backfillSub}</span>
               </h3>
               <span className="label">{L.audit.backfillMark}</span>
@@ -660,7 +668,10 @@ export function WriteStep({ project, audit, c, onBack }: { project: ProjectRow; 
           {admin ? (
             <div className="audit-write-opts">
             <section className="card">
-              <h3 className="t-heading-18">{L.audit.whoTitle}</h3>
+              <h3 className="t-heading-18">
+                <Icon of="people" className="h-icon" />
+                {L.audit.whoTitle}
+              </h3>
               {(["none", "pick"] as const).map((k) => (
                 <label key={k} className="audit-radio" data-on={whoMode === k ? "yes" : undefined}>
                   <input type="radio" name="audit-who" checked={whoMode === k} onChange={() => setWhoMode(k)} data-testid={`who-${k}`} />
@@ -672,7 +683,10 @@ export function WriteStep({ project, audit, c, onBack }: { project: ProjectRow; 
               ))}
             </section>
             <section className="card">
-              <h3 className="t-heading-18">{L.audit.pointsTitle}</h3>
+              <h3 className="t-heading-18">
+                <Icon of="clock" className="h-icon" />
+                {L.audit.pointsTitle}
+              </h3>
               <label className="audit-check-row">
                 <input type="checkbox" checked={points} onChange={(ev) => setPoints(ev.target.checked)} data-testid="write-points" />
                 <span className="stack" data-gap="tight">
@@ -711,6 +725,7 @@ export function WriteStep({ project, audit, c, onBack }: { project: ProjectRow; 
           {plan.newer.length ? (
             <section className="card" data-testid="write-newer">
               <h3 className="t-heading-18">
+                <Icon of="trend" className="h-icon" />
                 {f(L.audit.newerTitle, { n: plan.newer.length })} <span className="label">{L.audit.newerEg}</span>
               </h3>
               <div className="row">
@@ -726,7 +741,10 @@ export function WriteStep({ project, audit, c, onBack }: { project: ProjectRow; 
         </div>
         <div className="stack">
           <section className="card" data-testid="write-redo">
-            <h3 className="t-heading-18">{f(L.audit.redoTitle, { n: plan.redo.length, m: plan.addCuts.length })}</h3>
+            <h3 className="t-heading-18">
+              <Icon of="return" className="h-icon" />
+              {f(L.audit.redoTitle, { n: plan.redo.length, m: plan.addCuts.length })}
+            </h3>
             {plan.redo.length || plan.addCuts.length ? (
               <ul className="audit-redo">
                 {plan.redo.map((r) => (
@@ -750,7 +768,10 @@ export function WriteStep({ project, audit, c, onBack }: { project: ProjectRow; 
           </section>
           {conflicts.length ? <ConflictCard project={project} conflicts={conflicts} resolve={resolve} canPick={admin} onPick={(taskId, v) => setResolve((x) => ({ ...x, [taskId]: v }))} /> : null}
           <section className="card" data-testid="write-after">
-            <h3 className="t-heading-18">{L.audit.afterTitle}</h3>
+            <h3 className="t-heading-18">
+              <Icon of="checklist" className="h-icon" />
+              {L.audit.afterTitle}
+            </h3>
             <p className="label">{f(L.audit.afterLead, { date: monthDay(localDate(audit.at)), verify: plan.verify.length, backfill: plan.backfill.length, redo: plan.redo.length })}</p>
             <p className="label">{L.audit.afterUndo}</p>
             {audit.handedIn ? (
@@ -792,7 +813,10 @@ function ConflictCard({ project, conflicts, resolve, canPick, onPick }: { projec
   return (
     <section className="card" data-testid="write-conflicts">
       <div className="stack" data-gap="tight">
-        <h3 className="t-heading-18">{f(L.audit.conflictTitle, { n: conflicts.length })}</h3>
+        <h3 className="t-heading-18">
+          <Icon of="alert" className="h-icon" />
+          {f(L.audit.conflictTitle, { n: conflicts.length })}
+        </h3>
         <span className="label">{canPick ? L.audit.conflictLead : L.audit.conflictLeadMember}</span>
       </div>
       <ul className="audit-conflicts">
@@ -852,7 +876,10 @@ function CompareCard({ compare }: { compare: ReturnType<typeof compareAudits> })
   const { L, f, monthDay } = useI18n();
   return (
     <section className="card" data-testid="audit-compare">
-      <h3 className="t-heading-18">{L.audit.compareTitle}</h3>
+      <h3 className="t-heading-18">
+        <Icon of="checklist" className="h-icon" />
+        {L.audit.compareTitle}
+      </h3>
       <p className="label" data-testid="audit-compare-line">
         {compare ? f(L.audit.compareLine, { date: monthDay(localDate(compare.prev.at)), added: compare.added, gone: compare.gone, updated: compare.updated }) : L.audit.compareNone}
       </p>
@@ -876,7 +903,10 @@ function WrittenView({ project, audit, compare }: { project: ProjectRow; audit: 
   return (
     <div className="audit-write">
       <section className="card" data-testid="written-card">
-        <h3 className="t-section-24">{L.audit.writtenTitle}</h3>
+        <h3 className="t-section-24">
+          <Icon of="check" className="h-icon" />
+          {L.audit.writtenTitle}
+        </h3>
         <p className="t-body-14m" data-testid="written-line">
           {f(L.audit.writtenLine, w.counts)}
         </p>
@@ -897,7 +927,10 @@ function WrittenView({ project, audit, compare }: { project: ProjectRow; audit: 
       <div className="stack">
         {pv ? (
           <section className="card" data-testid="undo-card">
-            <h3 className="t-heading-18">{L.audit.undoTitle}</h3>
+            <h3 className="t-heading-18">
+              <Icon of="return" className="h-icon" />
+              {L.audit.undoTitle}
+            </h3>
             <p className="label">{f(L.audit.undoCan, { n: pv.revert.length })}</p>
             {pv.kept.length ? (
               <>

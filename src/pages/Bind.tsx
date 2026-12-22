@@ -6,6 +6,7 @@
  *   - 连不上、这台设备上也没存过：说一句，给「再试一次」。
  */
 import { useState } from "react";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/app/bits";
 import type { DomainError } from "@/domain/commands";
@@ -49,7 +50,10 @@ export function BindPage({ home = "/hall" }: { home?: string }) {
   if (server.unreachable) {
     body = (
       <section className="card bind-state" data-testid="bind-offline">
-        <h2 className="t-heading-18">{L.server.offlineTitle}</h2>
+        <h2 className="t-heading-18">
+          <Icon of="globe" className="h-icon" />
+          {L.server.offlineTitle}
+        </h2>
         <p className="muted">{L.server.offlineLead}</p>
         <div className="form-actions">
           <Button Label={L.server.retry} Style="Accent" onClick={() => void server.retry()} />
@@ -59,7 +63,10 @@ export function BindPage({ home = "/hall" }: { home?: string }) {
   } else if (setup === "uninitialized") {
     body = (
       <section className="card bind-state" data-testid="bind-uninitialized">
-        <h2 className="t-heading-18">{L.server.uninitTitle}</h2>
+        <h2 className="t-heading-18">
+          <Icon of="alert" className="h-icon" />
+          {L.server.uninitTitle}
+        </h2>
         <p className="muted">{L.server.uninitLead}</p>
       </section>
     );
@@ -138,7 +145,10 @@ export function ServerLoading() {
       <div className="door-inner" style={{ maxWidth: 560 }}>
         {server && !server.status.online ? (
           <section className="card bind-state" data-testid="bind-offline">
-            <h2 className="t-heading-18">{L.server.offlineTitle}</h2>
+            <h2 className="t-heading-18">
+              <Icon of="globe" className="h-icon" />
+              {L.server.offlineTitle}
+            </h2>
             <p className="muted">{L.server.offlineLead}</p>
             <div className="form-actions">
               <Button Label={L.server.retry} Style="Accent" onClick={() => server.syncNow()} />

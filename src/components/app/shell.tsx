@@ -4,7 +4,7 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { Toast } from "@/components/ui/Toast";
-import { ArtworkIcon, EyeIcon, HomeIcon, MoreIcon, PeopleIcon, WorkflowIcon } from "@/components/ui/icons";
+import { EyeIcon, FolderIcon, HomeIcon, Icon, MoreIcon, TrendIcon, WorkflowIcon, type IconName } from "@/components/ui/icons";
 import { WorldMenu } from "@/components/storage";
 import { isAdmin, isReviewer } from "@/domain/commands/core";
 import { LangSwitch, U, useI18n } from "@/i18n/I18n";
@@ -21,6 +21,7 @@ import { ServerSyncStrip } from "./sync";
 
 interface NavItem {
   to: string;
+  icon: IconName;
   label: string;
   match: (path: string) => boolean;
   badge?: number;
@@ -55,18 +56,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const currentProject: Id | null = seg[1] === "project" ? seg[2] ?? null : seg[1] === "cut" ? world.cuts[seg[2]]?.projectId ?? null : null;
   const list = projectsOf(world);
   const items: NavItem[] = [
-    { to: "/hall", label: L.nav.hall, match: isHall, badge: inbox || undefined },
-    { to: "/enroll", label: L.nav.enroll, match: (p) => p.startsWith("/enroll") },
-    { to: "/projects", label: L.nav.projects, match: (p) => p.startsWith("/projects") || (isProjects(p) && !currentProject) },
-    { to: "/library", label: L.nav.library, match: isLibrary, count: fileCount ? String(fileCount) : undefined, testId: "nav-library" },
-    ...(reviewer ? [{ to: "/review", label: L.nav.review, match: isReview, badge: queue || undefined }] : []),
-    ...(isAdmin(me) ? [{ to: "/admin", label: L.nav.admin, match: (p: string) => p.startsWith("/admin") }] : []),
-    { to: "/members", label: L.nav.members, match: (p) => p.startsWith("/members") || (p.startsWith("/member/") && !p.endsWith(me.id)) },
-    { to: "/me", label: L.nav.me, match: isMine },
-    { to: "/backup", label: L.nav.backup, match: (p) => p.startsWith("/backup") },
+    { to: "/hall", icon: "home", label: L.nav.hall, match: isHall, badge: inbox || undefined },
+    { to: "/enroll", icon: "flag", label: L.nav.enroll, match: (p) => p.startsWith("/enroll") },
+    { to: "/projects", icon: "workflow", label: L.nav.projects, match: (p) => p.startsWith("/projects") || (isProjects(p) && !currentProject) },
+    { to: "/library", icon: "folder", label: L.nav.library, match: isLibrary, count: fileCount ? String(fileCount) : undefined, testId: "nav-library" },
+    ...(reviewer ? [{ to: "/review", icon: "eye" as const, label: L.nav.review, match: isReview, badge: queue || undefined }] : []),
+    ...(isAdmin(me) ? [{ to: "/admin", icon: "sliders" as const, label: L.nav.admin, match: (p: string) => p.startsWith("/admin") }] : []),
+    { to: "/members", icon: "people", label: L.nav.members, match: (p) => p.startsWith("/members") || (p.startsWith("/member/") && !p.endsWith(me.id)) },
+    { to: "/me", icon: "trend", label: L.nav.me, match: isMine },
+    { to: "/backup", icon: "archive", label: L.nav.backup, match: (p) => p.startsWith("/backup") },
     // 网页上看每台电脑的本地版本；桌面版上连服务器（SPEC §27）
-    ...(server ? [{ to: "/local", label: L.nav.local, match: (p: string) => p.startsWith("/local"), testId: "nav-local" }] : []),
-    ...(link ? [{ to: "/link", label: L.nav.link, match: (p: string) => p.startsWith("/link"), testId: "nav-link" }] : []),
+    ...(server ? [{ to: "/local", icon: "monitor" as const, label: L.nav.local, match: (p: string) => p.startsWith("/local"), testId: "nav-local" }] : []),
+    ...(link ? [{ to: "/link", icon: "link" as const, label: L.nav.link, match: (p: string) => p.startsWith("/link"), testId: "nav-link" }] : []),
   ];
   const onTabPage = isHall(route.path) || isProjects(route.path) || isLibrary(route.path) || (reviewer ? isReview(route.path) : isMine(route.path));
   return (
@@ -103,6 +104,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {items.map((item) => (
             <div key={item.to} className="nav-group">
               <Link to={item.to} aria-current={item.match(route.path) ? "page" : undefined} data-testid={item.testId}>
+                <Icon of={item.icon} size={18} />
                 {item.label}
                 {item.badge ? (
                   <span className="nav-badge" aria-label={f(L.nav.badge, { n: item.badge })}>
@@ -165,11 +167,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <nav className="tabbar" aria-label={L.nav.tabs}>
         <Tab to="/hall" label={L.nav.hall} icon={<HomeIcon />} current={!navOpen && isHall(route.path)} badge={inbox} testId="tab-hall" />
         <Tab to="/projects" label={L.nav.projects} icon={<WorkflowIcon />} current={!navOpen && isProjects(route.path)} testId="tab-projects" />
-        <Tab to="/library" label={L.nav.library} icon={<ArtworkIcon />} current={!navOpen && isLibrary(route.path)} testId="tab-library" />
+        <Tab to="/library" label={L.nav.library} icon={<FolderIcon />} current={!navOpen && isLibrary(route.path)} testId="tab-library" />
         {reviewer ? (
           <Tab to="/review" label={L.nav.review} icon={<EyeIcon />} current={!navOpen && isReview(route.path)} badge={queue} testId="tab-review" />
         ) : (
-          <Tab to="/me" label={L.nav.tabMine} icon={<PeopleIcon />} current={!navOpen && isMine(route.path)} testId="tab-me" />
+          <Tab to="/me" label={L.nav.tabMine} icon={<TrendIcon />} current={!navOpen && isMine(route.path)} testId="tab-me" />
         )}
         <button type="button" className="tab" aria-expanded={navOpen} aria-current={navOpen || !onTabPage ? "page" : undefined} onClick={() => setNavOpen((v) => !v)} data-testid="tab-more">
           <MoreIcon />

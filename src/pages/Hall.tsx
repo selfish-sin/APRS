@@ -1,5 +1,7 @@
 /** P2 大厅：概要一行 · 身份卡 · 当前任务单（黑卡）· 手上的任务 · 交上去等审的 · 等我处理（按种类分组，每行带动作）· 制作组动态。 */
+import { commandIcon } from "@/components/app/commandIcon";
 import { useMemo, useState } from "react";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { Empty, Level, MemberAvatar, Stat, XpBar } from "@/components/app/bits";
@@ -48,7 +50,6 @@ export function HallPage() {
     <>
       <div className="page-head">
         <div className="page-head-text">
-          <span className="label">{L.hall.title}</span>
           <h1 className="t-title-32">{rich(L.hall.hello, { name: <U>{me.nickname}</U> })}</h1>
           <span className="muted" data-testid="hall-summary">
             {f(L.hall.summary, { day: day(todayOf(world)), hand: inHand.length })}
@@ -58,13 +59,15 @@ export function HallPage() {
         <div className="page-head-actions">
           {canReview ? (
             <Link to="/review" className="ui-button" data-style="Secondary" data-size="Medium">
+              <Icon of="eye" />
               {f(L.hall.reviewDesk, { n: myQueue })}
             </Link>
           ) : null}
           <Link to="/enroll" className="ui-button" data-style={enrolled ? "Secondary" : "Accent"} data-size="Medium" data-testid="hall-enroll">
+            <Icon of="flag" />
             {L.hall.goEnroll}
           </Link>
-          {enrolled ? <Button Label={L.hall.claim} Style="Accent" onClick={claim} data-testid="claim" /> : null}
+          {enrolled ? <Button Label={L.hall.claim} Icon="contract" Style="Accent" onClick={claim} data-testid="claim" /> : null}
         </div>
       </div>
 
@@ -74,13 +77,17 @@ export function HallPage() {
             <QuestCard quest={current} />
           ) : (
             <section className="card" aria-label={L.hall.currentQuest}>
-              <h2 className="t-heading-18">{L.hall.noQuest}</h2>
+              <h2 className="t-heading-18">
+                <Icon of="inbox" className="h-icon" />
+                {L.hall.noQuest}
+              </h2>
               <Empty
                 action={
                   enrolled ? (
-                    <Button Label={L.hall.claim} Style="Accent" onClick={claim} />
+                    <Button Label={L.hall.claim} Icon="contract" Style="Accent" onClick={claim} />
                   ) : (
                     <Link to="/enroll" className="ui-button" data-style="Accent" data-size="Medium">
+                      <Icon of="flag" />
                       {L.hall.goEnrollStage}
                     </Link>
                   )
@@ -93,6 +100,7 @@ export function HallPage() {
           {quests.length > 1 ? (
             <section className="stack" data-gap="small" aria-label={L.hall.otherQuests}>
               <h2 className="t-heading-18">
+                <Icon of="contract" className="h-icon" />
                 {L.hall.myQuests} <span className="count">{quests.length}</span>
               </h2>
               {quests.map((q) => (
@@ -105,6 +113,7 @@ export function HallPage() {
             <section className="card" aria-labelledby="waiting-title" data-testid="hall-waiting">
               <div className="card-head">
                 <h2 id="waiting-title" className="t-heading-18">
+                  <Icon of="clock" className="h-icon" />
                   {L.hall.waitingTitle}
                 </h2>
                 <span className="label num">{waiting.length}</span>
@@ -154,9 +163,9 @@ export function HallPage() {
               </div>
               <XpBar points={growth.points} level={growth.level} />
               <div className="stats">
-                <Stat label={L.hall.weekPoints} value={formatPoints(growth.weekPoints)} />
-                <Stat label={L.hall.mainStage} value={growth.mainStage ? stageEl(growth.mainStage.group, { templateKey: growth.mainStage.key, name: growth.mainStage.name }) : L.hall.none} zh />
-                <Stat label={L.hall.onTime} value={growth.onTime.rate === null ? "—" : `${Math.round(growth.onTime.rate * 100)}%`} />
+                <Stat label={L.hall.weekPoints} icon="bolt" value={formatPoints(growth.weekPoints)} />
+                <Stat label={L.hall.mainStage} icon="workflow" value={growth.mainStage ? stageEl(growth.mainStage.group, { templateKey: growth.mainStage.key, name: growth.mainStage.name }) : L.hall.none} zh />
+                <Stat label={L.hall.onTime} icon="clock" value={growth.onTime.rate === null ? "—" : `${Math.round(growth.onTime.rate * 100)}%`} />
               </div>
               <Link to="/me" className="label">
                 {L.hall.myGrowth}
@@ -175,14 +184,16 @@ export function HallPage() {
 
           <section className="card" aria-labelledby="feed-title">
             <h2 id="feed-title" className="t-heading-18">
+              <Icon of="pulse" className="h-icon" />
               {L.hall.feed}
             </h2>
             {feed.length === 0 ? (
               <Empty>{L.hall.feedEmpty}</Empty>
             ) : (
-              <ul className="list">
+              <ul className="list feed">
                 {feed.map((item) => (
                   <li key={item.entry.id}>
+                    <Icon of={commandIcon(item.entry.command)} />
                     <div className="list-main">
                       <span className="break">{ph(item.phrase)}</span>
                     </div>

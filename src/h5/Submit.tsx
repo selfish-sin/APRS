@@ -174,7 +174,7 @@ export function SubmitPage() {
     <div className="stack">
       <div className="stack" data-gap="small">
         <h1 className="t-section-24">{L.h5.submitTitle}</h1>
-        <p className="muted">{L.h5.submitLead}</p>
+        <p className="label">{L.h5.submitLead}</p>
       </div>
       <form
         className="card"
@@ -195,7 +195,7 @@ export function SubmitPage() {
           <span className="field-label">{L.h5.pickFile}</span>
           {/* 浏览器自带的文件按钮文字跟系统语言走（中文界面里会出现 Choose File），所以藏起来，用自己的按钮。 */}
           <span className="row">
-            <Button Label={read ? L.h5.changeFile : L.h5.pickFile} Size="Small" Style="Secondary" disabled={reading} onClick={() => input.current?.click()} data-testid="h5-file-button" />
+            <Button Label={read ? L.h5.changeFile : L.h5.pickFile} Icon="upload" Size="Small" Style="Secondary" disabled={reading} onClick={() => input.current?.click()} data-testid="h5-file-button" />
           </span>
           <input
             ref={input}
@@ -254,7 +254,7 @@ export function SubmitPage() {
           </p>
         ) : null}
         <div className="form-actions">
-          <Button Label={L.h5.submitGo} Style="Accent" type="submit" disabled={busy || reading} data-testid="h5-submit" />
+          <Button Label={L.h5.submitGo} Icon="upload" Style="Accent" type="submit" disabled={busy || reading} data-testid="h5-submit" />
         </div>
       </form>
     </div>

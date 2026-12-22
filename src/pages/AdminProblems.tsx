@@ -1,5 +1,7 @@
 /** 管理「排错」（SPEC §27.6）：连着的电脑自查出来的 · 程序自己记下来的错。 */
 import { useCallback, useEffect, useState } from "react";
+import { Hint } from "@/components/ui/Hint";
+import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Empty, Tag, copyText } from "@/components/app/bits";
 import type { DomainError } from "@/domain/commands";
@@ -32,7 +34,10 @@ export function ProblemsTab() {
   return (
     <div className="stack">
       <section className="card" aria-label={L.link.computerChecks} data-testid="computer-checks">
-        <h2 className="t-heading-18">{L.link.computerChecks}</h2>
+        <h2 className="t-heading-18">
+          <Icon of="monitor" className="h-icon" />
+          {L.link.computerChecks}
+        </h2>
         {bad.length ? (
           bad.map((d) => (
             <div key={d.id} className="stack" data-gap="small">
@@ -47,10 +52,13 @@ export function ProblemsTab() {
         )}
       </section>
       <section className="card" aria-label={L.link.problemsTitle} data-testid="problems">
-        <h2 className="t-heading-18">
-          {L.link.problemsTitle} <span className="count">{problems?.length ?? 0}</span>
-        </h2>
-        <p className="muted">{L.link.problemsLead}</p>
+        <div className="title-row">
+          <h2 className="t-heading-18">
+            <Icon of="alert" className="h-icon" />
+            {L.link.problemsTitle} <span className="count">{problems?.length ?? 0}</span>
+          </h2>
+          <Hint>{L.link.problemsLead}</Hint>
+        </div>
         {error ? <p className="error-text">{err(error)}</p> : null}
         {problems && !problems.length ? <Empty>{L.link.problemsEmpty}</Empty> : null}
         <ul className="list">
@@ -67,6 +75,7 @@ export function ProblemsTab() {
               <Tag>{p.where === "desktop" ? L.link.whereDesktop : L.link.whereWeb}</Tag>
               <Button
                 Label={L.link.copyProblem}
+                Icon="copy"
                 Size="Small"
                 Style="Ghost"
                 onClick={() => void copyText([p.message, p.where, p.page, p.version, `×${p.count}`, p.last_at].filter(Boolean).join("\n")).then((ok) => ok && notify(L.link.copied, "Neutral"))}

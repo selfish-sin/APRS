@@ -123,6 +123,7 @@ export function LoginPage() {
             <Button Label={busy ? L.entry.checking : base === "demo" ? L.entry.demoEnterAs : L.entry.signIn} Style="Accent" type="submit" disabled={busy || !list.length} data-testid="login-submit" />
             <Button
               Label={L.entry.otherGuild}
+              Icon="swap"
               Style="Ghost"
               onClick={() => {
                 leaveGuild();
