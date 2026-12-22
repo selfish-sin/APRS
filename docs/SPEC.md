@@ -905,6 +905,16 @@
 ### 27.8 验收
 `server/__tests__/device.test.ts` · `link-client.test.ts` · `tests/server/bridge.spec.ts`（先 `pnpm build && pnpm build:desktop && pnpm server:build`；外壳是假的，没在真 Windows 上测过）。
 
+### 27.9 v1.6.1 · 检测和加固
+每一条先在 1.6.0 上复现，再改；用例在 `server/__tests__/hardening.test.ts` 和 `src/lib/desktop/vault.test.ts`。
+- 本地版本：步骤的形状不对不收；一台电脑最多 5 万步、约 32 MB；一个成员最多连 10 台，再连就断开最久没消息的那台。
+- 比较是一小段一小段做的（每 25 毫秒让一次），一次只比一台，超过 60 秒就说比不了，步骤没变不再试。
+- 每个回应带 CSP（只跑自己的脚本、只连自己）、`X-Frame-Options: DENY`、`nosniff`。页面要用外面的脚本、字体、图片时得改 `SECURITY_HEADERS`。
+- `X-Forwarded-For` 只信最后一个（自己的代理写的）；前面只能有一层代理。
+- 每个请求都有时间上限（`src/lib/withTimeout.ts`）。
+- 桌面版写文件夹：没写成的按文件记；导入 / 恢复没写成，下次仍是整份替换。
+- 还没做：QQ 深链（`/t/`）被别的已登录的人点开时，会把发链接的那个 QQ 绑到点的人头上，**开 QQ 机器人之前要先加一步确认**；每日备份不含缩略图；桌面版外壳没设 CSP。
+
 ## 28. v1.7：界面少写字、多用图标
 
 只改怎么显示，不改数据、命令和规则。视觉系统不变（同一套颜色、字体、圆角），规矩写在 DESIGN.md §6。

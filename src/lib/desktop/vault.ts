@@ -127,7 +127,13 @@ export class VaultStorage implements StorageLike {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private writing: Promise<void> = Promise.resolve();
   /** 最近一次写文件夹失败的原因（存储状态里显示）。 */
-  lastWriteError: string | null = null;
+  get lastWriteError(): string | null {
+    return this.writeErrors.values().next().value ?? null;
+  }
+  /** 哪个文件没写成（按文件记：另一个文件写成了，不能把这个的错盖掉）。 */
+  private writeErrors = new Map<string, string>();
+  /** 没写成、放回去等下次的（比它新的写成了就不用再写它）。 */
+  private putBack = new Set<string>();
   /** 登记过、但这次打不开的文件夹（被移走 · U 盘没插）。 */
   missing: VaultEntry[] = [];
   /** 这次要整份替换的（导入 · 恢复示范：先存了「上一份」），写的时候不合。 */
@@ -276,6 +282,7 @@ export class VaultStorage implements StorageLike {
   private queue(file: string, value: string | null, key?: string) {
     if (key) this.keyOf.set(file, key);
     this.pending.set(file, value);
+    this.putBack.delete(file);
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.flush(), this.delayMs);
   }
@@ -288,8 +295,11 @@ export class VaultStorage implements StorageLike {
     }
     const batch = Array.from(this.pending.entries());
     this.pending.clear();
+    this.putBack.clear();
     this.writing = this.writing.then(async () => {
       for (const [file, queued] of batch) {
+        const whole = this.keyOf.get(file);
+        const replacing = !!whole && this.replacing.has(whole);
         try {
           let value = queued;
           const key = this.keyOf.get(file);
@@ -304,12 +314,18 @@ export class VaultStorage implements StorageLike {
             await this.fs.writeText(`${file}.tmp`, value);
             await this.fs.rename(`${file}.tmp`, file);
           }
-          this.lastWriteError = null;
+          this.writeErrors.delete(file);
+          if (this.putBack.delete(file)) this.pending.delete(file);
         } catch (e) {
-          this.lastWriteError = e instanceof Error ? e.message : String(e);
+          this.writeErrors.set(file, e instanceof Error ? e.message : String(e));
           console.warn("[vault] write failed", file, e);
           // 没写成的留着，下次（自查时、或者下一步）再写；这期间又有新的就写新的
-          if (!this.pending.has(file)) this.pending.set(file, queued);
+          if (!this.pending.has(file) || this.putBack.has(file)) {
+            this.pending.set(file, queued);
+            this.putBack.add(file);
+          }
+          // 导入 / 恢复那一次要整份替换：没写成，下次还是替换，不能变成和旧的合在一起
+          if (replacing) this.replacing.add(whole);
         }
       }
     });

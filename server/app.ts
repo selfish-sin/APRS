@@ -11,10 +11,11 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { ROLE, type Id, type Role } from "@/domain/model";
 import { compareVersions, countSteps, type VersionCompare } from "@/domain/compareVersions";
+import { replay } from "@/domain/dispatch";
 import { projectById } from "@/domain/queries";
 import { MIN_PROTOCOL, ONLINE_MS, PROTOCOL, STEPS_PER_REQUEST, type DeviceView } from "@/lib/link/protocol";
 import { redactStep } from "@/lib/link/redact";
-import { rebuildWorld } from "@/lib/worlds";
+import { baseWorld } from "@/lib/worlds";
 import {
   SESSION_COOKIE,
   activeSessionCount,
@@ -77,6 +78,12 @@ export interface AppContext {
   log: (line: string) => void;
   now: () => string;
 }
+
+/** 比本地版本时一段重放几步 · 连着算多久就让一让。 */
+const COMPARE_CHUNK = 50;
+const COMPARE_SLICE_MS = 25;
+/** 一台电脑最多比多久；还比不完就说比不了，等它的步骤变了再试。 */
+const COMPARE_MAX_MS = 60_000;
 
 export const LIMITS = {
   /** 断网补传时一下子会来很多步：一分钟 600 步，一次最多 200 步。 */
@@ -178,6 +185,12 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
   const problemLimit = new RateLimiter(LIMITS.problemsPerMinute);
   /** 比过的结果：两边都没变就不重算（一个制作组几台电脑，留最近 20 个）。 */
   const compared = new Map<string, { key: string; result: VersionCompare & { skipped: number } }>();
+  /** 正在比的：几个人同时看同一台，只算一遍。 */
+  const comparing = new Map<string, Promise<VersionCompare & { skipped: number }>>();
+  /** 一次只比一台：几台一起读进内存会不够用。 */
+  let compareQueue: Promise<unknown> = Promise.resolve();
+  /** 比不了的：样子没变就不再试。 */
+  const cannotCompare = new Map<string, string>();
 
   // 成员被停用：会话全部作废、平台绑定去掉（任务回到可接是命令自己做的）
   guilds.subscribe((guildId, entry) => {
@@ -211,7 +224,8 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
 
   function clientIp(req: RawRequest): string {
     if (config.trustProxy) {
-      const fwd = header(req, "x-forwarded-for").split(",")[0].trim() || header(req, "x-real-ip");
+      // 最后一个是我们自己的代理写的；前面的是对方自己说的，信了就能绕过「一分钟试几次」
+      const fwd = header(req, "x-forwarded-for").split(",").pop()!.trim() || header(req, "x-real-ip");
       if (fwd) return fwd;
     }
     return req.remote || "direct";
@@ -305,15 +319,45 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
     };
   }
 
-  function compareDevice(d: DeviceRow): VersionCompare & { skipped: number } {
+  function compareDevice(d: DeviceRow): Promise<VersionCompare & { skipped: number }> {
+    const running = comparing.get(d.id);
+    if (running) return running;
+    const p = compareQueue.then(() => compareNow(d)).finally(() => comparing.delete(d.id));
+    compareQueue = p.catch(() => undefined);
+    comparing.set(d.id, p);
+    return p;
+  }
+
+  /** 重放是一小段一小段做的，段和段之间让别的请求先走：一台电脑的步骤再多，也卡不住整个服务器。 */
+  async function compareNow(d: DeviceRow): Promise<VersionCompare & { skipped: number }> {
     const have = storedSteps(db, d.id);
     const key = `${have.count}:${have.digest}:${guilds.info(d.guild_id)!.head}`;
     const hit = compared.get(d.id);
     if (hit?.key === key) return hit.result;
-    const built = rebuildWorld(guilds.info(d.guild_id)!.base, d.guild_id, localSteps(db, d.id));
+    const shape = `${have.count}:${have.digest}`;
+    if (cannotCompare.get(d.id) === shape) throw new Error("步骤没变，上次就比不了");
+    const started = Date.now();
+    const all = localSteps(db, d.id).sort((a, b) => a.seq - b.seq);
+    const built = { state: baseWorld(guilds.info(d.guild_id)!.base), skipped: 0 };
+    for (let i = 0; i < all.length; ) {
+      const until = Date.now() + COMPARE_SLICE_MS;
+      while (i < all.length && Date.now() < until) {
+        const r = replay(built.state, all.slice(i, i + COMPARE_CHUNK), d.guild_id);
+        built.state = r.state;
+        built.skipped += r.skipped.length;
+        i += COMPARE_CHUNK;
+      }
+      if (i < all.length && Date.now() - started > COMPARE_MAX_MS) {
+        cannotCompare.delete(d.id);
+        cannotCompare.set(d.id, shape);
+        if (cannotCompare.size > 100) cannotCompare.delete(cannotCompare.keys().next().value as string);
+        throw new Error(`太久了（${all.length} 步）`);
+      }
+      if (i < all.length) await new Promise<void>((go) => setImmediate(go));
+    }
     // 示范制作组这样的底，两边是同一份；底之后的步骤各是各的
-    const mine = new Set(localStepIds(db, d.id));
-    const result = { ...compareVersions(built.state, guilds.state(d.guild_id)!, built.state.journal.filter((e) => mine.has(e.id)), guilds.steps(d.guild_id).map(redactStep)), skipped: built.skipped.length };
+    const mine = new Set(all.map((e) => e.id));
+    const result = { ...compareVersions(built.state, guilds.state(d.guild_id)!, built.state.journal.filter((e) => mine.has(e.id)), guilds.steps(d.guild_id).map(redactStep)), skipped: built.skipped };
     compared.delete(d.id);
     compared.set(d.id, { key, result });
     if (compared.size > 20) compared.delete(compared.keys().next().value as string);
@@ -578,7 +622,7 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
       const view = deviceView(d, new Set(steps.map((e) => e.id)), steps.length);
       if (view.arriving) return json(200, { ok: true, now: ctx.now(), device: view, compare: null });
       try {
-        return json(200, { ok: true, now: ctx.now(), device: view, compare: compareDevice(d) });
+        return json(200, { ok: true, now: ctx.now(), device: view, compare: await compareDevice(d) });
       } catch (e) {
         ctx.log(`[device] ${d.id} 的本地版本比不了：${e instanceof Error ? e.message : String(e)}`);
         fail(422, "state", "device_compare_failed");
@@ -732,16 +776,28 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
     return { status: 200, headers: { "content-type": MIME[ext] ?? "application/octet-stream", "cache-control": cache, "x-content-type-options": "nosniff" }, body: readFileSync(full) };
   }
 
-  function staticRoute(p: string): RawResponse | null {
+  /** 网址里的 %xx 解不开（乱写的地址）= 没有这个文件，不算服务器出错。 */
+  function decoded(p: string): string | null {
+    try {
+      return decodeURIComponent(p);
+    } catch {
+      return null;
+    }
+  }
+
+  function staticRoute(raw: string): RawResponse | null {
     if (!root) return null;
+    const p = decoded(raw);
+    if (p === null) return null;
     if (p === "/app") return { status: 301, headers: { location: "/app/" } };
     if (p === "/app/" || p === "/app/index.html") return file("index.html");
-    if (p.startsWith("/app/")) return file(decodeURIComponent(p.slice(5)));
+    if (p.startsWith("/app/")) return file(p.slice(5));
     if (p === "/" || p === "/h5.html") return file(existsSync(join(root, "h5.html")) ? "h5.html" : "index.html");
-    return file(decodeURIComponent(p.slice(1)));
+    return file(p.slice(1));
   }
 
   return async (req) => {
+    if (!URL.canParse(req.path, "http://local")) return { status: 400, headers: { "content-type": "text/plain; charset=utf-8" }, body: "Bad request" };
     const p = new URL(req.path, "http://local").pathname;
     const cors = corsFor(req, p);
     if (req.method === "OPTIONS" && cors["access-control-allow-origin"]) return { status: 204, headers: cors };
@@ -782,6 +838,17 @@ export function logPath(path: string): string {
   return p.startsWith("/t/") ? "/t/…" : p;
 }
 
+/**
+ * 每个回应都带的安全头：页面只跑我们自己的脚本、只连我们自己的服务器，别的网站不能把它嵌进去骗人点。
+ * style 要 unsafe-inline：React 的 style 属性要用；图片有 data:（内联的图标）和 blob:（缩略图、试播）。
+ */
+export const SECURITY_HEADERS: Record<string, string> = {
+  "referrer-policy": "same-origin",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+};
+
 /** node:http 的 (req, res) → RawRequest；读请求体时限大小。 */
 export function nodeHandler(app: (req: RawRequest) => Promise<RawResponse>, log: (line: string) => void, maxBody = LIMITS.commandBody + 1024) {
   return (req: IncomingMessage, res: ServerResponse) => {
@@ -800,7 +867,7 @@ export function nodeHandler(app: (req: RawRequest) => Promise<RawResponse>, log:
     req.on("end", () => {
       const path = req.url ?? "/";
       const done = (r: RawResponse) => {
-        const headers = { "referrer-policy": "same-origin", ...(r.headers ?? {}) };
+        const headers = { ...SECURITY_HEADERS, ...(r.headers ?? {}) };
         res.writeHead(r.status, headers);
         res.end(req.method === "HEAD" ? undefined : r.body);
         log(`${req.method} ${logPath(path)} ${r.status} ${Date.now() - started}ms`);

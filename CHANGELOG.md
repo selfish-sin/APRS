@@ -10,6 +10,15 @@ Version numbers follow `package.json` (Tauri reads the same one). Release by pus
 - 「怎么算的 · 为什么」这类说明收进标题旁边的 ⓘ，指上去或点一下就看到；会丢东西、不能撤销、涉及隐私的话照旧直接写着。· How-and-why explanations moved into an ⓘ next to the title. Warnings about losing data, permanent actions and privacy stay on the page.
 - 次要文字统一 12 号；重复的字和符号去掉。· Secondary text is 12px throughout, and repeated words and symbols are gone.
 
+## 1.6.1 · 2026-12
+
+**修正和加固 · Fixes and hardening**
+- 断网断得不干脆、或者把电脑时间往回调以后，不会再悄悄停止报告。· Reporting no longer stops silently after a half-dropped connection or after the clock is set back.
+- 导入备份时文件夹正好写不进去，再写时不会把旧步骤合回来；写不进去的提醒也不会被盖掉。· If the folder can't be written during an import, the retry no longer mixes old steps back in, and the warning stays visible.
+- 标「定稿」时软件正好在存，不会马上显示「定稿以后又改过」。· Marking a file Final while it is being saved no longer flags it as changed right away.
+- 中文多的内容一批太大、一直交不上去的问题修好了。· Large batches of Chinese text no longer get stuck.
+- 服务器：一台电脑交来的内容再多、再乱，也不会卡住别人；加了防嵌套和防外来脚本的安全头；试邀请码的次数限制绕不过去。· Server: one computer's data can no longer hold up everyone else; added security headers; the limit on guessing invite codes can't be bypassed.
+
 ## 1.6.0 · 2026-12
 
 **连接服务器 · Connect to server**

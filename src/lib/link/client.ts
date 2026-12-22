@@ -11,12 +11,16 @@ import type { DomainError } from "@/domain/commands";
 import { ERRORS } from "@/domain/errors";
 import { sha256Hex } from "@/lib/passcode";
 import { runChecks } from "./checks";
-import { digestText, HEARTBEAT_MS, MAX_LOCAL_FILES, PROTOCOL, STEPS_CHARS, STEPS_PER_REQUEST, versionFit, type CheckResult, type FileLabel, type LocalFile, type LocalReport, type ReportReply, type StoredSteps, type VersionFit } from "./protocol";
+import { digestText, HEARTBEAT_MS, MAX_LOCAL_FILES, PROTOCOL, STEPS_BYTES, STEPS_PER_REQUEST, versionFit, type CheckResult, type FileLabel, type LocalFile, type LocalReport, type ReportReply, type StoredSteps, type VersionFit } from "./protocol";
 import type { LocalProblem } from "./problems";
 import { redactStep } from "./redact";
+import { withTimeout } from "@/lib/withTimeout";
 
 export const DEFAULT_SERVER = "https://arps-production.com";
 export const TICK_MS = 5000;
+/** 一次请求最多等多久：网断得不干脆时请求会一直挂着，不设上限就再也不报告了。 */
+export const CALL_MS = 60_000;
+const utf8 = new TextEncoder();
 
 export interface LinkInfo {
   url: string;
@@ -65,6 +69,7 @@ export interface LinkDeps {
   /** 制作组文件夹写不写得进去；retry 再写一次。 */
   folder?: { error: () => string | null; retry: () => Promise<void> };
   now?: () => number;
+  timeoutMs?: number;
 }
 
 type Reply<T> = { ok: true; body: T } | { ok: false; status: number; error: { code: string; key: string; params?: DomainError["params"] }; body?: unknown };
@@ -161,6 +166,9 @@ export class LinkClient {
     this.lastOkAt = null;
     this.sending = null;
     this.resent = false;
+    this.folderFixed = false;
+    this.fit = "ok";
+    this.skewMs = null;
     this.seen.clear();
     this.hashed.clear();
     this.state = this.link ? "connecting" : "off";
@@ -173,18 +181,23 @@ export class LinkClient {
 
   private async call<T>(url: string, method: string, path: string, body?: unknown, token?: string): Promise<Reply<T>> {
     let res: Response;
+    let data: unknown;
     try {
-      res = await (this.deps.fetcher ?? fetch)(`${url}${path}`, {
+      [res, data] = await withTimeout(this.deps.timeoutMs ?? CALL_MS, async (signal) => {
+        const r = await (this.deps.fetcher ?? fetch)(`${url}${path}`, {
         method,
         credentials: "omit",
         cache: "no-store",
         headers: { ...(body !== undefined ? { "content-type": "application/json" } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
         body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal,
+        });
+        return [r, await r.json().catch(() => null)] as const;
       });
     } catch {
       return { ok: false, status: 0, error: { code: "network", key: "link_unreachable" } };
     }
-    const d = (await res.json().catch(() => null)) as { ok?: boolean; error?: { code: string; key: string; params?: DomainError["params"] } } | null;
+    const d = data as { ok?: boolean; error?: { code: string; key: string; params?: DomainError["params"] } } | null;
     if (!res.ok || !d || d.ok !== true) return { ok: false, status: res.status, error: d?.error?.key ? d.error : { code: "state", key: res.status === 404 ? "server_too_old" : "server_error" }, body: d };
     return { ok: true, body: d as T };
   }
@@ -278,10 +291,18 @@ export class LinkClient {
     if (!f) return false;
     let patch: Partial<WatchedFile> = {};
     if (label === "final") {
-      const st = await this.deps.stat(f.path).catch(() => null);
-      if (!st) return false;
-      const sha = await this.deps.hash(f.path).catch(() => null);
-      if (!sha) return false;
+      // 算的时候软件正好在存：前后看两眼，一样才算数，不然一定稿就会显示「定稿以后又改过」
+      const path = f.path;
+      const look = () => this.deps.stat(path).catch(() => null);
+      let st = await look();
+      let sha: string | null = null;
+      for (let i = 0; st && i < 3 && !sha; i++) {
+        const got = await this.deps.hash(path).catch(() => null);
+        const after = await look();
+        if (got && after && after.size === st.size && after.mtime === st.mtime) sha = got;
+        else st = after;
+      }
+      if (!st || !sha) return false;
       this.hashed.set(id, `${st.size}:${st.mtime}`);
       patch = { size: st.size, modified_at: st.mtime, sha256: sha, final_sha256: sha, missing: false };
     } else patch = { final_sha256: null };
@@ -388,7 +409,8 @@ export class LinkClient {
     const since = this.now() - this.lastTry;
     // 出过错就越隔越久（最多 5 分钟）；平时有变化马上报，没变化半分钟说一声
     const wait = this.fails ? Math.min(300_000, 5000 * 2 ** this.fails) : print === this.lastSent ? HEARTBEAT_MS : 0;
-    if (since < wait) return;
+    // since < 0 = 电脑的时间往回调过：照常报，不能等到追上原来的时间
+    if (since >= 0 && since < wait) return;
     this.lastTry = this.now();
     const ok = await this.report(cur, link);
     if (this.link !== link) return;
@@ -401,7 +423,9 @@ export class LinkClient {
     } else this.fails = Math.min(this.fails + 1, 6);
   }
 
-  private failed(r: { status: number; error: { key: string } }): false {
+  private failed(r: { status: number; error: { key: string } }, link: LinkInfo): false {
+    // 等回音的时候换了制作组或者断开了：这个结果不是现在这条连接的
+    if (this.link !== link) return false;
     if (r.status === 401) this.set("gone");
     else if (r.status === 426) this.set("app_old");
     else this.set(r.status === 0 ? "offline" : "error");
@@ -421,7 +445,8 @@ export class LinkClient {
       client_at: new Date(this.now()).toISOString(),
     };
     const r = await this.call<ReportReply>(link.url, "POST", "/api/device/report", body, link.token);
-    if (!r.ok) return this.failed(r);
+    if (!r.ok) return this.failed(r, link);
+    if (this.link !== link) return false;
     this.fit = versionFit(r.body);
     this.skewMs = Date.parse(r.body.now) - this.now();
     return this.sendSteps(cur, link, r.body.stored);
@@ -439,17 +464,18 @@ export class LinkClient {
       while (from < ids.length || clear) {
         clear = false;
         const entries: JournalEntry[] = [];
-        let chars = 0;
+        let bytes = 0;
         for (const e of cur.steps.slice(from, from + STEPS_PER_REQUEST)) {
           const clean = redactStep(e);
-          chars += JSON.stringify(clean).length;
-          if (entries.length && chars > STEPS_CHARS) break;
+          // 按字节算：一个汉字三个字节，按字数算会超过服务器收的上限
+          bytes += utf8.encode(JSON.stringify(clean)).length;
+          if (entries.length && bytes > STEPS_BYTES) break;
           entries.push(clean);
         }
         this.sending = { have: from, want: ids.length };
         this.emit();
         const r = await this.call<{ stored: StoredSteps }>(link.url, "POST", "/api/device/steps", { from, digest: from ? await digest(from) : "", want: ids.length, entries }, link.token);
-        if (!r.ok) return this.failed(r);
+        if (!r.ok) return this.failed(r, link);
         if (this.link !== link) return false;
         from += entries.length;
       }
