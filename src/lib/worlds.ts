@@ -1,15 +1,15 @@
 /**
- * 工会的底 + 日志 = 世界。
- *   demo  = 示范工会（src/data/demo.ts，每次打开在代码里重新建，示范数据更新能到每个浏览器）
- *   empty = 空的（建工会那一步本身就是日志的第一条）
+ * 制作组的底 + 日志 = 世界。
+ *   demo  = 示范制作组（src/data/demo.ts，每次打开在代码里重新建，示范数据更新能到每个浏览器）
+ *   empty = 空的（建制作组那一步本身就是日志的第一条）
  * 浏览器只存底之后的日志；加载时在底上重放（对不上的留在 skipped，不丢）。
  */
-import { buildDemoWorld, DEMO_TITLE, DEMO_WORLD_ID } from "@/data/demo";
+import { buildDemoWorld, DEMO_TITLE, DEMO_WORLD_ID, isDemoTitle } from "@/data/demo";
 import { lastSeq, replay } from "@/domain/dispatch";
 import { emptyWorldState, type Id, type JournalEntry, type WorldState } from "@/domain/model";
 import type { WorldBase } from "@/lib/migrations";
 
-export { DEMO_TITLE, DEMO_WORLD_ID };
+export { DEMO_TITLE, DEMO_WORLD_ID, isDemoTitle };
 
 export function baseWorld(base: WorldBase): WorldState {
   return base === "demo" ? buildDemoWorld() : emptyWorldState();
@@ -45,7 +45,7 @@ export function rebuildWorld(base: WorldBase, worldId: Id, journal: JournalEntry
   };
 }
 
-/** 进门页上介绍示范工会用的几个数（从示范数据里读，页面不写死）。 */
+/** 进门页上介绍示范制作组用的几个数（从示范数据里读，页面不写死）。 */
 export function demoSummary(): { projects: string[]; members: number } {
   const s = baseWorld("demo");
   return {

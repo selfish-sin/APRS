@@ -12,7 +12,7 @@ import { cutsOf, inboxOf, projects as projectsOf, reviewQueue, theWorld } from "
 import type { Id } from "@/domain/model";
 import { Link, navigate, useRoute } from "@/lib/router";
 import { useGuild, useStore } from "@/lib/store";
-import { DEMO_TITLE } from "@/lib/worlds";
+import { isDemoTitle } from "@/lib/worlds";
 import { useServer } from "@/lib/server/ServerStore";
 import { MemberAvatar } from "./bits";
 import { ServerSyncStrip } from "./sync";
@@ -39,8 +39,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [navOpen, setNavOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const rawTitle = theWorld(world)?.title;
-  // 示范工会的名字跟着界面语言（自己起的名字照原样）。
-  const title = base === "demo" && rawTitle === DEMO_TITLE ? L.entry.kindDemo : rawTitle ?? L.nav.guild;
+  // 示范制作组的名字跟着界面语言（自己起的名字照原样）。
+  const title = base === "demo" && isDemoTitle(rawTitle) ? L.entry.kindDemo : rawTitle ?? L.nav.guild;
   useEffect(() => setNavOpen(false), [route.path, route.query.toString()]);
   const reviewer = isReviewer(me);
   const inbox = inboxOf(world, me.id).total;

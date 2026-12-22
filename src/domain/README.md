@@ -27,7 +27,7 @@ function MyQuests() {
 核对周期的设置在 `worlds.rules.checkPeriod`（§20.4）。
 
 时间两种：行头的 `createdAt` / `updatedAt` 是真实时间；`at` · `joinedAt` · `claimedAt` · `dueAt` 是**世界时间**
-（`clock.ts` 的 `worldNow`；示范工会冻结在 2026-10-23 10:00 北京时间）。日志每条也有 `worldAt`。
+（`clock.ts` 的 `worldNow`；示范制作组冻结在 2026-10-23 10:00 北京时间）。日志每条也有 `worldAt`。
 
 ## 流程模板（`templates.ts`）
 
@@ -57,8 +57,8 @@ function MyQuests() {
 
 | 命令 | 谁 | 做什么 |
 |---|---|---|
-| `guild.create` | 建的人 | 建一个全空的工会：工会 + 管理员 + 账号 |
-| `rules.set` | 管理员 | 时限系数 · 超时扣分开关 · 工会名字 |
+| `guild.create` | 建的人 | 建一个全空的制作组：制作组 + 管理员 + 账号 |
+| `rules.set` | 管理员 | 时限系数 · 超时扣分开关 · 制作组名字 |
 | `member.join` · `member.set_role` · `member.update` | 管理员（改自己的资料：自己） | 加成员 · 改角色（至少留一个管理员）· 改昵称和头像色 |
 | `account.create` · `account.set_passcode` | 管理员（改自己的口令：自己） | 建账号 · 改 / 重置口令（只收 salt + 哈希） |
 | `enroll.add` · `enroll.remove` | 自己（管理员可以代录） | 报到（自动配一张）· 取消报到 |
@@ -82,13 +82,13 @@ function MyQuests() {
 `pipelineOf`（三段进度 + 每个环节计数）· `gridOf`（卡 × 环节网格，筛选：只看我 / 只看待审 / 只看卡住的）·
 `questFor` / `questOf`（任务单：工作量 · 倒计时 · 奖励 · 指示器）· `indicatorOf`（收什么、从哪个上游版本收、交到哪个文件夹、规范文件名、交给谁）·
 `reviewQueue` / `canReview` · `growthOf` · `collaboratorsOf` · `timelineOfCut` · `inboxOf`（退回的 · 被问到的 · 要补的）·
-`feedOf`（工会动态）· `enrollOptions`（报到页）· `dispatchPlan` / `estimateOf`（枢纽派发和人数天数估算）· `rateTable` · `overdueTasks` …
+`feedOf`（制作组动态）· `enrollOptions`（报到页）· `dispatchPlan` / `estimateOf`（枢纽派发和人数天数估算）· `rateTable` · `overdueTasks` …
 
 人工核对（§20，`check/`，纯函数）：`period.ts`（`periodAt` · `withPeriodKind` · `withClose`，ISO 周）·
 `file.ts`（`liveEntries` 一个检查员一期的核对 · `buildCheckFile` · `readCheckFile` · `checkCodeOf` 核对码 · `checksumOf` 校验码）·
 `brief.ts`（`checkBrief` 简报 .md，字从词典传进来 · `pathCheck`）· `align.ts`（`alignmentOf` 对照表 · `periodAlignments` · `checkMarksOf` 每一版的核对标记 · `unalignedWrites`）。
 
-## 示范工会（`src/data/demo.ts`）
+## 示范制作组（`src/data/demo.ts`）
 
 不是直接写表：从一个空世界开始一步一步跑上面这些命令（确定的 id 生成器 `seededIds`、每步带着历史上的世界时间），
 所以示范数据也有完整的日志。浏览器只存示范之后的日志，加载时在示范的底上重放。

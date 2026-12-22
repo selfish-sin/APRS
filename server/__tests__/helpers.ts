@@ -1,4 +1,4 @@
-/** 服务器测试的小工具：临时目录里的 SQLite · 进程内的 app（不开端口）· 示范工会 · 邀请码绑定。 */
+/** 服务器测试的小工具：临时目录里的 SQLite · 进程内的 app（不开端口）· 示范制作组 · 邀请码绑定。 */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -31,7 +31,7 @@ export function testConfig(dataDir: string, patch: Partial<ServerConfig> = {}): 
   };
 }
 
-export const DEMO_FILE = { format: "arps-guild-world", formatVersion: 1, base: "demo", worldId: DEMO_WORLD_ID, title: "示范工会", journal: [] };
+export const DEMO_FILE = { format: "arps-guild-world", formatVersion: 1, base: "demo", worldId: DEMO_WORLD_ID, title: "示范制作组", journal: [] };
 
 export interface Reply {
   status: number;

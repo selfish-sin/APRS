@@ -32,7 +32,7 @@ export function mustCrafts(value: unknown): string[] {
   return out;
 }
 
-/** 管理员把一个新成员加进工会。 */
+/** 管理员把一个新成员加进制作组。 */
 export const joinMember = guarded<JoinMemberInput>((rm, input, ctx) => {
   mustAdmin(rm, ctx, "加成员");
   const nickname = mustNickname(input.nickname);

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * pnpm server:e2e 用的服务器（playwright.server.config.ts 的 webServer）：
- *   - 数据放在 artifacts/server-e2e/data（每次清空重来），导入示范工会；
+ *   - 数据放在 artifacts/server-e2e/data（每次清空重来），导入示范制作组；
  *   - 用打包好的 dist-server/main.js + dist/（先 pnpm build && pnpm server:build）；
  *   - 只在本机：HOST=127.0.0.1 · PUBLIC_ORIGIN=http://localhost:8792（SSH 隧道那种跑法）；会话密钥每次随机生成，不落盘；
  *   - 进程 id 写进 artifacts/server-e2e/server.pid（测试里量空闲内存）。
@@ -25,7 +25,7 @@ for (const f of ["dist-server/main.js", "dist-server/cli.js", "dist/index.html",
 rmSync(data, { recursive: true, force: true });
 mkdirSync(data, { recursive: true });
 const demo = join(out, "demo.json");
-writeFileSync(demo, JSON.stringify({ format: "arps-guild-world", formatVersion: 1, base: "demo", worldId: "wld_demo-guild", title: "示范工会", journal: [] }));
+writeFileSync(demo, JSON.stringify({ format: "arps-guild-world", formatVersion: 1, base: "demo", worldId: "wld_demo-guild", title: "示范制作组", journal: [] }));
 const node = [process.execPath, "--disable-warning=ExperimentalWarning"];
 execFileSync(node[0], [node[1], join(root, "dist-server/cli.js"), "import", demo], { env: { ...process.env, DATA_DIR: data }, stdio: "inherit" });
 const env = {

@@ -1,5 +1,5 @@
 /**
- * 共享文件夹的冲突层（SPEC §23.3）：两个人的程序写同一个 ARPS工会.json（放在同步盘里）。
+ * 共享文件夹的冲突层（SPEC §23.3）：两个人的程序写同一个 ARPS制作组.json（放在同步盘里）。
  */
 import { describe, expect, it } from "vitest";
 import { buildDemoWorld, DEMO_NOW, DEMO_WORLD_ID } from "@/data/demo";
@@ -12,7 +12,7 @@ import { buildWorldFile } from "@/lib/storage/local";
 import { ownJournal, rebuildWorld } from "@/lib/worlds";
 import type { WorldFile } from "@/lib/migrations";
 import { isConflictCopy, mergeWorldFiles } from "./merge";
-import { VAULT_FILE, VAULT_MERGED_DIR, VaultStorage, join, type FolderFs, type VaultMerged } from "./vault";
+import { LEGACY_VAULT_FILE, VAULT_FILE, VAULT_MERGED_DIR, VaultStorage, join, type FolderFs, type VaultMerged } from "./vault";
 
 /** 一个人的程序：从文件夹里那一份接着做。 */
 class Person {
@@ -32,7 +32,7 @@ class Person {
     return r.created;
   }
   file(session: WorldFile["session"] = undefined): WorldFile {
-    const f = buildWorldFile({ worldId: DEMO_WORLD_ID, base: "demo", title: "示范工会", journal: ownJournal(this.state, "demo"), session: session as never, skipped: [] }, DEMO_NOW);
+    const f = buildWorldFile({ worldId: DEMO_WORLD_ID, base: "demo", title: "示范制作组", journal: ownJournal(this.state, "demo"), session: session as never, skipped: [] }, DEMO_NOW);
     if (session === undefined) delete (f as { session?: unknown }).session;
     return f;
   }
@@ -82,7 +82,7 @@ const admin = Object.values(demo.members).find((m) => m.role === "admin")!.id;
 const members = Object.values(demo.members).filter((m) => m.role === "member").map((m) => m.id);
 const andlc = Object.values(demo.projects).find((p) => p.code === "ANDLC")!.id;
 const KEY = `arps:w:${DEMO_WORLD_ID}`;
-const DIR = "/同步盘/示范工会";
+const DIR = "/同步盘/示范制作组";
 const FILE = join(DIR, VAULT_FILE);
 const read = (fs: ReturnType<typeof fakeFs>, p = FILE) => JSON.parse(String(fs.files.get(p))) as WorldFile;
 const auditsOf = (f: WorldFile) => Object.values(rebuildWorld("demo", DEMO_WORLD_ID, f.journal).state.audits).filter((a) => !a.demo).map((a) => a.byMemberId).sort();
@@ -126,18 +126,18 @@ describe("合两份（纯函数）", () => {
     expect(rebuildWorld("demo", DEMO_WORLD_ID, mm.file.journal).state.audits[a1].step).toBe(3);
   });
 
-  it("不是同一个工会不合；同步盘的冲突副本认得出来", () => {
+  it("不是同一个制作组不合；同步盘的冲突副本认得出来", () => {
     const f = new Person(1).file();
     expect(mergeWorldFiles(f, { ...f, worldId: "wld_other" }, DEMO_NOW)).toBeNull();
-    expect(isConflictCopy("ARPS工会 (1).json", VAULT_FILE, "ARPS工会.上一份.json")).toBe(true);
-    expect(isConflictCopy("ARPS工会-冲突副本-小王的电脑.json", VAULT_FILE, "ARPS工会.上一份.json")).toBe(true);
-    expect(isConflictCopy("ARPS工会.上一份.json", VAULT_FILE, "ARPS工会.上一份.json")).toBe(false);
-    expect(isConflictCopy("ARPS工会.json.tmp", VAULT_FILE, "ARPS工会.上一份.json")).toBe(false);
-    expect(isConflictCopy(VAULT_FILE, VAULT_FILE, "ARPS工会.上一份.json")).toBe(false);
+    expect(isConflictCopy("ARPS制作组 (1).json", VAULT_FILE, "ARPS制作组.上一份.json")).toBe(true);
+    expect(isConflictCopy("ARPS制作组-冲突副本-小王的电脑.json", VAULT_FILE, "ARPS制作组.上一份.json")).toBe(true);
+    expect(isConflictCopy("ARPS制作组.上一份.json", VAULT_FILE, "ARPS制作组.上一份.json")).toBe(false);
+    expect(isConflictCopy("ARPS制作组.json.tmp", VAULT_FILE, "ARPS制作组.上一份.json")).toBe(false);
+    expect(isConflictCopy(VAULT_FILE, VAULT_FILE, "ARPS制作组.上一份.json")).toBe(false);
   });
 });
 
-describe("共用一个工会文件夹（SPEC §23.3）", () => {
+describe("共用一个制作组文件夹（SPEC §23.3）", () => {
   it("后写的人不盖掉先写的：写之前合进来，页面收到「合进来了」", async () => {
     const { fs, a, b, merged } = await twoApps();
     const p = new Person(1);
@@ -180,12 +180,12 @@ describe("共用一个工会文件夹（SPEC §23.3）", () => {
     const { fs, a } = await twoApps();
     const q = new Person(2);
     q.run(members[1], "audit.start", { projectId: andlc });
-    fs.files.set(join(DIR, "ARPS工会 (1).json"), JSON.stringify(q.file()));
+    fs.files.set(join(DIR, "ARPS制作组 (1).json"), JSON.stringify(q.file()));
     const got = await a.poll();
-    expect(got).toMatchObject([{ fromTheirs: 1, copies: ["ARPS工会 (1).json"] }]);
+    expect(got).toMatchObject([{ fromTheirs: 1, copies: ["ARPS制作组 (1).json"] }]);
     await a.flush();
-    expect(fs.files.has(join(DIR, "ARPS工会 (1).json"))).toBe(false);
-    expect(fs.files.has(join(DIR, VAULT_MERGED_DIR, "ARPS工会 (1).json"))).toBe(true);
+    expect(fs.files.has(join(DIR, "ARPS制作组 (1).json"))).toBe(false);
+    expect(fs.files.has(join(DIR, VAULT_MERGED_DIR, "ARPS制作组 (1).json"))).toBe(true);
     expect(auditsOf(read(fs))).toEqual([members[1]]);
   });
 
@@ -199,5 +199,20 @@ describe("共用一个工会文件夹（SPEC §23.3）", () => {
     a.setItem(KEY, JSON.stringify(new Person(1).file()));
     await a.flush();
     expect(read(fs).journal).toEqual([]);
+  });
+
+  it("改名以前的共用文件夹：两边照旧写 ARPS工会.json，旧名字的冲突副本也合进来", async () => {
+    const fs = fakeFs();
+    const old = join(DIR, LEGACY_VAULT_FILE);
+    fs.files.set(old, JSON.stringify(new Person(1).file()));
+    const a = new VaultStorage(new MemoryStorage(), fs, 0);
+    await a.register(DEMO_WORLD_ID, DIR);
+    const q = new Person(2);
+    q.run(members[1], "audit.start", { projectId: andlc });
+    fs.files.set(join(DIR, "ARPS工会 (1).json"), JSON.stringify(q.file()));
+    expect(await a.poll()).toMatchObject([{ fromTheirs: 1, copies: ["ARPS工会 (1).json"] }]);
+    await a.flush();
+    expect(auditsOf(read(fs, old))).toEqual([members[1]]);
+    expect(fs.files.has(FILE)).toBe(false);
   });
 });

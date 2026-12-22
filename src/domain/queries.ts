@@ -3,7 +3,7 @@
  *
  * pipelineOf 三段进度 · gridOf 卡 × 环节网格 · questFor 我的任务单 · indicatorOf 指示器 ·
  * reviewQueue 待审队列 · growthOf 成长 · collaboratorsOf 合作过 · timelineOfCut 卡的时间线 ·
- * inboxOf 等我处理 · feedOf 工会动态 · enrollOptions 报到页 · dispatchPlan 枢纽派发 · …
+ * inboxOf 等我处理 · feedOf 制作组动态 · enrollOptions 报到页 · dispatchPlan 枢纽派发 · …
  *
  * 排序只比 ASCII（agenda.ts）；时间都是世界时间（worldNow）。
  */
@@ -184,7 +184,7 @@ export function theWorld(state: WorldState): WorldRow | undefined {
   return indexOf(state).world;
 }
 
-/** 世界的「现在」（示范工会冻结在 2026-10-23）。 */
+/** 世界的「现在」（示范制作组冻结在 2026-10-23）。 */
 export function nowOf(state: WorldState): IsoDateTime {
   return indexOf(state).now;
 }
@@ -752,7 +752,7 @@ export function reviewQueue(state: WorldState, memberId: Id): ReviewItem[] {
     .sort((a, b) => b.waitingMs - a.waitingMs || cmp(a.view.task.id, b.view.task.id));
 }
 
-/** 全工会在等审核的（给不能审的人看个数）。 */
+/** 全组在等审核的（给不能审的人看个数）。 */
 export function pendingReviewCount(state: WorldState): number {
   return indexOf(state).tasks.filter((t) => t.status === "submitted").length;
 }
@@ -1152,7 +1152,7 @@ export function rulingsOf(state: WorldState, projectId?: Id): RulingRow[] {
 }
 
 // ---------------------------------------------------------------------------
-// 工会动态
+// 制作组动态
 // ---------------------------------------------------------------------------
 
 export interface FeedItem {
@@ -1205,7 +1205,7 @@ function cutP(state: WorldState, id: unknown): TextParam {
 
 const vOf = (n: number) => `v${String(n).padStart(2, "0")}`;
 
-/** 工会动态的一句（两种语言；名字、标题这些用户写的放进 uc）。 */
+/** 制作组动态的一句（两种语言；名字、标题这些用户写的放进 uc）。 */
 export function feedPhrase(state: WorldState, e: JournalEntry): Phrase | null {
   const who = whoOf(state, e.actorMemberId);
   const p = (e.payload ?? {}) as Record<string, unknown>;
@@ -1213,9 +1213,9 @@ export function feedPhrase(state: WorldState, e: JournalEntry): Phrase | null {
   const P = (zh: string, en: string, params: Record<string, TextParam> = {}) => phrase(zh, en, { who, ...params });
   switch (e.command) {
     case "guild.create":
-      return P("{who} 建了工会", "{who} created the guild");
+      return P("{who} 建了制作组", "{who} created the crew");
     case "member.join":
-      return P("{who} 把 {name} 加进了工会", "{who} added {name} to the guild", { name: uc(String(p.nickname ?? "")) });
+      return P("{who} 把 {name} 加进了制作组", "{who} added {name} to the crew", { name: uc(String(p.nickname ?? "")) });
     case "member.set_role":
       return P("{who} 改了 {name} 的角色", "{who} changed {name}'s role", { name: memberP(state, p.memberId) });
     case "enroll.add": {
@@ -1384,7 +1384,7 @@ export function feedPhrase(state: WorldState, e: JournalEntry): Phrase | null {
     case "template.set_rate":
       return P("{who} 改了「{stage}」的工时", "{who} changed the hours for “{stage}”", { stage: templateStageP((p.group as Group) ?? "animation", p.stageKey) });
     case "rules.set":
-      return P("{who} 改了工会规则", "{who} changed the guild rules");
+      return P("{who} 改了制作组规则", "{who} changed the crew rules");
     case "file.add": {
       const f = created.fileId ? state.files[created.fileId] : undefined;
       if (!f) return null;
@@ -1545,7 +1545,7 @@ export function projectTimeline(state: WorldState, projectId: Id): ProjectTimeli
   return out.reverse();
 }
 
-/** 工会动态：按世界时间倒着排（同一刻按日志顺序），最近的 `limit` 条。 */
+/** 制作组动态：按世界时间倒着排（同一刻按日志顺序），最近的 `limit` 条。 */
 export function feedOf(state: WorldState, limit = 12): FeedItem[] {
   const order = state.journal.map((e, i) => ({ e, i, t: timeKey(e.worldAt ?? e.createdAt) }));
   order.sort((a, b) => b.t - a.t || b.i - a.i);
@@ -2074,13 +2074,13 @@ export function scheduleOf(state: WorldState, projectId: Id): Schedule | null {
 export interface StartPreview {
   /** 结构填好了几卡。 */
   cuts: number;
-  /** 开工会生成几张任务（按模板的环节：整个项目一张 · 每卡一张 · 每层一张）。 */
+  /** 开制作组生成几张任务（按模板的环节：整个项目一张 · 每卡一张 · 每层一张）。 */
   tasks: number;
   /** 还没人的职位（模板里的名字 / 自己加的名字）。 */
   unfilled: { key: string; name: Text2 | string; custom: boolean }[];
   /** 人员表里填了人的成员，开工时会自动报到的有几人。 */
   autoEnroll: number;
-  /** 开工会生成几个环节（照模板）。 */
+  /** 开制作组生成几个环节（照模板）。 */
   stages: number;
   /** 关键职位（每个环节对应的第一个职位）：一共几个、填了几个、空着的是哪几个。 */
   keyPositions: { total: number; filled: number; empty: (Text2 | string)[] };

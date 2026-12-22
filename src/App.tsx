@@ -1,7 +1,7 @@
 /**
  * 页面路由（hash）：
- *   本机模式：没打开工会 → 进门；没登录 → 登录；登录了 → 外壳 + 各页。
- *   服务器模式（SPEC §19.5，从服务器的 /app/ 打开）：没有会话 → 绑定页；读到工会 → 外壳 + 各页，顶上一条同步状态。
+ *   本机模式：没打开制作组 → 进门；没登录 → 登录；登录了 → 外壳 + 各页。
+ *   服务器模式（SPEC §19.5，从服务器的 /app/ 打开）：没有会话 → 绑定页；读到制作组 → 外壳 + 各页，顶上一条同步状态。
  */
 import { useEffect, useMemo } from "react";
 import { FilesNotice, StorageNotices, StorageUiProvider } from "@/components/storage";
@@ -105,7 +105,7 @@ function Routes() {
   );
 }
 
-/** 服务器模式的路由：没会话 → 绑定页；工会还没读到 → 等一下；其余和本机模式一样。 */
+/** 服务器模式的路由：没会话 → 绑定页；制作组还没读到 → 等一下；其余和本机模式一样。 */
 function ServerRoutes() {
   const { world, session } = useStore();
   const server = useServer()!;

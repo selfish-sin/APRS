@@ -15,7 +15,7 @@ import { FilesProvider, RemoteFilesContext, type RemoteFiles } from "@/lib/files
 import { Link, navigate, useRoute, useScrollTopOnRoute } from "@/lib/router";
 import { ServerStoreProvider, useServer, type Boot, type ServerBoot } from "@/lib/server/ServerStore";
 import { MemoryStoreProvider, useStore } from "@/lib/store";
-import { DEMO_TITLE } from "@/lib/worlds";
+import { isDemoTitle } from "@/lib/worlds";
 import { BindPage, ServerLoading } from "@/pages/Bind";
 import { NotesPage } from "./Notes";
 import { SubmitPage } from "./Submit";
@@ -36,7 +36,7 @@ function H5Shell({ children }: { children: ReactNode }) {
   const route = useRoute();
   const first = route.segments[0] ?? "tasks";
   const raw = world ? theWorld(world)?.title : null;
-  const title = base === "demo" && raw === DEMO_TITLE ? L.entry.kindDemo : raw ?? L.nav.guild;
+  const title = base === "demo" && isDemoTitle(raw) ? L.entry.kindDemo : raw ?? L.nav.guild;
   return (
     <div className="h5">
       <header className="h5-top">

@@ -2,7 +2,7 @@
  * 服务器的单元 / 集成测试（SPEC §19.9）：进程内的 app（不开端口）+ 临时目录里的 SQLite。
  * health · init · 邀请码（用一次 · 过期 · 作废）· 绑定 · 会话被篡改就拒 · snapshot / journal · 命令追加、seq 连续 ·
  * 同一个 client_cmd_id 重发不重复 · 两个会话同时改同一张只有一个成功 · 被拒的错误形状 · 冒充别人无效 ·
- * 文件大小和类型、跨工会拿不到 · 重启后从快照 + 日志重建一致 · 限流。
+ * 文件大小和类型、跨制作组拿不到 · 重启后从快照 + 日志重建一致 · 限流。
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { deflateSync } from "node:zlib";
@@ -47,7 +47,7 @@ function tinyPng(): Buffer {
 }
 
 describe("health · 命令行", () => {
-  it("health 回 mode: server；只有一个工会时带上它", async () => {
+  it("health 回 mode: server；只有一个制作组时带上它", async () => {
     const s = server();
     let r = await s.call("GET", "/api/health");
     expect(r.status).toBe(200);
@@ -58,11 +58,11 @@ describe("health · 命令行", () => {
     expect(r.body).toMatchObject({ setup: "ready", guild: { id: g } });
   });
 
-  it("init 建空工会 + 管理员，打印的邀请码能绑定成管理员；import 示范工会；invite；backup", async () => {
+  it("init 建空制作组 + 管理员，打印的邀请码能绑定成管理员；import 示范制作组；invite；backup", async () => {
     const s = server();
     s.core.db.close();
     const env = { DATA_DIR: s.dir };
-    const init = await runCli(["init", "--name", "测试工会", "--admin", "阿管"], env);
+    const init = await runCli(["init", "--name", "测试制作组", "--admin", "阿管"], env);
     expect(init.code).toBe(0);
     const code = init.out.join("\n").match(/邀请码[^：]*：([A-Z0-9-]{14})/)?.[1];
     expect(code).toBeTruthy();
@@ -72,7 +72,7 @@ describe("health · 命令行", () => {
     expect(list).toHaveLength(1);
     const bound = await again.call("POST", "/api/auth/bind", { json: { code } });
     expect(bound.status).toBe(200);
-    expect(bound.body).toMatchObject({ member: { nickname: "阿管", role: "admin" }, guild: { name: "测试工会" } });
+    expect(bound.body).toMatchObject({ member: { nickname: "阿管", role: "admin" }, guild: { name: "测试制作组" } });
     // 同一个码只能用一次
     expect((await again.call("POST", "/api/auth/bind", { json: { code } })).status).toBe(400);
     again.core.db.close();
@@ -110,7 +110,7 @@ describe("邀请码 · 绑定 · 会话", () => {
     expect(ok.headers["set-cookie"]).toMatch(/SameSite=Lax/);
     expect(ok.headers["set-cookie"]).toMatch(/Secure/);
     expect(ok.headers["set-cookie"]).toMatch(/Max-Age=2592000/);
-    // 新成员是用一条命令加进工会的（日志里有，谁加的是管理员）
+    // 新成员是用一条命令加进制作组的（日志里有，谁加的是管理员）
     const st = s.core.guilds.state(g)!;
     const last = st.journal[st.journal.length - 1];
     expect(last.command).toBe("member.join");
@@ -181,7 +181,7 @@ describe("邀请码 · 绑定 · 会话", () => {
 });
 
 describe("snapshot · journal · 命令", () => {
-  it("snapshot 是工会文件信封；命令追加日志、seq 连续；journal?after 接着拉", async () => {
+  it("snapshot 是制作组文件信封；命令追加日志、seq 连续；journal?after 接着拉", async () => {
     const s = server();
     const g = s.importDemo();
     const cookie = await s.bindAs(g, s.memberId(g, "木星"));
@@ -319,7 +319,7 @@ describe("长轮询", () => {
 });
 
 describe("缩略图", () => {
-  it("只收 png / jpeg / webp、≤ 512 KB；同一个工会的成员才拿得到；别的工会拿不到", async () => {
+  it("只收 png / jpeg / webp、≤ 512 KB；同一个制作组的成员才拿得到；别的制作组拿不到", async () => {
     const s = server();
     const g = s.importDemo();
     const cookie = await s.bindAs(g, s.memberId(g, "木星"));
@@ -338,10 +338,10 @@ describe("缩略图", () => {
     // 太大
     const big = Buffer.concat([png, Buffer.alloc(MAX_THUMB_BYTES)]);
     expect(await s.call("POST", "/api/files", { cookie, body: big })).toMatchObject({ status: 413, body: { error: { key: "file_too_large", params: { max: 512 } } } });
-    // 另一个工会的人拿不到
+    // 另一个制作组的人拿不到
     s.core.db.close();
     const env = { DATA_DIR: s.dir };
-    const init = await runCli(["init", "--name", "别的工会", "--admin", "别人"], env);
+    const init = await runCli(["init", "--name", "别的制作组", "--admin", "别人"], env);
     const code = init.out.join("\n").match(/：([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})/)![1];
     const s2 = s.restart();
     servers[0] = s2;

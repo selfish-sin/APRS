@@ -2,8 +2,8 @@
 import type { Shape } from "../core";
 
 export const zh = {
-  appName: "ARPS制作工会",
-  guild: "工会",
+  appName: "ARPS制作进行中",
+  guild: "制作组",
   onThisDevice: "存在这台设备上",
   hall: "大厅",
   enroll: "报到",
@@ -45,8 +45,8 @@ export const zh = {
 };
 
 export const en: Shape<typeof zh> = {
-  appName: "ARPS Production Guild",
-  guild: "Guild",
+  appName: "ARPS In Production",
+  guild: "Crew",
   onThisDevice: "Saved on this device",
   hall: "Hall",
   enroll: "Sign up",

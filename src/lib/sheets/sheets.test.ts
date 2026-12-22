@@ -69,7 +69,7 @@ describe("导出汇报", () => {
   const s = buildDemoWorld();
   const andlc = q.projects(s).find((p) => p.code === "ANDLC")!;
 
-  it("七张表（§18 多了「交付物盘点」「还差多少」）：表名、表头照工会的表，行数对得上", () => {
+  it("七张表（§18 多了「交付物盘点」「还差多少」）：表名、表头照制作组的表，行数对得上", () => {
     const tables = buildReport(s, andlc.id, REPORT_KEYS);
     expect(tables.map((t) => t.name)).toEqual(["进度简报", "工期核实", "进度总表", "项目规划表", "卡 × 环节", "必要劳动时间统计表", "审核记录", "交付物盘点", "还差多少"]);
     const [brief, work, progress, plan, grid, hours, reviews, audit, remaining] = tables;

@@ -1,7 +1,7 @@
 /**
  * 跑一条命令：命令 → 变更集 → apply → 一条日志。
  *
- * 以后接主服务器时，服务器在一个事务里做同样的三步；`replay` 从底（示范数据或空工会）
+ * 以后接主服务器时，服务器在一个事务里做同样的三步；`replay` 从底（示范数据或空制作组）
  * 加上存下来的日志重建世界——浏览器里只存日志，加载时重放；同步也是靠它追上。
  */
 import { applyChanges, type ApplyError } from "./apply";
@@ -15,7 +15,7 @@ import { memoryReadModel } from "./readmodel";
 
 export interface Actor {
   worldId: Id;
-  /** 这台设备上登录的账号；建工会那一步还没有账号。 */
+  /** 这台设备上登录的账号；建制作组那一步还没有账号。 */
   accountId: Id | null;
   /** 以哪个成员的身份。 */
   actorMemberId: Id | null;
@@ -28,7 +28,7 @@ export type DispatchResult =
 export interface DispatchOptions {
   /** 真实时间（默认现在）。 */
   now?: IsoDateTime;
-  /** 只给示范数据用：这一步在工会里发生的时间（不看冻结的时钟）。 */
+  /** 只给示范数据用：这一步在制作组里发生的时间（不看冻结的时钟）。 */
   worldNow?: IsoDateTime;
   /** Inject for deterministic tests / seed. */
   newId?: (table: IdTable) => Id;

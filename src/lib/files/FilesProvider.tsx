@@ -2,7 +2,7 @@
  * 资料库的文件仓（SPEC §11）：文件本身在 IndexedDB（`arps-files`，按 SHA-256），信息走命令。
  *
  *   - 打开时试 IndexedDB；不行（有的预览框、无痕窗口）就只在内存里，页面顶上说一句。
- *   - 示范工会的示范图（代码画的 SVG）打开时放进仓里。
+ *   - 示范制作组的示范图（代码画的 SVG）打开时放进仓里。
  *   - addFiles：算 SHA-256 → 存进仓 → 跑 file.add。同一个文件只存一份；
  *     记录里已经有、但这台设备上没有的文件（导入时没带文件）→ 放进来就「对上了」，不再多记一条。
  *   - 导出「连文件一起」/ 导入时放回去。
@@ -108,7 +108,7 @@ function guessMime(name: string, given: string): string {
   return map[ext] ?? "";
 }
 
-/** 桌面版用工会文件夹里的仓（没文件夹的工会落回 IndexedDB）；网页版照旧。 */
+/** 桌面版用制作组文件夹里的仓（没文件夹的制作组落回 IndexedDB）；网页版照旧。 */
 async function openStore(): Promise<FileStore> {
   const base = await openFileStore();
   const vault = desktopVault();
@@ -138,7 +138,7 @@ export function FilesProvider({ children }: { children: ReactNode }) {
   const worldRef = useRef(world);
   worldRef.current = world;
 
-  // 桌面版：文件存在每个工会自己的文件夹里，换了工会要重新打开仓（SPEC §21）。
+  // 桌面版：文件存在每个制作组自己的文件夹里，换了制作组要重新打开仓（SPEC §21）。
   const vaultKey = isDesktop() ? worldId ?? "none" : "browser";
   useEffect(() => {
     let alive = true;
@@ -159,7 +159,7 @@ export function FilesProvider({ children }: { children: ReactNode }) {
     };
   }, [vaultKey]);
 
-  // 示范图放进仓里（示范工会，或者记录里用到了示范图的工会）。
+  // 示范图放进仓里（示范制作组，或者记录里用到了示范图的制作组）。
   useEffect(() => {
     if (!store || !world) return;
     const used = new Set(usedShas(world).map((f) => f.sha256));

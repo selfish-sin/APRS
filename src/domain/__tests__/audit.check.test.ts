@@ -1,7 +1,7 @@
 /**
  * 盘点第一层（SPEC §18.4 · §18.5）：读名字以后和系统里记的对一遍。一张表一张表地测：
  *   流程代码 → 环节 · 每种问题 · 几种格式合成一版 / 同一版两个文件 · 五种结果 · 只是信息的提示 · 总结行 · 复查队列的顺序 · 粘贴。
- * 用的是示范工会的「安娜的旅程」和 tests/fixtures/audit 的假文件夹。
+ * 用的是示范制作组的「安娜的旅程」和 tests/fixtures/audit 的假文件夹。
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { auditInputs, checkAudit, guessPlace, nameContext, projectFacts, QUEUE_BUCKETS, type AuditCheck, type AuditEntry } from "@/domain/audit/check";

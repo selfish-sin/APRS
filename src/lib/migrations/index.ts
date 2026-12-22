@@ -16,7 +16,7 @@ import type { Session } from "@/lib/session";
 export const WORLD_FORMAT_VERSION = 1;
 export const WORLD_FORMAT = "arps-guild-world";
 
-/** 日志重放在什么底上：示范工会（代码里建）· 空工会（建工会那一步也在日志里）。 */
+/** 日志重放在什么底上：示范制作组（代码里建）· 空制作组（建制作组那一步也在日志里）。 */
 export type WorldBase = "demo" | "empty";
 export const WORLD_BASES: WorldBase[] = ["demo", "empty"];
 
@@ -133,19 +133,19 @@ export function migrateWorldFile(raw: unknown): MigrationResult {
 
 /** Plain words for the import dialog（中英两种）。 */
 export function migrationReason(reason: string): Text2 {
-  if (reason === "not_an_object" || reason === "not_a_world_file") return t2("这不是工会导出的备份文件。", "This isn't a backup file exported from a guild.");
+  if (reason === "not_an_object" || reason === "not_a_world_file") return t2("这不是制作组导出的备份文件。", "This isn't a backup file exported from a crew.");
   if (reason.startsWith("newer_than_app_")) return t2("这份备份是更新的版本导出的，先更新这里的程序再导入。", "This backup came from a newer version. Update the app here before importing.");
   if (reason === "bad_journal_entry" || reason === "no_journal") return t2("备份文件里的记录不完整。", "The records in this backup are incomplete.");
-  if (reason === "no_world_id") return t2("备份文件里没有写是哪个工会。", "This backup doesn't say which guild it belongs to.");
-  if (reason === "bad_base") return t2("备份文件里没有写是示范工会还是自己的工会。", "This backup doesn't say whether it's the demo guild or your own.");
+  if (reason === "no_world_id") return t2("备份文件里没有写是哪个制作组。", "This backup doesn't say which crew it belongs to.");
+  if (reason === "bad_base") return t2("备份文件里没有写是示范制作组还是自己的制作组。", "This backup doesn't say whether it's the demo crew or your own.");
   return t2(`备份读不了（${reason}）。`, `The backup can't be read (${reason}).`);
 }
 
 export function migrationReasonZh(reason: string): string {
-  if (reason === "not_an_object" || reason === "not_a_world_file") return "这不是工会导出的备份文件。";
+  if (reason === "not_an_object" || reason === "not_a_world_file") return "这不是制作组导出的备份文件。";
   if (reason.startsWith("newer_than_app_")) return "这份备份是更新的版本导出的，先更新这里的程序再导入。";
   if (reason === "bad_journal_entry" || reason === "no_journal") return "备份文件里的记录不完整。";
-  if (reason === "no_world_id") return "备份文件里没有写是哪个工会。";
-  if (reason === "bad_base") return "备份文件里没有写是示范工会还是自己的工会。";
+  if (reason === "no_world_id") return "备份文件里没有写是哪个制作组。";
+  if (reason === "bad_base") return "备份文件里没有写是示范制作组还是自己的制作组。";
   return `备份读不了（${reason}）。`;
 }

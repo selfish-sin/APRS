@@ -2,13 +2,13 @@
 import { expect, type Page } from "@playwright/test";
 
 /**
- * 示范工会从 v1.4 起不用口令（SPEC §21）：没设环境变量时用一个测试口令（只给测试里新建的工会用）。
- * 口令格子在示范工会里不显示，fillPasscode 看到才填。
+ * 示范制作组从 v1.4 起不用口令（SPEC §21）：没设环境变量时用一个测试口令（只给测试里新建的制作组用）。
+ * 口令格子在示范制作组里不显示，fillPasscode 看到才填。
  */
 export const PASS = { admin: process.env.ARPS_PASS_ADMIN || "smoke-pass-1", member01: process.env.ARPS_PASS_MEMBER || "smoke-pass-2" };
 export const HAS_PASS = true;
 
-/** 有口令格子才填（示范工会没有）。 */
+/** 有口令格子才填（示范制作组没有）。 */
 export async function fillPasscode(page: Page, pass: string) {
   const box = page.getByTestId("passcode");
   if (await box.count()) await box.fill(pass);
@@ -105,7 +105,7 @@ export async function logout(page: Page) {
 
 export async function createGuild(page: Page, pass: string) {
   await open(page, "/");
-  await page.getByLabel("工会名字").fill("冒烟小组");
+  await page.getByLabel("制作组名字").fill("冒烟小组");
   await page.getByLabel("你的昵称").fill("测试员");
   await page.getByLabel("口令", { exact: true }).fill(pass);
   await page.getByLabel("再输一次").fill(pass);

@@ -1,5 +1,5 @@
 /**
- * 示范工会（SPEC §7）：项目信息是真的（安娜的旅程 ANDLC 14 卡 · 电猫与电鼠 DMDS），
+ * 示范制作组（SPEC §7）：项目信息是真的（安娜的旅程 ANDLC 14 卡 · 电猫与电鼠 DMDS），
  * 人员信息是编的（白鹭 · 青柠 · 栗子 · 木星 · 北窗 · 海盐 · 七号 · 松针）。
  *
  * 不是直接写表，而是从一个空世界开始一步一步跑真的命令（和页面用的是同一套），
@@ -18,7 +18,11 @@ import { demoImage, type DemoImage } from "./demoImages";
 import { andlcAuditItems, catAuditItems } from "./demoAudit";
 
 export const DEMO_WORLD_ID = "wld_demo-guild";
-export const DEMO_TITLE = "示范工会";
+export const DEMO_TITLE = "示范制作组";
+/** 改名以前存下来的示范（目录 · 备份文件里）写的是这个。 */
+const LEGACY_DEMO_TITLE = "示范工会";
+/** 是不是示范自己的名字（没被人改过名）：是就按界面语言显示。 */
+export const isDemoTitle = (title: string | null | undefined): boolean => title === DEMO_TITLE || title === LEGACY_DEMO_TITLE;
 /** 2026-10-23 10:00（北京时间）。 */
 export const DEMO_NOW = atWorldClock("2026-10-23", "10:00");
 
@@ -72,7 +76,7 @@ class SeedBuilder {
     return sub;
   }
 
-  /** 放一张示范图（文件本身在 demoImages.ts，打开示范工会时放进这台设备的文件仓）。 */
+  /** 放一张示范图（文件本身在 demoImages.ts，打开示范制作组时放进这台设备的文件仓）。 */
   image(member: Id, img: DemoImage, subjectType: "project" | "cut" | "task" | "submission" | "page", subjectId: Id, when: IsoDateTime, tags: string[] = []): Id {
     return this.run(member, "file.add", { sha256: img.sha256, name: img.name, mime: "image/svg+xml", size: img.size, width: img.width, height: img.height, thumb: img.thumb, subjectType, subjectId, tags: ["示范图", ...tags] }, when).fileId;
   }
@@ -153,7 +157,7 @@ export function buildDemoWorld(): WorldState {
   const admin = ACCOUNTS.find((a) => a.login === "admin")!;
   const member01 = ACCOUNTS.find((a) => a.login === "member01")!;
 
-  // —— 工会和成员（人员是编的）——
+  // —— 制作组和成员（人员是编的）——
   const bailu = b.run(null, "guild.create", { title: DEMO_TITLE, nickname: "白鹭", login: admin.login, displayName: admin.displayName, salt: admin.salt, hash: admin.hash, tone: "sage" }, at("2026-02-20 10:00")).memberId;
   const join = (nickname: string, role: "reviewer" | "member", tone: "peach" | "lilac" | "sand" | "sage" | "slate", when: string, crafts: string[]) =>
     b.run(bailu, "member.join", { nickname, role, tone, crafts }, at(when)).memberId;

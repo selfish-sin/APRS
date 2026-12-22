@@ -26,7 +26,7 @@ export interface SetPeriodInput {
 export const setCheckPeriod = guarded<SetPeriodInput>((rm, input, ctx) => {
   const me = mustAdmin(rm, ctx, "改核对周期");
   const kind = mustBeOneOf(input.kind, CHECK_PERIOD_KIND, "核对周期");
-  const world = mustGet(rm, ctx, "worlds", ctx.worldId, "工会");
+  const world = mustGet(rm, ctx, "worlds", ctx.worldId, "制作组");
   const next = withPeriodKind(checkPeriodRules(world), kind, ctx.worldNow, { byMemberId: me.id, at: ctx.worldNow });
   if (!next) rejectT("state", "check_period_same");
   const ch = update("worlds", world, { rules: { ...world.rules, checkPeriod: next.rules } });
@@ -35,7 +35,7 @@ export const setCheckPeriod = guarded<SetPeriodInput>((rm, input, ctx) => {
 
 export const closeCheckPeriod = guarded<Record<string, never>>((rm, _input, ctx) => {
   const me = mustAdmin(rm, ctx, "结束这一期");
-  const world = mustGet(rm, ctx, "worlds", ctx.worldId, "工会");
+  const world = mustGet(rm, ctx, "worlds", ctx.worldId, "制作组");
   const next = withClose(checkPeriodRules(world), ctx.worldNow, me.id);
   if (!next) rejectT("state", "check_close_now");
   const ch = update("worlds", world, { rules: { ...world.rules, checkPeriod: next.rules } });

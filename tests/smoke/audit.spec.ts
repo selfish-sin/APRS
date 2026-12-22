@@ -22,7 +22,7 @@ async function projectPath(page: Page, name: string): Promise<string> {
   return href.replace(/^#/, "");
 }
 
-/** 本地存的日志（这台设备上的工会）：看写回那一条改了哪些表。 */
+/** 本地存的日志（这台设备上的制作组）：看写回那一条改了哪些表。 */
 async function journalOf(page: Page): Promise<{ command: string; changes: { table: string; op: string }[] }[]> {
   return page.evaluate(() => {
     for (let i = 0; i < localStorage.length; i++) {

@@ -9,7 +9,7 @@ import { HAS_PASS, PASS, expectClean, noExternal, watch, fillPasscode } from "./
 
 const FILE = resolve(process.cwd(), "dist-single/index.html");
 
-test("单文件：直接打开，进示范工会，口令错有提示，对的能进", async ({ page }, info) => {
+test("单文件：直接打开，进示范制作组，口令错有提示，对的能进", async ({ page }, info) => {
   test.skip(!existsSync(FILE), "没有 dist-single/index.html（先 pnpm build:single）");
   test.skip(info.project.name !== "zh-CN Asia/Shanghai", "只在一套设置里跑");
   await noExternal(page);
@@ -19,7 +19,7 @@ test("单文件：直接打开，进示范工会，口令错有提示，对的�
   expect(await page.locator('link[rel="manifest"]').count()).toBe(0);
   await page.getByTestId("open-demo").click();
   await page.getByTestId("account-admin").click();
-  // 示范工会不用口令：没有口令格子，点账号就能进（SPEC §21）。
+  // 示范制作组不用口令：没有口令格子，点账号就能进（SPEC §21）。
   await expect(page.getByTestId("passcode")).toHaveCount(0);
   if (HAS_PASS) {
     await fillPasscode(page, PASS.admin);
@@ -105,10 +105,10 @@ test("单文件：English 浏览器打开是 English，切到中文刷新还是�
   const errors = watch(page);
   await page.goto(`file://${FILE}`, { waitUntil: "networkidle" });
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("heading", { name: "Create your own guild" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your own crew" })).toBeVisible();
   await page.locator('[data-testid="lang-zh"]:visible').click();
   await page.reload({ waitUntil: "networkidle" });
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
-  await expect(page.getByRole("heading", { name: "建自己的工会" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "建自己的制作组" })).toBeVisible();
   expectClean(errors, "单文件 English");
 });

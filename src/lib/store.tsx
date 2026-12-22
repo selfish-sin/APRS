@@ -2,11 +2,11 @@
  * 页面用的 store（store 里没有业务规则，写操作全是 src/domain 的命令）。
  *
  * 管三件事：
- *   1. 这台设备上有哪些工会、现在打开哪一个（arps:worlds），打开 = 底 + 重放日志（src/lib/worlds.ts）
+ *   1. 这台设备上有哪些制作组、现在打开哪一个（arps:worlds），打开 = 底 + 重放日志（src/lib/worlds.ts）
  *   2. 谁登录着（选账号 + 输口令，口令只拿来算哈希比对，不存）
  *   3. 存：每一步之后把底之后的日志存进 arps:w:<worldId>；存不上要让人看见；导出 / 导入备份
  *
- * 打开工会、登录以后，自动把超过时限的任务收回到可接（SPEC §4 规则 3），每一张一条日志。
+ * 打开制作组、登录以后，自动把超过时限的任务收回到可接（SPEC §4 规则 3），每一张一条日志。
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { phrase, t2, type Say } from "@/domain/text";
@@ -120,7 +120,7 @@ function buildId(): string | null {
   return document.querySelector('meta[name="build"]')?.getAttribute("content") || null;
 }
 
-/** 读一个工会：底 + 存下来的日志。读不到 = 底本身（示范）或 null（自己的工会不见了）。 */
+/** 读一个制作组：底 + 存下来的日志。读不到 = 底本身（示范）或 null（自己的制作组不见了）。 */
 function loadWorld(storage: StorageLike, entry: Pick<WorldIndexEntry, "id" | "kind">): Current | null {
   const saved = readWorld(storage, entry.id);
   if (!saved.ok) {
@@ -157,7 +157,7 @@ function reminderFor(storage: StorageLike, status: Omit<StorageStatus, "reminder
     const stale = days === null || days >= BACKUP_REMIND_DAYS;
     const remindedDays = daysSince(index.backupRemindedAt, now);
     if (stale && (remindedDays === null || remindedDays >= 1)) {
-      return { kind: "backup", message: days === null ? t2("这个工会还没有导出过备份。", "This guild has never been backed up.") : phrase("这个工会上次备份是 {d} 天前。", "This guild was last backed up {d} {d|day|days} ago.", { d: days }) };
+      return { kind: "backup", message: days === null ? t2("这个制作组还没有导出过备份。", "This crew has never been backed up.") : phrase("这个制作组上次备份是 {d} 天前。", "This crew was last backed up {d} {d|day|days} ago.", { d: days }) };
     }
   }
   return null;
@@ -170,15 +170,15 @@ export interface CreateGuildForm {
   nickname: string;
   login: string;
   passcode: string;
-  /** 桌面版：工会存在哪个文件夹（选好的，空的或者还没有工会的）。 */
+  /** 桌面版：制作组存在哪个文件夹（选好的，空的或者还没有制作组的）。 */
   folder?: string;
 }
 
 export interface StoreApi {
   ready: boolean;
-  /** 这台设备上的工会。 */
+  /** 这台设备上的制作组。 */
   guilds: WorldIndexEntry[];
-  /** 现在打开的工会（没打开 = null，显示进门页）。 */
+  /** 现在打开的制作组（没打开 = null，显示进门页）。 */
   world: WorldState | null;
   worldId: Id | null;
   base: WorldBase | null;
@@ -195,9 +195,9 @@ export interface StoreApi {
   openGuild: (worldId: Id) => boolean;
   leaveGuild: () => void;
   createGuild: (form: CreateGuildForm) => Promise<{ ok: true } | { ok: false; message: Say }>;
-  /** 桌面版：打开一个工会文件夹（登记它，再进这个工会）。不是工会文件夹 → not_a_guild。 */
+  /** 桌面版：打开一个制作组文件夹（登记它，再进这个制作组）。不是制作组文件夹 → not_a_guild。 */
   openFolder: (path: string) => Promise<{ ok: true } | { ok: false; reason: "not_a_guild" | "failed" }>;
-  /** 桌面版：从列表里拿掉这个工会（文件夹本身不动）。 */
+  /** 桌面版：从列表里拿掉这个制作组（文件夹本身不动）。 */
   forgetGuild: (worldId: Id) => void;
   resetDemo: () => void;
   lastError: DomainError | null;
@@ -214,7 +214,7 @@ export interface StoreApi {
   /** 同一份备份，给成文字（下载被挡住的地方——比如预览框——用复制代替）。也记一次「备份过」。 */
   exportText: () => { ok: true; text: string; fileName: string } | { ok: false; message: Say };
   worldFile: () => WorldFile | null;
-  /** 导入一份备份：同一个工会在这台设备上就替换（先留 :bak），没有就加进来，然后打开它。 */
+  /** 导入一份备份：同一个制作组在这台设备上就替换（先留 :bak），没有就加进来，然后打开它。 */
   importWorld: (file: WorldFile) => ImportReport;
   dismissReminder: () => void;
   dismissSkipped: () => void;
@@ -270,9 +270,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setStorageStatus((prev) => ({ ...base, reminder: prev.reminder ?? reminderFor(box.storage, base, now) }));
   }, []);
 
-  // —— 第一次打开：读目录，打开上次的工会 ——
+  // —— 第一次打开：读目录，打开上次的制作组 ——
   useEffect(() => {
-    // 桌面版：工会存在各自的文件夹里（SPEC §21）；网页版照旧用浏览器存储。
+    // 桌面版：制作组存在各自的文件夹里（SPEC §21）；网页版照旧用浏览器存储。
     const vault = desktopVault();
     const box = vault ? { storage: vault as StorageLike, persistent: true } : browserStorage();
     storageRef.current = box;
@@ -282,7 +282,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       try {
         commit(loadWorld(box.storage, entry));
       } catch (e) {
-        console.warn("[store] could not open the last guild", e);
+        console.warn("[store] could not open the last crew", e);
       }
     }
     setGuilds(index.worlds);
@@ -301,7 +301,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* unsupported */
     }
-    // 别的标签页存了同一个工会：用它的，不要拿我们的盖掉。
+    // 别的标签页存了同一个制作组：用它的，不要拿我们的盖掉。
     const onStorage = (e: StorageEvent) => {
       const cur = currentRef.current;
       if (cur && e.key === worldKey(cur.worldId)) {
@@ -373,7 +373,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const dispatch = useCallback<Dispatch>((name, input, opts = {}) => {
     const cur = currentRef.current;
     if (!cur) {
-      const error: DomainError = { code: "state", key: "no_guild", message: "还没有打开工会" };
+      const error: DomainError = { code: "state", key: "no_guild", message: "还没有打开制作组" };
       if (!opts.quiet) setLastError(error);
       return { ok: false, error };
     }
@@ -391,16 +391,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback<StoreApi["login"]>(
     async (accountId, passcode) => {
       const cur = currentRef.current;
-      if (!cur) return { ok: false, message: t2("还没有打开工会", "No guild is open yet") };
+      if (!cur) return { ok: false, message: t2("还没有打开制作组", "No crew is open yet") };
       const account = cur.world.accounts[accountId];
       if (!account || account.archivedAt) return { ok: false, message: t2("找不到这个账号", "Can't find this account") };
-      // 示范工会不用口令（公开下载的人也要能进去看；示范数据本来就是编的）。
+      // 示范制作组不用口令（公开下载的人也要能进去看；示范数据本来就是编的）。
       const demo = cur.base === "demo";
       if (!demo && !passcode) return { ok: false, message: t2("请输口令", "Enter the passcode") };
       const ok = demo || (await verifyPasscode(account, passcode));
       if (!ok) return { ok: false, message: t2("口令不对，再试一次", "Wrong passcode. Try again") };
       const latest = currentRef.current;
-      if (!latest || latest.worldId !== cur.worldId) return { ok: false, message: t2("工会换了，请重新登录", "The guild changed. Please sign in again") };
+      if (!latest || latest.worldId !== cur.worldId) return { ok: false, message: t2("制作组换了，请重新登录", "The crew changed. Please sign in again") };
       commit({ ...latest, session: { worldId: latest.worldId, accountId: account.id, memberId: account.memberId } });
       setLastError(null);
       return { ok: true };
@@ -521,7 +521,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       | { ok: true; text: string; fileName: string; now: IsoDateTime; worldId: Id }
       | { ok: false; message: Say } => {
       const file0 = worldFile();
-      if (!file0) return { ok: false, message: t2("还没有打开工会", "No guild is open yet") };
+      if (!file0) return { ok: false, message: t2("还没有打开制作组", "No crew is open yet") };
       try {
         const now = realNow();
         const file = buildExport(file0, now, buildId());
@@ -592,7 +592,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       } catch (e) {
         return { ok: false, message: phrase("备份读不了（{why}）。", "The backup can't be read ({why}).", { why: errorMessage(e) }) };
       }
-      if (!theWorld(built.state)) return { ok: false, message: t2("备份里没有能恢复的工会。", "There's no guild in this backup to restore.") };
+      if (!theWorld(built.state)) return { ok: false, message: t2("备份里没有能恢复的制作组。", "There's no crew in this backup to restore.") };
       sweptFor.current = null;
       commit({ worldId: file.worldId, base: file.base, world: built.state, session: validSession(built.state, file.worldId, file.session), skipped: built.skipped });
       setLastError(null);
@@ -715,15 +715,15 @@ export function useStore(): StoreApi {
   return ctx;
 }
 
-/** 登录以后的页面用：工会、我、dispatch 都一定有。 */
+/** 登录以后的页面用：制作组、我、dispatch 都一定有。 */
 export function useGuild() {
   const s = useStore();
-  if (!s.world || !s.session || !s.me) throw new Error("useGuild needs an open guild and a logged-in member");
+  if (!s.world || !s.session || !s.me) throw new Error("useGuild needs an open crew and a logged-in member");
   return { ...s, world: s.world, session: s.session, me: s.me };
 }
 
 /**
- * 只在内存里的工会：不读写本机存储、不用登录。给组件陈列页（design-system/gallery）用。
+ * 只在内存里的制作组：不读写本机存储、不用登录。给组件陈列页（design-system/gallery）用。
  * 命令照常跑（dispatch 改的是内存里的这一份，刷新就回到原样），提示放进 notice。
  */
 export function MemoryStoreProvider({ world: initial, worldId, base = "demo", memberId, children }: { world: WorldState; worldId: Id; base?: WorldBase; memberId: Id | null; children: React.ReactNode }) {

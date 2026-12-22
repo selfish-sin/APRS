@@ -159,7 +159,7 @@ export const en: Shape<typeof zh> = {
     secondsCol: "Seconds",
     perCutSave: "Save cut changes",
     staffTitle: "Staff",
-    staffLead: "Fill each position: pick guild members, or just type a name (external). A position can have several people, and a person can hold several positions. When the project starts, members in the list are enrolled in the matching stages.",
+    staffLead: "Fill each position: pick crew members, or just type a name (external). A position can have several people, and a person can hold several positions. When the project starts, members in the list are enrolled in the matching stages.",
     missing: "Unfilled",
     stages: "Stages: {names}",
     noStages: "No stage",

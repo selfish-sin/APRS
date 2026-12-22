@@ -98,7 +98,7 @@ export function pathCheck(entries: CheckEntry[], facts: BriefFacts): PathCheckRo
   return rows.sort((a, b) => cmpStr(a.folder, b.folder));
 }
 
-/** 「2026-11-04 10:00」（工会时区）。 */
+/** 「2026-11-04 10:00」（制作组时区）。 */
 export function briefTime(iso: string): string {
   return `${localDate(iso)} ${worldClockOf(iso)}`;
 }

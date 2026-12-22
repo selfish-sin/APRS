@@ -1,6 +1,6 @@
-# ARPS制作工会 · ARPS Production Guild
+# ARPS制作进行中 · ARPS In Production
 
-带游戏感的工会任务板：管理员开项目 → 项目按组（动画 / 视频）套流程模板，拆成「卡 × 环节」的任务格 →
+带游戏感的制作组任务板：管理员开项目 → 项目按组（动画 / 视频）套流程模板，拆成「卡 × 环节」的任务格 →
 成员报到某个环节，系统自动配一张任务单 → 交上来（链接 + 规范文件名 + 版本号）→ 审核员通过 / 退回 /
 自修后通过 → 通过的格子点亮、下游解锁 → 每一步按必要劳动时间记活力点，人有等级和成长。
 项目做到一半时，可以按命名规范把已经交了的文件读进来，先自动查、再看图复查（交付物盘点）。
@@ -14,8 +14,8 @@ review, points by necessary labour time, and an image-first deliverables audit. 
 
 ## 下载桌面版 · Download (Windows)
 
-到 GitHub 的 **Releases** 下载 `ARPS制作工会_x.y.z_x64-setup.exe`，双击安装。第一次打开 Windows 会提示一次「已保护你的电脑」：点「更多信息」→「仍要运行」。
-Download `ARPS制作工会_x.y.z_x64-setup.exe` from **Releases** and double-click it. The first time, Windows warns once: click "More info" → "Run anyway".
+到 GitHub 的 **Releases** 下载 `ARPS制作进行中_x.y.z_x64-setup.exe`，双击安装。第一次打开 Windows 会提示一次「已保护你的电脑」：点「更多信息」→「仍要运行」。
+Download `ARPS制作进行中_x.y.z_x64-setup.exe` from **Releases** and double-click it. The first time, Windows warns once: click "More info" → "Run anyway".
 
 - [安装和第一次打开 · Install and first launch](docs/guide/安装和第一次打开.md)
 - [怎么用 · How to use](docs/guide/怎么用.md)
@@ -43,12 +43,12 @@ pnpm server:dev     # 本机开发用的服务器 http://localhost:8787（先 pn
 pnpm server:e2e     # 服务器端到端：H5 375 · 电脑端 · 离线 · 冲突 · English · 空闲内存（先 pnpm build && pnpm server:build）
 ```
 
-示范工会从 v1.4 起不用口令，冒烟不再需要口令环境变量（设了 `ARPS_PASS_ADMIN` / `ARPS_PASS_MEMBER` 也照样能用）。
+示范制作组从 v1.4 起不用口令，冒烟不再需要口令环境变量（设了 `ARPS_PASS_ADMIN` / `ARPS_PASS_MEMBER` 也照样能用）。
 机器上已经装好 Chromium 时不用 `playwright install`；找不到浏览器可以设 `SMOKE_CHROMIUM_PATH`。
 
 ## 账号
 
-示范工会预建两个账号：`admin`（工会管理员 = 编的「白鹭」）和 `member01`（成员 01 = 编的「木星」，中割）。从 v1.4 起示范工会**不用口令**，点账号就进（SPEC §21）；自己建的工会照旧要口令。
+示范制作组预建两个账号：`admin`（制作组管理员 = 编的「白鹭」）和 `member01`（成员 01 = 编的「木星」，中割）。从 v1.4 起示范制作组**不用口令**，点账号就进（SPEC §21）；自己建的制作组照旧要口令。
 仓库里只有 `src/data/accounts.public.json` 的 salt 和 `sha256(salt + ":" + 口令)`，口令原文不在任何文件里。
 这是这台设备上的**软锁**（同一台设备上换人要输口令），不是联网登录：数据在浏览器里，懂技术的人能绕过。
 管理员在「管理 → 成员和账号」里改自己的口令、给新成员建账号、重置别人的口令（同样只存哈希）。
@@ -58,15 +58,15 @@ pnpm server:e2e     # 服务器端到端：H5 375 · 电脑端 · 离线 · 冲�
 | 目录 | 内容 |
 |---|---|
 | `src/domain/` | 数据层：表（`model.ts`）· 流程模板（`templates.ts`，纯数据）· 命令（`commands/*`）· 查询（`queries.ts`）· 连线推进（`flow.ts`）· 计分和等级（`rules.ts`）· 文件名规范（`naming.ts`）· 时钟 / 排序 / id / apply / dispatch / replay / 完整性（骨架）。说明见 `src/domain/README.md` |
-| `src/data/` | 示范工会（`demo.ts`：从空世界一步一步跑命令建出来；项目真、人员编）· 示范盘点和占位缩略图 · 两个账号的 salt + 哈希 |
-| `src/lib/` | store（打开工会、登录、存、导出导入、超时收回）· 存储（`arps:` 键、信封升级）· 口令（WebCrypto + 纯 JS 备用）· hash 路由 · `sync/`（SyncAdapter：本机 + HTTP） |
+| `src/data/` | 示范制作组（`demo.ts`：从空世界一步一步跑命令建出来；项目真、人员编）· 示范盘点和占位缩略图 · 两个账号的 salt + 哈希 |
+| `src/lib/` | store（打开制作组、登录、存、导出导入、超时收回）· 存储（`arps:` 键、信封升级）· 口令（WebCrypto + 纯 JS 备用）· hash 路由 · `sync/`（SyncAdapter：本机 + HTTP） |
 | `src/pages/` | P1 进门 · 登录 · P2 大厅 · P3 报到 · P4 项目 · P5 项目页（环节路线 · 交付物墙 · 排期 · 资料库 · 动态 · 档案 · 盘点）· 环节页 · 开局向导 · P6 卡详情 · P7 审核台 · P8 管理 · P9 成员 · P10 备份 |
 | `src/components/` | `ui/`（基础组件）、`storage/`（本机存储和备份）· `app/`（任务单黑卡、关卡地图、网格、时间线、外壳…） |
 | `src/lib/audit/` | 盘点用的读取器：.clip（尾部 SQLite 块里的预览图）· 只读 SQLite · zip 目录 · psd 缩略图 |
 | `docs/` | `LOGIC.md` 核心设计逻辑 · `SPEC.md` 完整规格 |
 | `DESIGN.md` · `design-system/` | 视觉系统：原则、变量、状态、组件；导出的 `tokens.json` · `tokens.wxss`（小程序）· 图标 SVG；组件陈列页（`pnpm gallery`） |
 | `src/i18n/` | 中文 / English 词典（`zh.ts` · `en.ts` · `ns/*`）、`useI18n()`、「中 / EN」切换（§16） |
-| `server/` | 服务器（SPEC §19）：`node:sqlite` + `node:http`，不用框架；命令和重放直接用 `src/domain`。`app.ts`（接口）· `guilds.ts`（日志 + 快照 · 一个工会一次一条）· `auth.ts`（邀请码 · 会话 · 深链）· `cli.ts`（init / import / invite / backup）· `bot/qq/`（QQ 机器人）· `__tests__/` |
+| `server/` | 服务器（SPEC §19）：`node:sqlite` + `node:http`，不用框架；命令和重放直接用 `src/domain`。`app.ts`（接口）· `guilds.ts`（日志 + 快照 · 一个制作组一次一条）· `auth.ts`（邀请码 · 会话 · 深链）· `cli.ts`（init / import / invite / backup）· `bot/qq/`（QQ 机器人）· `__tests__/` |
 | `src/lib/server/` · `src/h5/` | 服务器模式的客户端（同步：乐观执行 + 待上传队列，IndexedDB）· 手机 H5（`h5.html`：我的任务 · 交一版 · 收到的意见） |
 | `deploy/` | 部署的例子（Caddy · nginx · systemd · 备份 · `ssh-deploy.sh`）和「部署（服务器待定）」说明 |
 | `tests/server/` | Playwright：服务器端到端（`playwright.server.config.ts`） |
@@ -122,7 +122,7 @@ pnpm server:dev                                                          # http:
 
 ## 网页 + 本地
 
-- 本地：整站静态，数据存在浏览器（每个工会一个键 `arps:w:<id>`，格式 `arps-guild-world` v1）。装到主屏幕以后断网能开。
+- 本地：整站静态，数据存在浏览器（每个制作组一个键 `arps:w:<id>`，格式 `arps-guild-world` v1）。装到主屏幕以后断网能开。
 - 网页：同一份 `dist/` 部署到 Vercel（`vercel.json`）是本机模式（数据在各自的浏览器里）。要多人共用一份数据，用上面的服务器：
   `src/lib/sync` 的 `HttpSyncAdapter` 说的就是服务器的接口（`POST /api/commands` · `GET /api/journal?after=N`）。
 

@@ -67,7 +67,7 @@ export function StorageUiProvider({ children }: { children: ReactNode }) {
         setPanel({ kind: "error", message: migrationReason(parsed.reason) });
         return;
       }
-      // 这台设备上已经有这个工会（做过事）：先问一句再替换。
+      // 这台设备上已经有这个制作组（做过事）：先问一句再替换。
       const here = guildsRef.current.find((g) => g.id === parsed.file.worldId);
       if (here && (here.steps ?? 0) > 0) setPanel({ kind: "confirm", file: parsed.file, title: here.title });
       else confirmImport(parsed.file);

@@ -1,6 +1,6 @@
 /**
  * 示范盘点的缩略图（SPEC §18.9）：代码画的占位图（色块和线条，照设计稿 v7-11 的 Thumb），左上角标「示范」。
- * 不是任何人的作品，也不是从真实文件读出来的。sha256 按 SVG 的 UTF-8 字节算，打开示范工会时放进这台设备的文件仓。
+ * 不是任何人的作品，也不是从真实文件读出来的。sha256 按 SVG 的 UTF-8 字节算，打开示范制作组时放进这台设备的文件仓。
  */
 import { sha256HexSync } from "@/lib/passcode";
 
@@ -62,7 +62,7 @@ export function demoThumb(kind: DemoThumbKind, label: string): DemoThumb {
   return t;
 }
 
-/** 示范数据里用到的全部占位缩略图（打开示范工会时放进文件仓）。 */
+/** 示范数据里用到的全部占位缩略图（打开示范制作组时放进文件仓）。 */
 export function demoThumbs(): DemoThumb[] {
   return Array.from(cache.values());
 }

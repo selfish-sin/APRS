@@ -103,7 +103,7 @@ function mulberry32(seed: number) {
 
 /**
  * 确定的 id 生成器：给同样的种子、同样的调用顺序和时间，永远给出同样的 id。
- * 示范工会的底就是用它一步一步跑命令建出来的（换版本不会变成另一批 id）。
+ * 示范制作组的底就是用它一步一步跑命令建出来的（换版本不会变成另一批 id）。
  */
 export function seededIds(seed: number) {
   const rand = mulberry32(seed);

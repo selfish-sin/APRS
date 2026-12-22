@@ -1,5 +1,5 @@
 /**
- * 工会本身：建工会（建的人是管理员）· 改规则（时限系数、超时扣不扣分）。
+ * 制作组本身：建制作组（建的人是管理员）· 改规则（时限系数、超时扣不扣分）。
  */
 import { AVATAR_TONE, type AvatarToneName } from "../model";
 import { DEFAULT_DEADLINE_FACTOR } from "../rules";
@@ -17,10 +17,10 @@ export interface CreateGuildInput {
   displayName?: string;
 }
 
-/** 建一个全空的工会：工会 + 建的人（管理员）+ 他的账号。只能在还没有工会的世界里跑。 */
+/** 建一个全空的制作组：制作组 + 建的人（管理员）+ 他的账号。只能在还没有制作组的世界里跑。 */
 export const createGuild = guarded<CreateGuildInput>((rm, input, ctx) => {
   if (rm.get("worlds", ctx.worldId)) rejectT("state", "guild_exists");
-  const title = mustText(input.title, "工会名字", 24);
+  const title = mustText(input.title, "制作组名字", 24);
   const nickname = mustNickname(input.nickname);
   const login = mustLogin(input.login);
   const salt = mustSalt(input.salt);
@@ -39,15 +39,15 @@ export interface SetRulesInput {
   title?: string;
 }
 
-/** 管理员改规则：时限系数（先设立后修改，只影响以后接的任务）· 超时扣不扣分 · 工会名字。 */
+/** 管理员改规则：时限系数（先设立后修改，只影响以后接的任务）· 超时扣不扣分 · 制作组名字。 */
 export const setRules = guarded<SetRulesInput>((rm, input, ctx) => {
   mustAdmin(rm, ctx, "改规则");
-  const world = mustGet(rm, ctx, "worlds", ctx.worldId, "工会");
+  const world = mustGet(rm, ctx, "worlds", ctx.worldId, "制作组");
   const factor = optNumber(input.deadlineFactor, "时限系数", 0.5, 5);
   const rules = { ...world.rules };
   if (factor !== null) rules.deadlineFactor = factor;
   if (input.expiryPenalty !== undefined) rules.expiryPenalty = !!input.expiryPenalty;
-  const title = input.title !== undefined ? mustText(input.title, "工会名字", 24) : undefined;
+  const title = input.title !== undefined ? mustText(input.title, "制作组名字", 24) : undefined;
   const ch = update("worlds", world, { rules, ...(title ? { title } : {}) });
   return ok(ch ? [ch] : []);
 });

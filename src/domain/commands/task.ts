@@ -418,7 +418,7 @@ export interface AssignInput {
   /** 一批（选几卡）一起派给同一个人（SPEC §13.1）。 */
   taskIds?: Id[];
   memberId?: Id | null;
-  /** 外包：交的人不在工会里，写个名字，由管理员代交。 */
+  /** 外包：交的人不在制作组里，写个名字，由管理员代交。 */
   outsourceName?: string | null;
 }
 

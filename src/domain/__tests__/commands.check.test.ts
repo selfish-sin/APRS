@@ -1,7 +1,7 @@
 /**
  * 人工核对的命令（SPEC §20）：一张表一张表地测——
  *   worlds.rules.checkPeriod（check.setPeriod · check.closePeriod）· checkImports（check.import）· checkRulings（check.rule：拍板 · 留着 · 撤销这一条）。
- * 两个检查员 = 两份「同一个工会」（乙导入了甲的备份，各自往下跑）：甲是管理员（主检查员），乙是审核员。
+ * 两个检查员 = 两份「同一个制作组」（乙导入了甲的备份，各自往下跑）：甲是管理员（主检查员），乙是审核员。
  * 命令 → 变更 → 日志，每一步都查引用完整性；最后从日志重放一遍得到同一个世界。
  */
 import { describe, expect, it } from "vitest";
@@ -38,7 +38,7 @@ function ids(g: TestGuild, auditId: Id, base: string): Id[] {
     .map((i) => i.id);
 }
 
-/** 甲建好工会、乙（审核员）、一个 4 卡的项目；乙那边是导入了甲的备份的同一个工会。 */
+/** 甲建好制作组、乙（审核员）、一个 4 卡的项目；乙那边是导入了甲的备份的同一个制作组。 */
 function twoInspectors() {
   const a = new TestGuild(7);
   const yi = a.member("乙", "reviewer");
@@ -324,7 +324,7 @@ describe("checkRulings：check.rule（拍板 · 留着 · 撤销这一条）", (
     expect(alignmentOf(rm, p, currentPeriod(rm, p, a.now), a.admin, a.now).rows.find((x) => x.key === N(3))!.handled).toBe(false);
   });
 
-  it("命令 → 变更 → 日志：示范工会上导入 · 撤销一条 · 改周期 · 结束一期，从示范的底把日志重放一遍，得到同一个世界", () => {
+  it("命令 → 变更 → 日志：示范制作组上导入 · 撤销一条 · 改周期 · 结束一期，从示范的底把日志重放一遍，得到同一个世界", () => {
     const d = new DemoRunner();
     const p = d.project("ANDLC");
     const reviewer = Object.values(d.state.members).find((m) => m.role === "reviewer")!;

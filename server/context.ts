@@ -1,4 +1,4 @@
-/** 把配置、数据库、工会、缩略图拼成一个上下文（main.ts、命令行、测试都用它）。 */
+/** 把配置、数据库、制作组、缩略图拼成一个上下文（main.ts、命令行、测试都用它）。 */
 import { join } from "node:path";
 import type { AppContext, BotRoute } from "./app";
 import type { ServerConfig } from "./config";

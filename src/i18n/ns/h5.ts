@@ -55,7 +55,7 @@ export const zh = {
   notesLead: "退回的意见、图上的钉、问你的问题、要补的，都在这里；每一条可以直接处理。",
   // 不是从服务器打开的
   localTitle: "手机版要从服务器打开",
-  localLead: "这个页面要连着工会的服务器才能用。请打开管理员给你的网址。",
+  localLead: "这个页面要连着制作组的服务器才能用。请打开管理员给你的网址。",
 };
 
 export const en: Shape<typeof zh> = {
@@ -108,5 +108,5 @@ export const en: Shape<typeof zh> = {
   notesTitle: "Feedback",
   notesLead: "Returns, pins on images, questions for you and fixes to make are all here. Each one can be handled right away.",
   localTitle: "Open the mobile version from the server",
-  localLead: "This page needs your guild's server. Open the address your admin gave you.",
+  localLead: "This page needs your crew's server. Open the address your admin gave you.",
 };

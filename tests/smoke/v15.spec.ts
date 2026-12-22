@@ -1,6 +1,6 @@
 /**
  * SPEC §22 验收（v1.5）：工种 · 人员主页 · 文件标注和来源 · 工时登记和核实 · 进度简报。
- * 示范工会：管理员白鹭，member01 = 木星（中割）。
+ * 示范制作组：管理员白鹭，member01 = 木星（中割）。
  */
 import { expect, test, type Page } from "@playwright/test";
 import { HAS_PASS, enterDemo, expectClean, login, noExternal, open, watch } from "./helpers";

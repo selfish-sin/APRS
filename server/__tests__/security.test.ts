@@ -121,7 +121,7 @@ describe("SSH 隧道（方式 C）", () => {
     const running = await start(config, { log: (l) => logs.push(l) });
     try {
       const port = (running.server.address() as { port: number }).port;
-      const { guildId } = running.core.guilds.import({ format: "arps-guild-world", formatVersion: 1, base: "demo", worldId: "wld_demo-guild", title: "示范工会", journal: [] });
+      const { guildId } = running.core.guilds.import({ format: "arps-guild-world", formatVersion: 1, base: "demo", worldId: "wld_demo-guild", title: "示范制作组", journal: [] });
       const member = Object.values(running.core.guilds.state(guildId)!.members).find((m) => m.nickname === "木星")!;
       const { createInvite } = await import("../auth");
       const code = createInvite(running.core.db, { guildId, memberId: member.id, role: null, uses: 1, expiresAt: null, createdBy: null }, new Date().toISOString()).code;
@@ -179,26 +179,26 @@ describe("第一个管理员：SETUP_TOKEN", () => {
   it("没配 SETUP_TOKEN、也没 cli init：只说「还没初始化」，没有注册入口", async () => {
     const s = server();
     expect((await s.call("GET", "/api/health")).body).toMatchObject({ setup: "uninitialized" });
-    const r = await s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "阿管", guild_name: "新工会" } });
+    const r = await s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "阿管", guild_name: "新制作组" } });
     expect(r).toMatchObject({ status: 409, body: { error: { key: "server_uninitialized" } } });
     expect(s.core.guilds.list()).toHaveLength(0);
   });
 
-  it("空服务器 + SETUP_TOKEN：输一次建好工会和管理员；用过以后永远不认（重启了、环境变量还在也一样）", async () => {
+  it("空服务器 + SETUP_TOKEN：输一次建好制作组和管理员；用过以后永远不认（重启了、环境变量还在也一样）", async () => {
     const s = server({ setupToken: TOKEN });
     expect((await s.call("GET", "/api/health")).body).toMatchObject({ setup: "token" });
-    expect((await s.call("POST", "/api/auth/bind", { json: { code: "wrong-token-xxxxxxxxxxxx", nickname: "阿管", guild_name: "新工会" } })).body).toMatchObject({ error: { key: "invite_invalid" } });
+    expect((await s.call("POST", "/api/auth/bind", { json: { code: "wrong-token-xxxxxxxxxxxx", nickname: "阿管", guild_name: "新制作组" } })).body).toMatchObject({ error: { key: "invite_invalid" } });
     // 没写名字：不算用掉
     expect((await s.call("POST", "/api/auth/bind", { json: { code: TOKEN } })).body).toMatchObject({ error: { key: "setup_need_name" } });
     expect((await s.call("GET", "/api/health")).body).toMatchObject({ setup: "token" });
     // 两个请求同时来：只有一个成
     const [a, b] = await Promise.all([
-      s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "阿管", guild_name: "新工会" } }),
-      s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "抢的人", guild_name: "抢的工会" } }),
+      s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "阿管", guild_name: "新制作组" } }),
+      s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "抢的人", guild_name: "抢的制作组" } }),
     ]);
     const okOne = [a, b].filter((r) => r.status === 200);
     expect(okOne).toHaveLength(1);
-    expect(okOne[0].body).toMatchObject({ ok: true, setup: true, member: { nickname: "阿管", role: "admin" }, guild: { name: "新工会" } });
+    expect(okOne[0].body).toMatchObject({ ok: true, setup: true, member: { nickname: "阿管", role: "admin" }, guild: { name: "新制作组" } });
     expect(okOne[0].cookie).toBeTruthy();
     expect(s.core.guilds.list()).toHaveLength(1);
     expect((await s.call("GET", "/api/auth/me", { cookie: okOne[0].cookie })).body).toMatchObject({ member: { role: "admin" } });
@@ -211,11 +211,11 @@ describe("第一个管理员：SETUP_TOKEN", () => {
     expect(again.logs.join("\n")).not.toContain(TOKEN);
   });
 
-  it("用过的记号在库里：就算工会没了（库里只剩记号），也不再认这个口令", async () => {
+  it("用过的记号在库里：就算制作组没了（库里只剩记号），也不再认这个口令", async () => {
     const s = server({ setupToken: TOKEN });
     s.core.db.run("INSERT INTO meta (key, value) VALUES ('setup_token_used', ?)", new Date(s.clock).toISOString());
     expect((await s.call("GET", "/api/health")).body).toMatchObject({ setup: "uninitialized" });
-    expect((await s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "阿管", guild_name: "新工会" } })).status).toBe(409);
+    expect((await s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "阿管", guild_name: "新制作组" } })).status).toBe(409);
   });
 });
 

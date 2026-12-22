@@ -170,7 +170,7 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
     if (memberId) resetMember(db, guildId, memberId, ctx.now());
   });
 
-  // 等新日志的请求（长轮询）：工会写进新的一条就叫醒它们
+  // 等新日志的请求（长轮询）：制作组写进新的一条就叫醒它们
   const waiters = new Map<Id, Set<() => void>>();
   guilds.subscribe((guildId) => {
     const set = waiters.get(guildId);
@@ -251,7 +251,7 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
     return Number.isFinite(n) && n >= 1 ? Math.min(n, LIMITS.inviteMaxDays) : LIMITS.inviteDays;
   }
 
-  /** 空服务器 + SETUP_TOKEN：输对一次就建好工会和第一个管理员；记下用过了，以后永远不认。 */
+  /** 空服务器 + SETUP_TOKEN：输对一次就建好制作组和第一个管理员；记下用过了，以后永远不认。 */
   async function firstAdmin(req: RawRequest, body: { nickname?: unknown; guild_name?: unknown }, code: string, now: string): Promise<RawResponse> {
     if (!config.setupToken || !sameText(code.trim(), config.setupToken)) fail(400, "invalid", "invite_invalid");
     const nickname = typeof body.nickname === "string" ? body.nickname.trim() : "";
@@ -267,7 +267,7 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
       if (d) throw new HttpError(400, wireError(d));
       throw e;
     }
-    ctx.log(`[setup] 用 SETUP_TOKEN 建好了工会 ${r.guildId}（这个口令以后不再认）`);
+    ctx.log(`[setup] 用 SETUP_TOKEN 建好了制作组 ${r.guildId}（这个口令以后不再认）`);
     const cookie = newSession(db, config.sessionSecret, r.guildId, r.adminId, header(req, "user-agent") || null, now);
     return json(200, { ok: true, setup: true, member: memberView(r.guildId, r.adminId), guild: guildView(r.guildId) }, { "set-cookie": sessionCookie(cookie, config.cookieSecure) });
   }
@@ -423,7 +423,7 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
       }
     }
 
-    // 这个工会在服务器上有哪些缩略图（客户端只去拿有的，免得一堆 404）
+    // 这个制作组在服务器上有哪些缩略图（客户端只去拿有的，免得一堆 404）
     if (p === "/api/files" && m === "GET") {
       const s = mustSession(req);
       return json(200, { ok: true, files: db.all<{ sha256: string; size: number; mime: string }>("SELECT sha256, size, mime FROM files WHERE guild_id = ? ORDER BY created_at", s.guildId) });

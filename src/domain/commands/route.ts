@@ -12,7 +12,7 @@ import { guarded, insert, mustAdmin, mustGet, ok, optText, rejectT, update, type
 
 export interface StagePersonInput {
   stageId: Id;
-  /** 成员；或者 name = 外部名字（不在工会里的人 / 外包）。 */
+  /** 成员；或者 name = 外部名字（不在制作组里的人 / 外包）。 */
   memberId?: Id | null;
   name?: string | null;
 }

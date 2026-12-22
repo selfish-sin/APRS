@@ -292,7 +292,7 @@ test.describe("按浏览器语言打开", () => {
     await open(page, "/");
     const zh = info.project.use.locale?.startsWith("zh");
     await expect(page.locator("html")).toHaveAttribute("lang", zh ? "zh-CN" : "en");
-    await expect(page.getByRole("heading", { name: zh ? "建自己的工会" : "Create your own guild" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: zh ? "建自己的制作组" : "Create your own crew" })).toBeVisible();
     if (!zh) await expectEnglish(page, "进门");
     await expectNoPageScrollX(page, "进门");
     expectClean(errors, "进门");
@@ -303,15 +303,15 @@ test.describe("按浏览器语言打开", () => {
     await open(page, "/");
     await page.locator('[data-testid="lang-en"]:visible').click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByRole("heading", { name: "Create your own guild" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Create your own crew" })).toBeVisible();
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByRole("heading", { name: "Create your own guild" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Create your own crew" })).toBeVisible();
     await page.locator('[data-testid="lang-zh"]:visible').click();
-    await expect(page.getByRole("heading", { name: "建自己的工会" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "建自己的制作组" })).toBeVisible();
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
-    await expect(page.getByRole("heading", { name: "建自己的工会" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "建自己的制作组" })).toBeVisible();
     expectClean(errors, "切换");
   });
 });
@@ -319,19 +319,19 @@ test.describe("按浏览器语言打开", () => {
 test.describe("English", () => {
   test.use({ storageState: EN_STATE });
 
-  test("自己的工会：建好、零日页、开工、每页都扫；被拒的原因两种语言；语言跟着账号记", async ({ page }, info) => {
+  test("自己的制作组：建好、零日页、开工、每页都扫；被拒的原因两种语言；语言跟着账号记", async ({ page }, info) => {
     test.skip(info.project.name === "zh-CN Asia/Shanghai", "English 用 en-US 和手机 375 两套跑");
     test.setTimeout(240_000);
     const errors = watch(page);
     await open(page, "/");
     await expectEnglish(page, "进门");
-    await page.getByLabel("Guild name").fill("Smoke crew");
+    await page.getByLabel("Crew name").fill("Smoke crew");
     await page.getByLabel("Your nickname").fill("Tester");
     await page.getByLabel("Passcode", { exact: true }).fill("smoke-pass-1");
     await page.getByLabel("Enter it again").fill("smoke-pass-1");
     await page.getByRole("button", { name: "Create and enter" }).click();
     await expect(page).toHaveURL(/#\/hall/);
-    expectClean(errors, "建工会");
+    expectClean(errors, "建制作组");
     await expectEnglish(page, "大厅（空的）");
 
     // 开局向导（还没开工）：跳到结构填 3 卡 → 下一步 → 开工
@@ -363,8 +363,8 @@ test.describe("English", () => {
     const projectPath = new URL(page.url()).hash.slice(1);
     const projectId = projectPath.split("/")[2];
 
-    for (const p of PAGES) await visit(page, p, "自己的工会");
-    await tourProjects(page, "自己的工会");
+    for (const p of PAGES) await visit(page, p, "自己的制作组");
+    await tourProjects(page, "自己的制作组");
     await open(page, "/nope-not-a-page");
     await expect(page.getByText("This page can't be found")).toBeVisible();
     await expectEnglish(page, "404");
@@ -388,11 +388,11 @@ test.describe("English", () => {
     await page.evaluate(() => localStorage.removeItem("arps:lang"));
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    expectClean(errors, "自己的工会");
+    expectClean(errors, "自己的制作组");
   });
 
-  test.describe("示范工会", () => {
-    test.skip(!HAS_PASS, "没有设 ARPS_PASS_ADMIN / ARPS_PASS_MEMBER，跳过登录示范工会");
+  test.describe("示范制作组", () => {
+    test.skip(!HAS_PASS, "没有设 ARPS_PASS_ADMIN / ARPS_PASS_MEMBER，跳过登录示范制作组");
 
     test("admin：每页、每个项目（路线 · 环节页 · 标签 · 档案 · 开局向导）、卡、资料库、看图器、审核台都扫", async ({ page }, info) => {
       test.skip(info.project.name === "zh-CN Asia/Shanghai", "English 用 en-US 和手机 375 两套跑");
@@ -403,10 +403,10 @@ test.describe("English", () => {
       await page.getByTestId("open-demo").click();
       await expect(page.getByRole("heading", { name: "Choose an account" })).toBeVisible();
       await expectEnglish(page, "登录");
-      // 示范工会不用口令（SPEC §21）：没有口令格子，English 的说明
+      // 示范制作组不用口令（SPEC §21）：没有口令格子，English 的说明
       await page.getByTestId("account-admin").click();
       await expect(page.getByTestId("passcode")).toHaveCount(0);
-      await expect(page.getByText("The demo guild has no passcodes", { exact: false })).toBeVisible();
+      await expect(page.getByText("The demo crew has no passcodes", { exact: false })).toBeVisible();
       await page.getByTestId("login-submit").click();
       await expect(page).toHaveURL(/#\/hall/);
       expectClean(errors, "登录");

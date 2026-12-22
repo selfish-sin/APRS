@@ -8,7 +8,7 @@ import type { Id } from "@/domain/model";
 import { accounts, memberById, theWorld } from "@/domain/queries";
 import { navigate, useRoute } from "@/lib/router";
 import { useStore } from "@/lib/store";
-import { DEMO_TITLE } from "@/lib/worlds";
+import { isDemoTitle } from "@/lib/worlds";
 
 export function LoginPage() {
   const { world, login, leaveGuild, base } = useStore();
@@ -21,8 +21,8 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   if (!world) return null;
   const rawTitle = theWorld(world)?.title;
-  // 示范工会的名字跟着界面语言（自己起的名字照原样）。
-  const title = base === "demo" && rawTitle === DEMO_TITLE ? L.entry.kindDemo : rawTitle ?? L.nav.guild;
+  // 示范制作组的名字跟着界面语言（自己起的名字照原样）。
+  const title = base === "demo" && isDemoTitle(rawTitle) ? L.entry.kindDemo : rawTitle ?? L.nav.guild;
 
   const submit = async () => {
     if (!accountId) {

@@ -3,7 +3,7 @@
  * 给了 SMOKE_BASE_URL 就对着那个站（例如部署好的 Vercel 地址）。
  * 三套：中文 + 上海时区、英文 + UTC（桌面 1440），再加一套手机 375 × 812。
  *
- * 口令从环境变量 ARPS_PASS_ADMIN / ARPS_PASS_MEMBER 读，没设时跳过要登录示范工会的那几项。
+ * 口令从环境变量 ARPS_PASS_ADMIN / ARPS_PASS_MEMBER 读，没设时跳过要登录示范制作组的那几项。
  * 机器上已经装好 Chromium：@playwright/test 找不到时，用 SMOKE_CHROMIUM_PATH 或者
  * require("playwright").chromium.executablePath() 的那一个（不要跑 playwright install）。
  */

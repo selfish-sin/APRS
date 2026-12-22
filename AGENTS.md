@@ -1,4 +1,4 @@
-# AGENTS.md · ARPS制作工会
+# AGENTS.md · ARPS制作进行中
 
 给读这个仓库、改这个仓库的 AI 和人。English summary below.
 
@@ -20,8 +20,8 @@
 
 1. **读用查询，写用命令。** 页面读数据调 `src/domain/queries.ts`，写数据调 `dispatch("命令名", 输入)`（`useGuild()` / `useStore()`）。不要在页面里遍历表、拼业务规则、直接读写 `localStorage`。
 2. **命令被拒绝时**（`result.ok === false`），界面要给出原因（`code + key + 参数`，按当前语言拼）。
-3. **不写死示范数据。** 示范工会只在 `src/data/demo.ts`；页面和组件里不写示范 id 和示范文字。示范里的人名全部是编的。
-4. **用户看得到的文字写给工会成员看**：简单直白；中文和英文都进词典（`src/i18n`），不在页面里写死。
+3. **不写死示范数据。** 示范制作组只在 `src/data/demo.ts`；页面和组件里不写示范 id 和示范文字。示范里的人名全部是编的。
+4. **用户看得到的文字写给制作组成员看**：简单直白；中文和英文都进词典（`src/i18n`），不在页面里写死。
 5. **时间一律走数据层时钟**（`src/domain/clock.ts`）；排序用 `src/domain/agenda.ts`，不用 `localeCompare` 比显示文字。
 6. **视觉**：照 `DESIGN.md`。只用 `src/styles/tokens.css` 的变量（改了跑 `pnpm design:build`，提交生成的文件）；游戏感从结构来，不加循环动画、发光、渐变、撒花、贴纸、拟物材质；状态用 字 + 颜色 + 图形 表示。
 7. **口令和密钥不进仓库**：账号只存 salt + 哈希；测试从环境变量 `ARPS_PASS_ADMIN` / `ARPS_PASS_MEMBER` 读口令。
@@ -36,7 +36,7 @@
 
 ## English summary
 
-**ARPS Production Guild** is a local-first task board for animation / video production guilds, with a light game feel. Work is split into a *cut × stage* grid; members sign up for a stage and get task cards automatically; submissions are reviewed; passing a cell unlocks the next stage; points are earned by necessary labour time.
+**ARPS In Production** is a local-first task board for animation / video production crews, with a light game feel. Work is split into a *cut × stage* grid; members sign up for a stage and get task cards automatically; submissions are reviewed; passing a cell unlocks the next stage; points are earned by necessary labour time.
 
 - **The `main` branch is the canonical source of the core design logic.** Read `docs/LOGIC.md` first (the why and the invariants), then `DESIGN.md` (the visual system every UI direction must follow), then `src/domain/README.md`, then `docs/SPEC.md` when you need details (code comments like “SPEC §18.4” refer to its sections). Other branches and forks defer to `main`. To change a rule, update `docs/` in the same commit as the code and tests.
 - Invariants: reads go through queries, writes go through commands (`dispatch`) that produce an append-only, replayable journal; time comes from `clock.ts`; never sort display text with `localeCompare`; no secrets or real artwork in the repo; all UI text lives in the zh / en dictionaries.

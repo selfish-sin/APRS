@@ -65,9 +65,9 @@ export async function start(config: ServerConfig, opts: { log?: (line: string) =
     server.listen(config.port, config.host, () => resolve());
   });
   const scheme = config.tls ? "https" : "http";
-  log(`ARPS 服务器 ${config.version} 在 ${scheme}://${config.host}:${config.port} 上（对外：${config.publicOrigin}）· ${core.guilds.list().length} 个工会 · 机器人：${config.qq ? `QQ（回调 ${config.publicOrigin}/bot/qq${config.qq.push ? "，主动推送开着" : ""}）` : "没开"}`);
+  log(`ARPS 服务器 ${config.version} 在 ${scheme}://${config.host}:${config.port} 上（对外：${config.publicOrigin}）· ${core.guilds.list().length} 个制作组 · 机器人：${config.qq ? `QQ（回调 ${config.publicOrigin}/bot/qq${config.qq.push ? "，主动推送开着" : ""}）` : "没开"}`);
   if (config.localhostOrigin) log(`只在本机用（${config.publicOrigin}）：本机开发，或者从自己电脑用 SSH 隧道连过来。手机和 QQ 机器人连不到这里。`);
-  if (!core.guilds.list().length) log(config.setupToken ? "服务器上还没有工会：打开页面，用 SETUP_TOKEN 建第一个管理员（只能用一次）。" : "服务器上还没有工会：先运行 cli init 或 cli import（或者配 SETUP_TOKEN）。");
+  if (!core.guilds.list().length) log(config.setupToken ? "服务器上还没有制作组：打开页面，用 SETUP_TOKEN 建第一个管理员（只能用一次）。" : "服务器上还没有制作组：先运行 cli init 或 cli import（或者配 SETUP_TOKEN）。");
   if (!config.staticDir) log("（没有 STATIC_DIR：只开接口，不出页面）");
   // 超时收回：服务器替大家做（每分钟看一次）
   const sweep = setInterval(() => {

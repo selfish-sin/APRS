@@ -7,7 +7,7 @@
 # 证书续期后要它重新读证书（方式 A）：systemctl reload arps（发 SIGHUP；证书文件变了它也会自己发现）。
 
 [Unit]
-Description=ARPS guild server
+Description=ARPS crew server
 After=network-online.target
 Wants=network-online.target
 

@@ -3,6 +3,13 @@
 版本号跟着 `package.json` 和 `src-tauri/tauri.conf.json`（读的是同一个）。发布时推一个同名标签（例如 `v1.5.0`）。
 Version numbers follow `package.json` (Tauri reads the same one). Release by pushing a matching tag such as `v1.5.0`.
 
+## 1.5.4 · 2026-12
+
+**改名 · New name**
+- 「ARPS制作工会」改叫「**ARPS制作进行中**」，软件里的「工会」一律改叫「制作组」。· The app is now **ARPS In Production** (it was "ARPS Production Guild"), and a "guild" is now a "crew".
+- 以前的文件夹照常打开、照常几个人共用，里面的 `ARPS工会.json` 不改名（旧版只认这个名字）。新建的文件夹里叫 `ARPS制作组.json`，1.5.3 和更早的版本打不开，要一起用的人都要装 1.5.4。· Existing folders keep working and keep their file name. New folders use `ARPS制作组.json`, which 1.5.3 and earlier can't open.
+- 装 1.5.4 时会顺手把旧名字的程序和图标收掉，数据不动。旧程序正开着就先留着。· The installer removes the old app and its shortcuts and leaves your data alone, unless the old app is still running.
+
 ## 1.5.3 · 2026-12
 
 **律表 · 对账 · Timesheet from .clip**
@@ -23,7 +30,7 @@ Version numbers follow `package.json` (Tauri reads the same one). Release by pus
 - 冲突层：几个人盘到同一格、做法或文件不同，或者这次开始后别人已经写回过这一格，写回前一格一格选「用这次的 · 这格不写」。· Cells that clash with another audit must be settled one by one before writing back.
 
 **共用文件夹 · Shared folder**
-- 工会文件夹放在同步盘里几个人一起用：写之前先合进别人刚存的步骤，每 5 秒看一眼文件夹，同步盘的冲突副本自动合进来。谁登录着只记在自己电脑上。· A guild folder on a sync drive can be shared: saves merge in others' steps first, the app checks the folder every 5 s, and sync-drive conflict copies are merged in. Login stays per computer.
+- 制作组文件夹放在同步盘里几个人一起用：写之前先合进别人刚存的步骤，每 5 秒看一眼文件夹，同步盘的冲突副本自动合进来。谁登录着只记在自己电脑上。· A crew folder on a sync drive can be shared: saves merge in others' steps first, the app checks the folder every 5 s, and sync-drive conflict copies are merged in. Login stays per computer.
 
 ## 1.5.0 · 2026-12
 
@@ -46,9 +53,9 @@ Version numbers follow `package.json` (Tauri reads the same one). Release by pus
 
 **桌面版 · Desktop app**
 - Windows 桌面版（Tauri），安装包约 3 MB，装在当前用户下，不用管理员。· Windows desktop app (Tauri), ~3 MB installer, per-user install.
-- 一个工会 = 一个文件夹，像 Obsidian 的库：先选工会文件夹，再登录；文件存在工会文件夹里，整个拷走就能换电脑。· A guild is a folder, like an Obsidian vault.
+- 一个制作组 = 一个文件夹，像 Obsidian 的库：先选制作组文件夹，再登录；文件存在制作组文件夹里，整个拷走就能换电脑。· A crew is a folder, like an Obsidian vault.
 - 有新版本时程序里提示，一键更新并重开。· In-app update prompt with one-click update.
-- 示范工会不用口令，下载下来就能看。· The demo guild needs no passcode.
+- 示范制作组不用口令，下载下来就能看。· The demo crew needs no passcode.
 
 **试播 · Playback**
 - 直接读 CSP 的 `.clip`，按时间轴一帧一帧播放（空格、← →、拖进度条），不用导出 mp4。· Plays CSP `.clip` animation frame by frame without exporting.

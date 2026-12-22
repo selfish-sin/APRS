@@ -13,7 +13,7 @@ import type { ReadModel } from "../readmodel";
 
 export interface Ctx {
   worldId: Id;
-  /** 这台设备上登录的账号（建工会那一步还没有）。 */
+  /** 这台设备上登录的账号（建制作组那一步还没有）。 */
   accountId: Id | null;
   /** 以哪个成员的身份。 */
   actorMemberId: Id | null;

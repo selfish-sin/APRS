@@ -1,5 +1,5 @@
 /**
- * 反向导出汇报（SPEC §15.3）：照工会已有的表的列，把工会里的数据排成几张表（纯函数，不碰写文件的库）。
+ * 反向导出汇报（SPEC §15.3）：照制作组已有的表的列，把制作组里的数据排成几张表（纯函数，不碰写文件的库）。
  *   1 进度总表 · 2 项目规划表（按周的格子 + 颜色）· 3 卡 × 环节网格 · 4 必要劳动时间统计表 · 5 审核记录
  * 成员页「导出我的记录」：我的任务 · 工时 · 活力点流水。
  * 表头和表名跟着界面的语言（zh / en）。
@@ -89,7 +89,7 @@ const v2 = (n: number) => `v${String(n).padStart(2, "0")}`;
 const stageName = (state: WorldState, s: StageRow, lang: Lang) =>
   lang === "en" ? stageText(projectById(state, s.projectId)?.group ?? "animation", s, "en").name : s.name.replace(/（.*?）/, "");
 
-/** 必要劳动时间统计表：环节 → 工会表里的列（1–8，对应 H.hours 的第 2–9 列）。 */
+/** 必要劳动时间统计表：环节 → 制作组表里的列（1–8，对应 H.hours 的第 2–9 列）。 */
 export const HOURS_COLUMN: Record<string, number> = {
   plan: 1,
   script: 2,

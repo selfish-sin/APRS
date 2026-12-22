@@ -131,7 +131,7 @@ describe("回调 /bot/qq", () => {
     expect(token).not.toContain("OPENID");
     const v = verifyLink(SECRET, token, s.clock);
     expect(v.ok && v.payload).toMatchObject({ p: "qq", u: `g:${GROUP}:${MEMBER_A}`, to: "/#/tasks" });
-    // 群记下来了（只有一个工会：直接归它）
+    // 群记下来了（只有一个制作组：直接归它）
     expect(s.core.db.get("SELECT guild_id FROM group_links WHERE group_openid = ?", GROUP)).toBeTruthy();
     // 深链过期：进绑定页
     s.clock += 11 * 60_000;

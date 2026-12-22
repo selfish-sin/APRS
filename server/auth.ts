@@ -5,7 +5,7 @@
  *   - 机器人深链（/t/:token）：短期（10 分钟），带平台身份和要去的页面，加密（AES-256-GCM，密钥从 SESSION_SECRET 派生）：
  *     openid 不会以明文出现在网址、浏览器历史和代理日志里。深链本身不能登录（群里别人也点得到），
  *     只用来：已经登录的浏览器顺手绑定这个平台身份；没登录的进绑定页时带上它。
- *   - 第一个管理员：空服务器 + 环境变量 SETUP_TOKEN → 绑定页上输一次就建好工会和管理员；用过就在库里记下，以后永远不认。
+ *   - 第一个管理员：空服务器 + 环境变量 SETUP_TOKEN → 绑定页上输一次就建好制作组和管理员；用过就在库里记下，以后永远不认。
  */
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Id, Role } from "@/domain/model";
@@ -271,7 +271,7 @@ export function verifyLink(secret: string, token: string, nowMs: number): { ok: 
 
 export type SetupState = "ready" | "token" | "uninitialized";
 
-/** 有工会 = ready；没工会、配了 SETUP_TOKEN、还没用过 = token；否则 = uninitialized（只显示「还没初始化」）。 */
+/** 有制作组 = ready；没制作组、配了 SETUP_TOKEN、还没用过 = token；否则 = uninitialized（只显示「还没初始化」）。 */
 export function setupState(db: Db, setupToken: string | null, guildCount: number): SetupState {
   if (guildCount > 0) return "ready";
   if (setupToken && !db.get("SELECT value FROM meta WHERE key = 'setup_token_used'")) return "token";
@@ -288,7 +288,7 @@ export function claimSetup(db: Db, now: string): boolean {
   }
 }
 
-/** 建工会没成（例如名字不合规）：把这一次还回去。 */
+/** 建制作组没成（例如名字不合规）：把这一次还回去。 */
 export function releaseSetup(db: Db): void {
   db.run("DELETE FROM meta WHERE key = 'setup_token_used'");
 }

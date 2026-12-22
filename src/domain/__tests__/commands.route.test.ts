@@ -54,7 +54,7 @@ describe("环节路线（SPEC §17.1）", () => {
     expect(route.phases[0].done).toBe(1);
   });
 
-  it("示范工会：五种状态都有；「星期三的猫」前 2 个已结束、第 3 个进行中、其余还没到（美术设计接在策划后面，可以开始）", () => {
+  it("示范制作组：五种状态都有；「星期三的猫」前 2 个已结束、第 3 个进行中、其余还没到（美术设计接在策划后面，可以开始）", () => {
     const s = buildDemoWorld();
     const cat = q.projects(s).find((x) => x.code === "XQSM")!;
     const route = q.stageRouteOf(s, cat.id)!;

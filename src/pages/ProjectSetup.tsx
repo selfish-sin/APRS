@@ -93,7 +93,7 @@ export function NewProjectForm() {
 // 开局（零日）
 // ---------------------------------------------------------------------------
 
-/** 零日页最上面：开工检查（还缺什么 · 开工会生成多少 · 谁会自动报到）+ 开工按钮。 */
+/** 零日页最上面：开工检查（还缺什么 · 开制作组生成多少 · 谁会自动报到）+ 开工按钮。 */
 export function StartCheckCard({ project, admin }: { project: ProjectRow; admin: boolean }) {
   const { world } = useGuild();
   const { L, f, t2 } = useI18n();

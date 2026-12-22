@@ -9,7 +9,7 @@ const DATA = join(ROOT, "artifacts", "server-e2e", "data");
 export const SHOTS = join(ROOT, "artifacts", "server");
 export const CLIP_FIXTURE = join(ROOT, "tests", "fixtures", "audit", "EP01", "ANI", "SC001", "CUT001", "ANDLC_EP01_SC001_CUT001_A_ANI_v01.clip");
 
-/** 给示范工会里的一个成员发一个邀请码（命令行，和部署的人用的一样）。 */
+/** 给示范制作组里的一个成员发一个邀请码（命令行，和部署的人用的一样）。 */
 export function invite(nickname: string): string {
   const out = execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", join(ROOT, "dist-server/cli.js"), "invite", "--member", nickname], { env: { ...process.env, DATA_DIR: DATA } }).toString();
   const code = out.match(/[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/)?.[0];

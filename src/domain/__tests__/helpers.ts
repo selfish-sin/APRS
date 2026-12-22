@@ -1,4 +1,4 @@
-/** 测试用的小工会：确定的 id、能拨的世界时钟、每跑一步都查引用完整性。 */
+/** 测试用的小制作组：确定的 id、能拨的世界时钟、每跑一步都查引用完整性。 */
 import { expect } from "vitest";
 import { atWorldClock } from "@/domain/clock";
 import type { CommandInput, CommandName } from "@/domain/commands";
@@ -18,10 +18,10 @@ export class TestGuild {
   admin: Id = "";
   adminAccount: Id = "";
 
-  /** seed：两份「同一个工会」（一份导入了另一份的备份）各自往下跑时用不同的种子，新 id 不会撞。 */
+  /** seed：两份「同一个制作组」（一份导入了另一份的备份）各自往下跑时用不同的种子，新 id 不会撞。 */
   constructor(seed = 7) {
     this.ids = seededIds(seed);
-    const r = this.run(null, "guild.create", { title: "测试工会", nickname: "管理", login: "boss", salt: SALT, hash: hashPasscodeSync(SALT, "secret-1") });
+    const r = this.run(null, "guild.create", { title: "测试制作组", nickname: "管理", login: "boss", salt: SALT, hash: hashPasscodeSync(SALT, "secret-1") });
     this.admin = r.memberId;
     this.adminAccount = r.accountId;
   }

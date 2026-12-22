@@ -363,7 +363,7 @@ function ExtraItem({ task }: { task: TaskRow }) {
   );
 }
 
-/** 项目排期（照工会的「项目规划表」）：一行一个环节，按 前期 / 中期 / 后期 分组；横轴是周。 */
+/** 项目排期（照制作组的「项目规划表」）：一行一个环节，按 前期 / 中期 / 后期 分组；横轴是周。 */
 export function ScheduleView({ projectId }: { projectId: Id }) {
   const { world, me } = useGuild();
   const { L, f, date } = useI18n();

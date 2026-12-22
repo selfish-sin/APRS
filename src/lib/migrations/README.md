@@ -1,6 +1,6 @@
 # src/lib/migrations · 存下来的东西怎么升级
 
-**规矩：换版本不清空。** 浏览器里存的工会（`arps:w:<worldId>`）和导出的备份文件，形状一变就要：
+**规矩：换版本不清空。** 浏览器里存的制作组（`arps:w:<worldId>`）和导出的备份文件，形状一变就要：
 
 1. `WORLD_FORMAT_VERSION` 加一；
 2. 在 `MIGRATIONS` 里加一条 `旧版本号: (旧形状) => 新形状`；
@@ -16,9 +16,9 @@
 {
   "format": "arps-guild-world",
   "formatVersion": 1,
-  "base": "demo",               // demo = 示范工会（底在代码里）· empty = 自己建的（底是空的）
+  "base": "demo",               // demo = 示范制作组（底在代码里）· empty = 自己建的（底是空的）
   "worldId": "wld_…",
-  "title": "示范工会",
+  "title": "示范制作组",
   "journal": [ /* 底之后的日志条目，按 seq */ ],
   "session": { "worldId": "…", "accountId": "…", "memberId": "…" },   // 这台设备上谁登录着
   "skipped": [ /* 对不上的条目，没丢 */ ],

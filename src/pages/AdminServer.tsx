@@ -1,6 +1,6 @@
 /**
  * 管理页里只在服务器模式出现的几块（SPEC §19.5）：邀请成员 · QQ 群 · 成员的「发邀请码 / 重置登录 / 停用」。
- * 这些都是直接调服务器接口（邀请码、会话、群不是工会日志里的东西）；停用成员是命令 member.deactivate。
+ * 这些都是直接调服务器接口（邀请码、会话、群不是制作组日志里的东西）；停用成员是命令 member.deactivate。
  */
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";

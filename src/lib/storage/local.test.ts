@@ -17,7 +17,7 @@ function demo() {
   return { base, admin, m01, session: { worldId: DEMO_WORLD_ID, accountId: m01.id, memberId: m01.memberId } };
 }
 
-/** 在示范工会上真的跑几步。 */
+/** 在示范制作组上真的跑几步。 */
 function someSteps(): { state: WorldState; journal: JournalEntry[] } {
   const { base, m01 } = demo();
   let state = base;
@@ -35,7 +35,7 @@ function someSteps(): { state: WorldState; journal: JournalEntry[] } {
 }
 
 describe("键", () => {
-  it("全部以 arps: 开头，每个工会一个键", () => {
+  it("全部以 arps: 开头，每个制作组一个键", () => {
     expect(WORLDS_KEY.startsWith(KEY_PREFIX)).toBe(true);
     expect(worldKey("wld_x")).toBe("arps:w:wld_x");
     expect(worldBackupKey("wld_x")).toBe("arps:w:wld_x:bak");
@@ -54,14 +54,14 @@ describe("saveWorld / readWorld", () => {
     const s = new MemoryStorage();
     const { session } = demo();
     const { journal } = someSteps();
-    const r = saveWorld(s, { worldId: DEMO_WORLD_ID, base: "demo", title: "示范工会", journal, session, skipped: [] }, NOW);
+    const r = saveWorld(s, { worldId: DEMO_WORLD_ID, base: "demo", title: "示范制作组", journal, session, skipped: [] }, NOW);
     expect(r.ok).toBe(true);
     const back = readWorld(s, DEMO_WORLD_ID);
     expect(back.ok).toBe(true);
     if (!back.ok) return;
     expect(back.file).toMatchObject({ format: WORLD_FORMAT, formatVersion: WORLD_FORMAT_VERSION, base: "demo", session, savedAt: NOW });
     expect(back.file.journal).toEqual(journal);
-    expect(readIndex(s)).toMatchObject({ currentWorldId: DEMO_WORLD_ID, worlds: [{ id: DEMO_WORLD_ID, title: "示范工会", kind: "demo", steps: 2, lastBackupAt: null }] });
+    expect(readIndex(s)).toMatchObject({ currentWorldId: DEMO_WORLD_ID, worlds: [{ id: DEMO_WORLD_ID, title: "示范制作组", kind: "demo", steps: 2, lastBackupAt: null }] });
     setCurrentWorld(s, null);
     expect(readIndex(s).currentWorldId).toBeNull();
     expect(readWorld(s, "wld_none")).toEqual({ ok: false, reason: "missing" });
@@ -99,7 +99,7 @@ describe("导出 / 导入", () => {
   it("导出的文件 = 存的信封 + 时间和版本；导回来一模一样", () => {
     const { session } = demo();
     const { state, journal } = someSteps();
-    const file = buildExport(buildWorldFile({ worldId: DEMO_WORLD_ID, base: "demo", title: "示范工会", journal, session, skipped: [] }, NOW), NOW, "abc123");
+    const file = buildExport(buildWorldFile({ worldId: DEMO_WORLD_ID, base: "demo", title: "示范制作组", journal, session, skipped: [] }, NOW), NOW, "abc123");
     expect(file).toMatchObject({ exportedAt: NOW, build: "abc123" });
     const parsed = parseImport(JSON.stringify(file));
     expect(parsed.ok).toBe(true);
@@ -107,7 +107,7 @@ describe("导出 / 导入", () => {
     expect(parsed.file.journal).toEqual(journal);
     const back = rebuildWorld(parsed.file.base, parsed.file.worldId, parsed.file.journal);
     expect(back.state.submissions).toEqual(state.submissions);
-    expect(exportFileName("示范工会", DEMO_WORLD_ID, NOW)).toBe("arps-示范工会-2026-10-23-10-00.json");
+    expect(exportFileName("示范制作组", DEMO_WORLD_ID, NOW)).toBe("arps-示范制作组-2026-10-23-10-00.json");
   });
 
   it("不是备份文件就说清楚", () => {
@@ -118,7 +118,7 @@ describe("导出 / 导入", () => {
   it("替换之前先留一份 :bak；记下备份时间", () => {
     const s = new MemoryStorage();
     const { session } = demo();
-    saveWorld(s, { worldId: DEMO_WORLD_ID, base: "demo", title: "示范工会", journal: [], session, skipped: [] }, NOW);
+    saveWorld(s, { worldId: DEMO_WORLD_ID, base: "demo", title: "示范制作组", journal: [], session, skipped: [] }, NOW);
     expect(backupWorldKey(s, DEMO_WORLD_ID)).toBe(true);
     expect(s.getItem(worldBackupKey(DEMO_WORLD_ID))).toBe(s.getItem(worldKey(DEMO_WORLD_ID)));
     markBackedUp(s, DEMO_WORLD_ID, NOW);

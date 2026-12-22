@@ -48,7 +48,7 @@ export const zh = {
   notFound: "找不到这一期。",
   closeNow: "现在结束这一期",
   closeTitle: "现在结束 {period}？",
-  closeBody: "这一期截在现在，大家可以导出这一期的核对文件来对齐。这一期剩下的时间另算一期（{next}）。整个工会的周期都一样。",
+  closeBody: "这一期截在现在，大家可以导出这一期的核对文件来对齐。这一期剩下的时间另算一期（{next}）。整个制作组的周期都一样。",
   closeGo: "结束这一期",
   closed: "{period} 结束了，现在导出核对文件吧",
   exportTitle: "导出核对文件",
@@ -130,7 +130,7 @@ export const zh = {
 
   // —— 管理 → 核对周期 ——
   settingsTitle: "核对周期",
-  settingsLead: "按系统时间（工会时区）分期。改了只影响以后：这一期照旧，从这一期结束以后开始用新的。",
+  settingsLead: "按系统时间（制作组时区）分期。改了只影响以后：这一期照旧，从这一期结束以后开始用新的。",
   settingsNow: "现在：{kind}一期（{period}）",
   settingsPending: "已经改好：从 {date} 起{kind}一期",
   settingsSaved: "改好了：从 {date} 起{kind}一期",
@@ -236,7 +236,7 @@ export const en: Shape<typeof zh> = {
   notFound: "Can't find this period.",
   closeNow: "End this period now",
   closeTitle: "End {period} now?",
-  closeBody: "The period stops now, so everyone can export this period's check file and align. The rest of this period becomes its own period ({next}). The whole guild shares the same periods.",
+  closeBody: "The period stops now, so everyone can export this period's check file and align. The rest of this period becomes its own period ({next}). The whole crew shares the same periods.",
   closeGo: "End this period",
   closed: "{period} has ended. Export the check files now",
   exportTitle: "Export check file",
@@ -315,7 +315,7 @@ export const en: Shape<typeof zh> = {
   colCheck: "Check",
 
   settingsTitle: "Check period",
-  settingsLead: "Periods follow the system clock (guild time zone). A change only affects later periods: this one carries on, and the new length starts after it ends.",
+  settingsLead: "Periods follow the system clock (crew time zone). A change only affects later periods: this one carries on, and the new length starts after it ends.",
   settingsNow: "Now: {kind} ({period})",
   settingsPending: "Already changed: {kind} from {date}",
   settingsSaved: "Changed: {kind} from {date}",

@@ -1,10 +1,10 @@
 /**
  * 命令行（SPEC §19.4）：
- *   node dist-server/cli.js init --name "工会名" --admin "管理员昵称"   建一个空工会和管理员，打印一个一次性的管理员邀请码
- *   node dist-server/cli.js import <备份.json>                          把电脑端导出的工会备份（含示范工会）导入，保留全部日志
+ *   node dist-server/cli.js init --name "制作组名" --admin "管理员昵称"   建一个空制作组和管理员，打印一个一次性的管理员邀请码
+ *   node dist-server/cli.js import <备份.json>                          把电脑端导出的制作组备份（含示范制作组）导入，保留全部日志
  *   node dist-server/cli.js invite --member <昵称或 id> | --role member [--uses N] [--days N] [--guild <id>]
  *   node dist-server/cli.js backup <目录>                               做一份 SQLite 备份（VACUUM INTO，不用停服务）
- *   node dist-server/cli.js list                                        有哪些工会
+ *   node dist-server/cli.js list                                        有哪些制作组
  * 配置和服务器一样走环境变量（只要 DATA_DIR；SESSION_SECRET / PUBLIC_ORIGIN 命令行不用）。
  */
 import { readFileSync } from "node:fs";
@@ -15,10 +15,10 @@ import type { ServerConfig } from "./config";
 import { openCore, type Core } from "./context";
 
 const USAGE = `用法：
-  cli init --name "工会名" --admin "管理员昵称"
+  cli init --name "制作组名" --admin "管理员昵称"
   cli import <备份.json>
-  cli invite --member <昵称或 id> [--days 7] [--guild <工会 id>]
-  cli invite --role member|reviewer|admin [--uses 1] [--days 7] [--guild <工会 id>]
+  cli invite --member <昵称或 id> [--days 7] [--guild <制作组 id>]
+  cli invite --role member|reviewer|admin [--uses 1] [--days 7] [--guild <制作组 id>]
   cli backup <目录>
   cli list
 环境变量：DATA_DIR（默认 ./data）`;
@@ -56,10 +56,10 @@ function pickGuild(core: Core, args: string[]): Id {
   const want = flag(args, "guild");
   const list = core.guilds.list();
   if (want) {
-    if (!core.guilds.has(want)) throw new Error(`没有这个工会：${want}`);
+    if (!core.guilds.has(want)) throw new Error(`没有这个制作组：${want}`);
     return want;
   }
-  if (list.length !== 1) throw new Error(list.length ? `服务器上有 ${list.length} 个工会，用 --guild 说是哪个（cli list 能看到）` : "服务器上还没有工会：先 cli init 或 cli import");
+  if (list.length !== 1) throw new Error(list.length ? `服务器上有 ${list.length} 个制作组，用 --guild 说是哪个（cli list 能看到）` : "服务器上还没有制作组：先 cli init 或 cli import");
   return list[0].id;
 }
 
@@ -78,7 +78,7 @@ export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.en
         if (!name || !admin) return { code: 1, out: [USAGE] };
         const r = await core.guilds.init(name, admin);
         const inv = createInvite(core.db, { guildId: r.guildId, memberId: r.adminId, role: null, uses: 1, expiresAt: new Date(Date.parse(now) + 7 * 86400_000).toISOString(), createdBy: null, note: "init" }, now);
-        out.push(`建好了：工会「${name}」（${r.guildId}），管理员「${admin}」。`);
+        out.push(`建好了：制作组「${name}」（${r.guildId}），管理员「${admin}」。`);
         out.push(`管理员邀请码（只显示这一次，7 天内用，用一次）：${inv.code}`);
         out.push(`打开 ${env.PUBLIC_ORIGIN ?? "（PUBLIC_ORIGIN）"}/app/ 输这个码。`);
         return { code: 0, out };
@@ -88,7 +88,7 @@ export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.en
         if (!file) return { code: 1, out: [USAGE] };
         const raw = JSON.parse(readFileSync(resolve(file), "utf8"));
         const r = core.guilds.import(raw);
-        out.push(`导入了：工会「${r.name}」（${r.guildId}），${r.entries} 条日志。`);
+        out.push(`导入了：制作组「${r.name}」（${r.guildId}），${r.entries} 条日志。`);
         out.push("接着用 cli invite 给管理员和成员发邀请码。");
         return { code: 0, out };
       }
@@ -103,7 +103,7 @@ export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.en
         if (who) {
           const members = Object.values(state.members).filter((m) => !m.archivedAt);
           const m = members.find((x) => x.id === who) ?? members.find((x) => x.nickname === who);
-          if (!m) throw new Error(`工会里没有这个成员：${who}`);
+          if (!m) throw new Error(`制作组里没有这个成员：${who}`);
           const inv = createInvite(core.db, { guildId, memberId: m.id, role: null, uses: 1, expiresAt, createdBy: null, note: "cli" }, now);
           out.push(`给「${m.nickname}」的邀请码（只显示这一次）：${inv.code}`);
           return { code: 0, out };
@@ -125,7 +125,7 @@ export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.en
       }
       case "list": {
         for (const g of core.guilds.list()) out.push(`${g.id}\t${g.name}\t${g.base}\tseq ${g.head}`);
-        if (!out.length) out.push("还没有工会");
+        if (!out.length) out.push("还没有制作组");
         return { code: 0, out };
       }
       default:

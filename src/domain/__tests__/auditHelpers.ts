@@ -1,4 +1,4 @@
-/** 盘点测试用：示范工会上跑命令 · 把 tests/fixtures/audit 的假文件夹变成「放进来」的条目（只有名字 · 路径 · 大小，和 zip 里的目录）。 */
+/** 盘点测试用：示范制作组上跑命令 · 把 tests/fixtures/audit 的假文件夹变成「放进来」的条目（只有名字 · 路径 · 大小，和 zip 里的目录）。 */
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";

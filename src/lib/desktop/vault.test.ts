@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MemoryStorage } from "@/lib/storage/keys";
-import { VAULT_FILE, VaultStorage, folderName, join, type FolderFs } from "./vault";
+import { LEGACY_VAULT_BACKUP_FILE, LEGACY_VAULT_FILE, VAULT_BACKUP_FILE, VAULT_FILE, VaultStorage, folderName, join, type FolderFs } from "./vault";
 import { VaultFileStore } from "./fileStore";
 import { MemoryFileStore } from "@/lib/files/store";
 
@@ -45,19 +45,19 @@ function fakeFs(): FolderFs & { files: Map<string, string | Uint8Array> } {
 
 const world = (id: string) => JSON.stringify({ format: "arps-guild-world", formatVersion: 1, base: "empty", worldId: id, title: "周末动画小组", journal: [] });
 
-describe("桌面版：一个工会 = 一个文件夹（SPEC §21.2）", () => {
-  it("登记了文件夹的工会写进文件夹，别的键留在程序自己的存储里", async () => {
+describe("桌面版：一个制作组 = 一个文件夹（SPEC §21.2）", () => {
+  it("登记了文件夹的制作组写进文件夹，别的键留在程序自己的存储里", async () => {
     const app = new MemoryStorage();
     const fs = fakeFs();
     const v = new VaultStorage(app, fs, 0);
-    await v.register("wld_a", "/home/me/我的工会");
+    await v.register("wld_a", "/home/me/我的制作组");
     v.setItem("arps:w:wld_a", world("wld_a"));
     v.setItem("arps:worlds", "{}");
     await v.flush();
-    expect(fs.files.get(join("/home/me/我的工会", VAULT_FILE))).toBe(world("wld_a"));
+    expect(fs.files.get(join("/home/me/我的制作组", VAULT_FILE))).toBe(world("wld_a"));
     expect(app.getItem("arps:w:wld_a")).toBeNull();
     expect(app.getItem("arps:worlds")).toBe("{}");
-    expect(fs.files.has(join("/home/me/我的工会", "README.txt"))).toBe(true);
+    expect(fs.files.has(join("/home/me/我的制作组", "README.txt"))).toBe(true);
     expect(Array.from(fs.files.keys()).some((k) => k.endsWith(".tmp"))).toBe(false);
   });
 
@@ -75,7 +75,7 @@ describe("桌面版：一个工会 = 一个文件夹（SPEC §21.2）", () => {
     expect(v2.missing.map((m) => m.worldId)).toEqual(["wld_b"]);
   });
 
-  it("peek 认得工会文件夹；空文件夹 / 乱写的文件不认", async () => {
+  it("peek 认得制作组文件夹；空文件夹 / 乱写的文件不认", async () => {
     const fs = fakeFs();
     const v = new VaultStorage(new MemoryStorage(), fs, 0);
     fs.files.set(join("/x", VAULT_FILE), world("wld_x"));
@@ -84,6 +84,41 @@ describe("桌面版：一个工会 = 一个文件夹（SPEC §21.2）", () => {
     expect(await v.peek("/empty")).toBeNull();
     expect(await v.peek("/bad")).toBeNull();
     expect(await v.hasGuild("/x")).toBe(true);
+  });
+
+  it("改名以前的文件夹（ARPS工会.json）：认得、能打开，照旧写回原来的文件名，不生成新名字的", async () => {
+    const app = new MemoryStorage();
+    const fs = fakeFs();
+    fs.files.set(join("/old", LEGACY_VAULT_FILE), world("wld_old"));
+    fs.files.set(join("/old", LEGACY_VAULT_BACKUP_FILE), world("wld_old"));
+    const v = new VaultStorage(app, fs, 0);
+    expect((await v.peek("/old"))?.worldId).toBe("wld_old");
+    expect(await v.hasGuild("/old")).toBe(true);
+    await v.register("wld_old", "/old");
+    expect(v.getItem("arps:w:wld_old")).toBe(world("wld_old"));
+    expect(v.getItem("arps:w:wld_old:bak")).toBe(world("wld_old"));
+    const next = world("wld_old").replace("周末动画小组", "改了名");
+    v.setItem("arps:w:wld_old:bak", world("wld_old"));
+    v.setItem("arps:w:wld_old", next);
+    await v.flush();
+    expect(fs.files.get(join("/old", LEGACY_VAULT_FILE))).toBe(next);
+    expect(fs.files.has(join("/old", VAULT_FILE))).toBe(false);
+    expect(fs.files.has(join("/old", VAULT_BACKUP_FILE))).toBe(false);
+    expect(String(fs.files.get(join("/old", "README.txt")))).toContain(LEGACY_VAULT_FILE);
+    // 重开程序也一样
+    const again = new VaultStorage(app, fs, 0);
+    await again.preload();
+    expect(again.missing).toEqual([]);
+    expect(again.getItem("arps:w:wld_old")).toBe(next);
+  });
+
+  it("新建的文件夹里没有「工会」字样", async () => {
+    const fs = fakeFs();
+    const v = new VaultStorage(new MemoryStorage(), fs, 0);
+    await v.register("wld_n", "/n");
+    v.setItem("arps:w:wld_n", world("wld_n"));
+    await v.flush();
+    expect(Array.from(fs.files.keys()).join() + String(fs.files.get("/n/README.txt"))).not.toMatch(/工会|guild folder/i);
   });
 
   it("forget 只从列表拿掉，文件夹不动", async () => {
@@ -97,7 +132,7 @@ describe("桌面版：一个工会 = 一个文件夹（SPEC §21.2）", () => {
     expect(fs.files.has(join("/a", VAULT_FILE))).toBe(true);
   });
 
-  it("文件仓：现在打开的工会有文件夹就存进 .arps/files，没有就落回原来的仓", async () => {
+  it("文件仓：现在打开的制作组有文件夹就存进 .arps/files，没有就落回原来的仓", async () => {
     const fs = fakeFs();
     const fallback = new MemoryFileStore();
     let folder: string | null = "/a";
@@ -116,7 +151,7 @@ describe("桌面版：一个工会 = 一个文件夹（SPEC §21.2）", () => {
   });
 
   it("显示用的文件夹名", () => {
-    expect(folderName("C:\\Users\\me\\Documents\\我的工会\\")).toBe("我的工会");
+    expect(folderName("C:\\Users\\me\\Documents\\我的制作组\\")).toBe("我的制作组");
     expect(folderName("/home/me/g")).toBe("g");
     expect(join("C:\\Users\\me", ".arps/files")).toBe("C:\\Users\\me\\.arps\\files");
   });

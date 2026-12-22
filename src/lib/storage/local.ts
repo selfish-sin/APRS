@@ -1,5 +1,5 @@
 /**
- * 每个工会一个键的浏览器存储。
+ * 每个制作组一个键的浏览器存储。
  *
  * 都是对 `StorageLike` 的纯函数，store 只是薄薄一层；这里用 MemoryStorage 测。
  * 布局见 keys.ts；形状：WorldFile（migrations/index.ts）、WorldIndex 在下面。
@@ -12,7 +12,7 @@ import { WORLDS_KEY, worldBackupKey, worldKey, type StorageLike } from "./keys";
 export interface WorldIndexEntry {
   id: Id;
   title: string;
-  /** demo = 示范工会（底在代码里）· own = 自己建的（底是空的）。 */
+  /** demo = 示范制作组（底在代码里）· own = 自己建的（底是空的）。 */
   kind: WorldBase;
   lastOpenedAt?: IsoDateTime;
   lastBackupAt?: IsoDateTime | null;
@@ -85,7 +85,7 @@ export function indexEntry(index: WorldIndex, worldId: Id): WorldIndexEntry | un
   return index.worlds.find((w) => w.id === worldId);
 }
 
-/** 把「现在打开的工会」记下来（null = 回到进门）。 */
+/** 把「现在打开的制作组」记下来（null = 回到进门）。 */
 export function setCurrentWorld(storage: StorageLike, worldId: Id | null): void {
   try {
     writeIndex(storage, { ...readIndex(storage), currentWorldId: worldId });

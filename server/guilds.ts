@@ -1,10 +1,10 @@
 /**
- * 服务器上的工会（SPEC §19.2 · §19.3）：内存里一份世界状态，SQLite 里是正本（日志 + 快照）。
+ * 服务器上的制作组（SPEC §19.2 · §19.3）：内存里一份世界状态，SQLite 里是正本（日志 + 快照）。
  *
  * 规则不另写：命令就是 src/domain 的 `dispatch`，重建就是 `rebuildWorld` / `replay`，检查就是 `checkIntegrity`。
  *   - 身份只看会话：命令的 actor 由调用方（HTTP 层，从会话里）给，客户端传的一律不信。
  *   - 时间用服务器时间。
- *   - 一个工会同一时间只跑一批命令（进程内按工会排队）；命令在当前状态上重跑，被拒就回原因，不会写半条。
+ *   - 一个制作组同一时间只跑一批命令（进程内按制作组排队）；命令在当前状态上重跑，被拒就回原因，不会写半条。
  *   - 同一个 client_cmd_id 再来一次回第一次的结果（写进日志的查日志；被拒、没变化的记在内存里）。
  *   - 客户端可以带上它本地跑这条命令时生成的 id（ids，按调用顺序）：表对得上、格式对、没被用过就沿用，
  *     这样「新建以后马上跳过去」的地址在服务器确认以后不变；对不上就从那一个起全部重新生成。
@@ -49,7 +49,7 @@ export interface RunReply {
   more: boolean;
 }
 
-/** 这几条只在本机模式里有意义（建工会、口令）：服务器上不跑。 */
+/** 这几条只在本机模式里有意义（建制作组、口令）：服务器上不跑。 */
 export const BLOCKED_COMMANDS = new Set<string>(["guild.create"]);
 
 export const JOURNAL_PAGE = 500;
@@ -127,7 +127,7 @@ export class GuildStore {
     let lastSnapshotAt = 0;
     if (snap) {
       const file = migrateWorldFile(JSON.parse(snap.envelope));
-      if (!file.ok) throw new Error(`工会 ${id} 的快照读不了：${file.reason}`);
+      if (!file.ok) throw new Error(`制作组 ${id} 的快照读不了：${file.reason}`);
       journal = file.file.journal;
       from = Number(snap.seq);
       lastSnapshotSeq = from;
@@ -136,7 +136,7 @@ export class GuildStore {
     // 最近的快照 + 之后的日志
     const rest = this.db.all<{ entry: string }>("SELECT entry FROM journal WHERE guild_id = ? AND seq > ? ORDER BY seq", id, from).map((r) => JSON.parse(r.entry) as JournalEntry);
     const built = rebuildWorld(base, id, [...journal, ...rest]);
-    if (built.skipped.length) throw new Error(`工会 ${id} 的日志有 ${built.skipped.length} 条重放不上（第一条：${built.skipped[0].entry.seq} ${built.skipped[0].reason}）`);
+    if (built.skipped.length) throw new Error(`制作组 ${id} 的日志有 ${built.skipped.length} 条重放不上（第一条：${built.skipped[0].entry.seq} ${built.skipped[0].reason}）`);
     const state = built.state;
     const real = lastSeq(state);
     if (real !== head) {
@@ -181,7 +181,7 @@ export class GuildStore {
     return this.guilds.get(id)?.state ?? null;
   }
 
-  /** 工会文件信封（和电脑端导出备份同一个格式），seq 到当前。 */
+  /** 制作组文件信封（和电脑端导出备份同一个格式），seq 到当前。 */
   envelope(id: Id): (WorldFile & { seq: number }) | null {
     const g = this.guilds.get(id);
     if (!g) return null;
@@ -213,7 +213,7 @@ export class GuildStore {
   /** 以一个成员的身份按顺序跑一批命令；回每一条的结果 + base_seq 之后的新日志。 */
   run(id: Id, memberId: Id, ops: CommandOp[]): Promise<RunReply> {
     const g = this.guilds.get(id);
-    if (!g) return Promise.reject(new Error(`没有工会 ${id}`));
+    if (!g) return Promise.reject(new Error(`没有制作组 ${id}`));
     return this.locked(g, () => {
       const results = ops.map((op) => this.runOne(g, memberId, op, "manual"));
       const after = ops.length ? Math.min(...ops.map((o) => (Number.isFinite(o.baseSeq) ? o.baseSeq : g.head))) : g.head;
@@ -225,7 +225,7 @@ export class GuildStore {
   /** 服务器自己跑的一条（绑定时加新成员、超时收回）：同样排队、同样写日志。 */
   system(id: Id, actorMemberId: Id, command: CommandName, input: unknown, source: JournalSource = "system"): Promise<OpResult> {
     const g = this.guilds.get(id);
-    if (!g) return Promise.reject(new Error(`没有工会 ${id}`));
+    if (!g) return Promise.reject(new Error(`没有制作组 ${id}`));
     return this.locked(g, () => this.runOne(g, actorMemberId, { clientCmdId: `srv_${makeNewId(ID_PREFIX.journal).slice(4)}`, baseSeq: g.head, command, input }, source));
   }
 
@@ -329,11 +329,11 @@ export class GuildStore {
   }
 
   // ---------------------------------------------------------------------------
-  // 建工会：命令行的 init / import
+  // 建制作组：命令行的 init / import
   // ---------------------------------------------------------------------------
 
   private insertGuild(id: Id, name: string, base: WorldBase, state: WorldState): LiveGuild {
-    if (this.guilds.has(id) || this.db.get("SELECT id FROM guilds WHERE id = ?", id)) throw new Error(`服务器上已经有这个工会了（${id}）`);
+    if (this.guilds.has(id) || this.db.get("SELECT id FROM guilds WHERE id = ?", id)) throw new Error(`服务器上已经有这个制作组了（${id}）`);
     const bs = baseSeq(base);
     const entries = state.journal.filter((e) => e.seq > bs);
     const now = this.now();
@@ -347,7 +347,7 @@ export class GuildStore {
     return g;
   }
 
-  /** 一个空工会 + 管理员（只用来登录服务器，不用口令：口令是随机的，谁也不知道）。 */
+  /** 一个空制作组 + 管理员（只用来登录服务器，不用口令：口令是随机的，谁也不知道）。 */
   async init(name: string, adminNickname: string): Promise<{ guildId: Id; adminId: Id }> {
     const worldId = makeNewId(ID_PREFIX.worlds);
     const random = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -358,7 +358,7 @@ export class GuildStore {
     return { guildId: worldId, adminId: r.created.memberId };
   }
 
-  /** 电脑端导出的备份（含示范工会）→ 服务器上的工会，保留全部日志。 */
+  /** 电脑端导出的备份（含示范制作组）→ 服务器上的制作组，保留全部日志。 */
   import(raw: unknown): { guildId: Id; name: string; entries: number } {
     const m = migrateWorldFile(raw);
     if (!m.ok) throw new Error(`备份读不了：${m.reason}`);
@@ -366,7 +366,7 @@ export class GuildStore {
     const built = rebuildWorld(file.base, file.worldId, file.journal);
     if (built.skipped.length) throw new Error(`备份里有 ${built.skipped.length} 条日志重放不上，没有导入`);
     const world = theWorld(built.state);
-    if (!world) throw new Error("备份里没有能恢复的工会");
+    if (!world) throw new Error("备份里没有能恢复的制作组");
     const problems = checkIntegrity(built.state);
     if (problems.length) throw new Error(`备份的完整性检查有 ${problems.length} 处问题，没有导入`);
     this.insertGuild(file.worldId, world.title, file.base, built.state);

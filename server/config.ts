@@ -37,7 +37,7 @@ export interface ServerConfig {
   localhostOrigin: boolean;
   /** 会话 Cookie 带不带 Secure：除了 localhost 都带（Safari 在 localhost 上对 Secure Cookie 不可靠）。 */
   cookieSecure: boolean;
-  /** 空服务器上第一次建工会用的一次性口令（SETUP_TOKEN）；用过一次就永远作废（记在库里）。 */
+  /** 空服务器上第一次建制作组用的一次性口令（SETUP_TOKEN）；用过一次就永远作废（记在库里）。 */
   setupToken: string | null;
   /** 构建好的前端（dist/）；有就由 Node 自己出静态文件。 */
   staticDir: string | null;

@@ -3,7 +3,7 @@
  * pnpm server:dev：本机开发用。打包 server/（改了自动重打、重启），用开发用的默认配置跑在 http://localhost:8787：
  *   PUBLIC_ORIGIN=http://localhost:8787（本机，浏览器当安全环境）· DATA_DIR=./data-dev · STATIC_DIR=./dist · 会话密钥随机生成一次存在 data-dev/
  * 有 .env 的话，里面的值优先。页面要先 pnpm build（或者另开一个 pnpm build -- --watch）。
- * 第一次先建一个工会：DATA_DIR=./data-dev node dist-server/cli.js init --name "试一下" --admin "我"
+ * 第一次先建一个制作组：DATA_DIR=./data-dev node dist-server/cli.js init --name "试一下" --admin "我"
  */
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";

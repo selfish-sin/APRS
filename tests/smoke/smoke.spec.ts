@@ -22,19 +22,19 @@ async function visitAll(page: import("@playwright/test").Page, label: string) {
   }
 }
 
-test("进门页：没打开工会时显示进门，版本号在页面里", async ({ page }) => {
+test("进门页：没打开制作组时显示进门，版本号在页面里", async ({ page }) => {
   const errors = watch(page);
   await open(page, "/");
   await expect(page.getByTestId("open-demo")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "建自己的工会" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "建自己的制作组" })).toBeVisible();
   expect(await page.locator('meta[name="build"]').getAttribute("content")).toBeTruthy();
   await expectNoPageScrollX(page, "进门");
   expectClean(errors, "进门");
 });
 
-test("口令错时有中文提示（自己的工会）· 示范工会不用口令", async ({ page }) => {
+test("口令错时有中文提示（自己的制作组）· 示范制作组不用口令", async ({ page }) => {
   const errors = watch(page);
-  // 自己的工会：口令错 / 没填都有中文提示
+  // 自己的制作组：口令错 / 没填都有中文提示
   await createGuild(page, "smoke-pass-1");
   await logout(page);
   await page.getByTestId("account-admin").click();
@@ -45,8 +45,8 @@ test("口令错时有中文提示（自己的工会）· 示范工会不用口�
   await page.getByTestId("login-submit").click();
   await expect(page.getByText("请输口令")).toBeVisible();
   await expectNoPageScrollX(page, "登录");
-  // 示范工会：没有口令格子，点账号直接进（SPEC §21）
-  await page.getByRole("button", { name: "换一个工会" }).click();
+  // 示范制作组：没有口令格子，点账号直接进（SPEC §21）
+  await page.getByRole("button", { name: "换一个制作组" }).click();
   await page.getByTestId("open-demo").click();
   await page.getByTestId("account-admin").click();
   await expect(page.getByTestId("passcode")).toHaveCount(0);
@@ -55,17 +55,17 @@ test("口令错时有中文提示（自己的工会）· 示范工会不用口�
   expectClean(errors, "登录");
 });
 
-test("自己的工会：建好（建的人是管理员），开个项目，每页都打开", async ({ page }) => {
+test("自己的制作组：建好（建的人是管理员），开个项目，每页都打开", async ({ page }) => {
   const errors = watch(page);
   await createGuild(page, "smoke-pass-1");
-  expectClean(errors, "建工会");
+  expectClean(errors, "建制作组");
   // 刚建好什么都没有：空状态
   await open(page, "/projects");
   await expect(page.getByText("还没有项目。")).toBeVisible();
   await open(page, "/projects?group=video");
   await expect(page.getByText("视频组还没有项目。")).toBeVisible();
   const projectPath = await createProject(page, { name: "冒烟项目", code: "SMK", count: 3, layers: "A,B", sheets: 8 });
-  await visitAll(page, "自己的工会");
+  await visitAll(page, "自己的制作组");
   const e2 = watch(page);
   await open(page, projectPath);
   await expect(page.getByRole("heading", { name: "冒烟项目" })).toBeVisible();
@@ -80,8 +80,8 @@ test("自己的工会：建好（建的人是管理员），开个项目，每�
   expectClean(e2, "项目和卡");
 });
 
-test.describe("示范工会", () => {
-  test.skip(!HAS_PASS, "没有设 ARPS_PASS_ADMIN / ARPS_PASS_MEMBER，跳过登录示范工会");
+test.describe("示范制作组", () => {
+  test.skip(!HAS_PASS, "没有设 ARPS_PASS_ADMIN / ARPS_PASS_MEMBER，跳过登录示范制作组");
 
   test("admin 登录，每页都打开；项目、卡、成员都从页面里点进去", async ({ page }) => {
     const errors = watch(page);
@@ -282,7 +282,7 @@ test("管理员的其他操作：视频组项目、改项目、指派外包、�
   expectClean(errors, "管理员的其他操作");
 });
 
-test("备份页：导出，再导回同一个工会先问一句，替换前留一份", async ({ page }, info) => {
+test("备份页：导出，再导回同一个制作组先问一句，替换前留一份", async ({ page }, info) => {
   test.skip(info.project.name !== "zh-CN Asia/Shanghai", "只在一套设置里跑");
   const errors = watch(page);
   await createGuild(page, "smoke-pass-3");
@@ -302,7 +302,7 @@ test("备份页：导出，再导回同一个工会先问一句，替换前留�
   expect(keys.some((k) => k.endsWith(":bak"))).toBe(true);
   expect(keys.every((k) => k.startsWith("arps:"))).toBe(true);
   await page.getByTestId("storage-import-file").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
-  await expect(page.getByText("这不是工会导出的备份文件。")).toBeVisible();
+  await expect(page.getByText("这不是制作组导出的备份文件。")).toBeVisible();
   expectClean(errors, "备份页");
 });
 
@@ -323,6 +323,6 @@ test("备份页：下载被挡住时，复制备份再粘贴回来", async ({ pa
   await page.getByTestId("storage-import-done").click();
   await page.getByTestId("import-paste").fill("不是备份");
   await page.getByTestId("import-paste-go").click();
-  await expect(page.getByText(/读不了|不是工会导出的备份/).first()).toBeVisible();
+  await expect(page.getByText(/读不了|不是制作组导出的备份/).first()).toBeVisible();
   expectClean(errors, "备份页·复制粘贴");
 });

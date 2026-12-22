@@ -38,8 +38,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: "ARPS制作工会 ${{ github.ref_name }}"
-          releaseBody: "下载 ARPS制作工会_*_x64-setup.exe，双击安装。第一次打开 Windows 会提示一次，见 docs/安装和第一次打开.md。改了什么见 CHANGELOG.md。"
+          releaseName: "ARPS制作进行中 ${{ github.ref_name }}"
+          releaseBody: "下载 ARPS制作进行中_*_x64-setup.exe，双击安装。第一次打开 Windows 会提示一次，见 docs/安装和第一次打开.md。改了什么见 CHANGELOG.md。"
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true

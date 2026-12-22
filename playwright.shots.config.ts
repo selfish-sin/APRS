@@ -1,7 +1,7 @@
 /**
  * 截图（不进仓库）：主要页面桌面 1440 和手机 375 各一张，存到 artifacts/shots/。
  *   pnpm build && pnpm shots
- * 要登录示范工会，口令从环境变量 ARPS_PASS_ADMIN / ARPS_PASS_MEMBER 读。
+ * 要登录示范制作组，口令从环境变量 ARPS_PASS_ADMIN / ARPS_PASS_MEMBER 读。
  */
 import base from "./playwright.config";
 import { defineConfig, devices } from "@playwright/test";

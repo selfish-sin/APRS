@@ -6,8 +6,8 @@ import { demoThumbs } from "@/data/demoThumbs";
 import { demoImages } from "@/data/demoImages";
 import * as q from "@/domain/queries";
 
-/** 示范工会照 SPEC §7 摆：项目是真的，人员是编的；时钟冻结在 2026-10-23。 */
-describe("示范工会", () => {
+/** 示范制作组照 SPEC §7 摆：项目是真的，人员是编的；时钟冻结在 2026-10-23。 */
+describe("示范制作组", () => {
   const s = buildDemoWorld();
   const andlc = q.projects(s).find((p) => p.code === "ANDLC")!;
   const dmds = q.projects(s).find((p) => p.code === "DMDS")!;
@@ -21,7 +21,7 @@ describe("示范工会", () => {
     expect(checkIntegrity(s)).toEqual([]);
     expect(q.nowOf(s)).toBe(DEMO_NOW);
     expect(q.todayOf(s)).toBe("2026-10-23");
-    expect(s.worlds[DEMO_WORLD_ID].title).toBe("示范工会");
+    expect(s.worlds[DEMO_WORLD_ID].title).toBe("示范制作组");
   });
 
   it("每次建出来都一样（id 也一样）", () => {

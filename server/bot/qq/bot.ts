@@ -1,5 +1,5 @@
 /**
- * QQ 机器人适配器（SPEC §19.7）。只调服务器里的查询（src/domain/queries）和深链，不碰业务规则、不改工会数据。
+ * QQ 机器人适配器（SPEC §19.7）。只调服务器里的查询（src/domain/queries）和深链，不碰业务规则、不改制作组数据。
  *
  *   收：GROUP_AT_MESSAGE_CREATE（群里 @ 机器人）· C2C_MESSAGE_CREATE（单聊）。不开全量模式，不存消息原文。
  *   指令：我的 · 待审 · 进度 · 绑定 · 帮助（也认 mine · review · progress · bind · help；用英文问就用英文回）。
@@ -191,7 +191,7 @@ export class QqBot {
     return msg.kind === "group" ? `g:${msg.groupOpenid}:${msg.authorOpenid}` : `u:${msg.authorOpenid}`;
   }
 
-  /** 群第一次见：记一行（服务器上只有一个工会时直接归它）。回这个群绑定的工会和项目。 */
+  /** 群第一次见：记一行（服务器上只有一个制作组时直接归它）。回这个群绑定的制作组和项目。 */
   private touchGroup(groupOpenid: string): { guildId: Id | null; projectId: Id | null } {
     const now = this.o.now();
     const row = this.o.db.get<{ guild_id: string | null; project_id: string | null }>("SELECT guild_id, project_id FROM group_links WHERE group_openid = ?", groupOpenid);

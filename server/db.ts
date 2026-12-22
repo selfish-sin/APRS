@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS meta (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
--- 工会：base = 日志接在什么底上（demo = 示范工会，代码里建；empty = 空的）
+-- 制作组：base = 日志接在什么底上（demo = 示范制作组，代码里建；empty = 空的）
 CREATE TABLE IF NOT EXISTS guilds (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,

@@ -165,7 +165,7 @@ export interface StaffSetInput {
   people: ({ memberId: Id } | { name: string })[];
 }
 
-/** 一个职位填人：成员，或者直接写一个名字（不在工会里的人 / 外包，标「外部」）。开工以后填进来的成员马上报到对应环节。 */
+/** 一个职位填人：成员，或者直接写一个名字（不在制作组里的人 / 外包，标「外部」）。开工以后填进来的成员马上报到对应环节。 */
 export const setStaff = guarded<StaffSetInput>((rm, input, ctx) => {
   mustAdmin(rm, ctx, "改人员表");
   const p = mustGet(rm, ctx, "projects", input.projectId, "项目");

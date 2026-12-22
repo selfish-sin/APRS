@@ -1,4 +1,4 @@
-/** P1 进门：进示范工会看看 · 建自己的空工会（建的人是管理员）· 导入备份 · 这台设备上的工会。 */
+/** P1 进门：进示范制作组看看 · 建自己的空制作组（建的人是管理员）· 导入备份 · 这台设备上的制作组。 */
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useStorageUi } from "@/components/storage";
@@ -9,14 +9,14 @@ import { passcodeProblem } from "@/lib/passcode";
 import { navigate } from "@/lib/router";
 import { useStore } from "@/lib/store";
 import { desktopVault, folderName, isDesktop, pickFolder } from "@/lib/desktop/vault";
-import { DEMO_TITLE } from "@/lib/worlds";
+import { isDemoTitle } from "@/lib/worlds";
 import { demoSummary } from "@/lib/worlds";
 
 export function EntryPage() {
   return isDesktop() ? <DesktopEntry /> : <BrowserEntry />;
 }
 
-/** 桌面版的进门（SPEC §21）：先选工会文件夹，像 Obsidian 选库；再到登录页选账号。 */
+/** 桌面版的进门（SPEC §21）：先选制作组文件夹，像 Obsidian 选库；再到登录页选账号。 */
 function DesktopEntry() {
   const { guilds, openDemo, openGuild, openFolder, forgetGuild, createGuild } = useStore();
   const { L, f, ph } = useI18n();
@@ -327,7 +327,7 @@ function BrowserEntry() {
               {guilds.map((g) => (
                 <li key={g.id}>
                   <div className="list-main">
-                    <span className="t-body-14m">{g.kind === "demo" && g.title === DEMO_TITLE ? L.entry.kindDemo : g.title ? <U>{g.title}</U> : L.entry.unnamed}</span>
+                    <span className="t-body-14m">{g.kind === "demo" && isDemoTitle(g.title) ? L.entry.kindDemo : g.title ? <U>{g.title}</U> : L.entry.unnamed}</span>
                     <span className="label">
                       {g.kind === "demo" ? L.entry.kindDemo : L.entry.kindOwn} · {f(L.entry.steps, { n: g.steps ?? 0 })} · {g.lastBackupAt ? f(L.entry.lastBackup, { at: dateTime(g.lastBackupAt) }) : L.entry.neverBackedUp}
                     </span>

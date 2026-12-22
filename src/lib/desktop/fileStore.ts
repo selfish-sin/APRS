@@ -1,7 +1,7 @@
 /**
- * 桌面版的文件仓（SPEC §21）：放进资料库的文件存在「现在打开的工会文件夹 / .arps/files」里，
- * 按内容的 SHA-256 一个文件一份。没有文件夹的工会（示范工会）照旧用程序自己的 IndexedDB。
- * 读的时候先找工会文件夹，再找 IndexedDB（以前放进去的也看得到）。
+ * 桌面版的文件仓（SPEC §21）：放进资料库的文件存在「现在打开的制作组文件夹 / .arps/files」里，
+ * 按内容的 SHA-256 一个文件一份。没有文件夹的制作组（示范制作组）照旧用程序自己的 IndexedDB。
+ * 读的时候先找制作组文件夹，再找 IndexedDB（以前放进去的也看得到）。
  */
 import type { FileStore, StoredFile } from "@/lib/files/store";
 import { join, VAULT_FILES_DIR, type FolderFs } from "./vault";
@@ -12,7 +12,7 @@ export class VaultFileStore implements FileStore {
   readonly persistent = true;
   constructor(
     private fs: FolderFs,
-    /** 现在打开的工会的文件夹；没有 → null。 */
+    /** 现在打开的制作组的文件夹；没有 → null。 */
     private currentFolder: () => string | null,
     private fallback: FileStore
   ) {}

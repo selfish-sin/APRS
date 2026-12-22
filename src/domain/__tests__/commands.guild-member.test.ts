@@ -7,7 +7,7 @@ import { hashPasscodeSync } from "./hash";
 const HASH = hashPasscodeSync(SALT, "another-1");
 
 describe("guild.create", () => {
-  it("建一个全空的工会，建的人是管理员，有账号", () => {
+  it("建一个全空的制作组，建的人是管理员，有账号", () => {
     const g = new TestGuild();
     const admin = g.state.members[g.admin];
     expect(admin.role).toBe("admin");
@@ -19,14 +19,14 @@ describe("guild.create", () => {
 
   it("同一个世界不能建两次；名字和登录名要像样", () => {
     const g = new TestGuild();
-    expect(g.reject(null, "guild.create", { title: "又一个", nickname: "甲", login: "a1", salt: SALT, hash: HASH })).toBe("这个工会已经建好了");
+    expect(g.reject(null, "guild.create", { title: "又一个", nickname: "甲", login: "a1", salt: SALT, hash: HASH })).toBe("这个制作组已经建好了");
     const empty = emptyWorldState();
     const bad = dispatch(empty, { worldId: "wld_x", accountId: null, actorMemberId: null }, "guild.create", { title: "", nickname: "甲", login: "a1", salt: SALT, hash: HASH });
     expect(bad.ok).toBe(false);
-    if (!bad.ok) expect(bad.error.message).toBe("工会名字不能为空");
-    const badLogin = dispatch(empty, { worldId: "wld_x", accountId: null, actorMemberId: null }, "guild.create", { title: "工会", nickname: "甲", login: "空 格", salt: SALT, hash: HASH });
+    if (!bad.ok) expect(bad.error.message).toBe("制作组名字不能为空");
+    const badLogin = dispatch(empty, { worldId: "wld_x", accountId: null, actorMemberId: null }, "guild.create", { title: "制作组", nickname: "甲", login: "空 格", salt: SALT, hash: HASH });
     expect(!badLogin.ok && badLogin.error.message).toMatch(/登录名/);
-    const badHash = dispatch(empty, { worldId: "wld_x", accountId: null, actorMemberId: null }, "guild.create", { title: "工会", nickname: "甲", login: "ab", salt: SALT, hash: "口令原文" });
+    const badHash = dispatch(empty, { worldId: "wld_x", accountId: null, actorMemberId: null }, "guild.create", { title: "制作组", nickname: "甲", login: "ab", salt: SALT, hash: "口令原文" });
     expect(!badHash.ok && badHash.error.message).toMatch(/口令/);
   });
 });
@@ -69,7 +69,7 @@ describe("member.set_role", () => {
     const m = g.member("小甲");
     g.run(g.admin, "member.set_role", { memberId: m, role: "reviewer" });
     expect(g.state.members[m].role).toBe("reviewer");
-    expect(g.reject(g.admin, "member.set_role", { memberId: g.admin, role: "member" })).toBe("工会里至少要留一个管理员");
+    expect(g.reject(g.admin, "member.set_role", { memberId: g.admin, role: "member" })).toBe("制作组里至少要留一个管理员");
     expect(g.reject(m, "member.set_role", { memberId: m, role: "admin" })).toBe("只有管理员可以改角色");
   });
 });

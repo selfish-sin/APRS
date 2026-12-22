@@ -1,6 +1,6 @@
 /**
  * 缩略图（SPEC §19.3）：只收 png / jpeg / webp，≤ 512 KB；按内容的 SHA-256 存在 DATA_DIR/files/<sha256>（同一张只存一份），
- * files 表记「哪个工会有这张」——别的工会的成员拿不到。原文件不上传。
+ * files 表记「哪个制作组有这张」——别的制作组的成员拿不到。原文件不上传。
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
@@ -47,7 +47,7 @@ export class ThumbStore {
     return { sha256: sha, mime, size: bytes.length };
   }
 
-  /** 同一个工会的才给。 */
+  /** 同一个制作组的才给。 */
   get(guildId: Id, sha: string): { bytes: Buffer; mime: string } | null {
     if (!/^[0-9a-f]{64}$/.test(sha)) return null;
     const row = this.db.get<{ mime: string }>("SELECT mime FROM files WHERE guild_id = ? AND sha256 = ?", guildId, sha);

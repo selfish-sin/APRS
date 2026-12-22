@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("搬过来的界面", () => {
-  test.skip(!HAS_PASS, "没有设 ARPS_PASS_ADMIN / ARPS_PASS_MEMBER，跳过登录示范工会");
+  test.skip(!HAS_PASS, "没有设 ARPS_PASS_ADMIN / ARPS_PASS_MEMBER，跳过登录示范制作组");
 
   test("大厅 · 报到 · 手机底栏（member01）", async ({ page }, info) => {
     const errors = watch(page);

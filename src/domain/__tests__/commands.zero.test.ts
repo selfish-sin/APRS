@@ -29,7 +29,7 @@ describe("project.draft · project.update（零日页）· project.set_structure
     expect(proj.staff!.map((s) => s.key)).toContain("animation_director");
     expect(proj.staff!.find((s) => s.key === "key")!.stageKeys).toEqual(["key"]);
     expect(proj.cutsPlan).toHaveLength(3);
-    g.run(g.admin, "project.update", { projectId: p, intro: "一个小女孩去找她的猫，3 分钟，给工会的新人练手。", keyDates: [{ name: "分镜定稿", date: "2026-11-01" }, { name: "交片", date: "2026-12-20" }], planEndOn: "2026-12-31", cycleDays: 7 });
+    g.run(g.admin, "project.update", { projectId: p, intro: "一个小女孩去找她的猫，3 分钟，给制作组的新人练手。", keyDates: [{ name: "分镜定稿", date: "2026-11-01" }, { name: "交片", date: "2026-12-20" }], planEndOn: "2026-12-31", cycleDays: 7 });
     expect(g.state.projects[p].keyDates!.map((k) => k.name)).toEqual(["分镜定稿", "交片"]);
     expect(g.reject(g.admin, "project.update", { projectId: p, keyDates: [{ name: "", date: "2026-11-01" }] })).toBe("关键日要有名字和日期");
     expect(g.reject(g.admin, "project.draft", { template: "anim_standard", name: "x", code: "ZERO" })).toMatch(/已经有项目在用了/);

@@ -20,7 +20,7 @@ export interface Placement {
   stageKey: string | null;
 }
 
-/** 文件挂在哪：要在这个工会里，并带出项目、卡、环节。 */
+/** 文件挂在哪：要在这个制作组里，并带出项目、卡、环节。 */
 export function placementOf(rm: ReadModel, ctx: Ctx, type: FileSubject, id: Id): Placement {
   switch (type) {
     case "project": {

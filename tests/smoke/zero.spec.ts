@@ -4,7 +4,7 @@
  *   ④ 人员（2 个成员 + 1 个外部名字，留 1 个缺人）⑤ 开工 → 路线上只有第一批是「可以开始」→
  *   填了人的成员自动报到、能拿到任务单 → 在路线上加一个环节「分镜检查」→ 在 Layout 环节页加 2 卡 → 延期一张任务 →
  *   Layout 验收：打回 1 卡重做、其余验收通过 → 路线上变「已结束 ✓」→ 项目动态里每一步都有记录 → 刷新还在 → 375 宽能用 → 控制台 0 报错。
- * 2 个成员 = 示范工会里的木星（member01，制作人 → 策划）和栗子（Layout）；外部 = 音响写一个名字；监督（导演）留着缺人。
+ * 2 个成员 = 示范制作组里的木星（member01，制作人 → 策划）和栗子（Layout）；外部 = 音响写一个名字；监督（导演）留着缺人。
  */
 import { expect, test } from "@playwright/test";
 import { HAS_PASS, enterDemo, expandRoute, expectClean, expectNoPageScrollX, login, logout, noExternal, open, openGrid, openStage, routeRow, watch } from "./helpers";

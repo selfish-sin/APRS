@@ -27,7 +27,7 @@ jobs:
         run: pnpm build:single
 
   # 冒烟 + 端到端：对着 pnpm build 出来的 dist（pnpm preview）跑三套设置（中文 · 上海 / 英文 · UTC / 手机 375）。
-  # 口令放在仓库的 Secrets 里（ARPS_PASS_ADMIN / ARPS_PASS_MEMBER）；没设时要登录示范工会的那几项自动跳过。
+  # 口令放在仓库的 Secrets 里（ARPS_PASS_ADMIN / ARPS_PASS_MEMBER）；没设时要登录示范制作组的那几项自动跳过。
   smoke:
     runs-on: ubuntu-latest
     env:

@@ -1,9 +1,9 @@
 /**
- * 共享文件夹的冲突层（SPEC §23.3）：几个人把同一个工会文件夹放在同步盘（坚果云 · OneDrive · 百度网盘……）里，
- * 各自的程序都会写 ARPS工会.json。谁后写谁就把别人那几步盖掉 —— 这里不让它发生：
+ * 共享文件夹的冲突层（SPEC §23.3）：几个人把同一个制作组文件夹放在同步盘（坚果云 · OneDrive · 百度网盘……）里，
+ * 各自的程序都会写 ARPS制作组.json。谁后写谁就把别人那几步盖掉 —— 这里不让它发生：
  *
  *   写之前先读一下文件夹里现在那一份；里面有我这边没有的步骤（别人刚存的），就合在一起再写。
- *   同步盘自己生成的「冲突副本」（ARPS工会 (1).json · ARPS工会-冲突副本.json ……）也一样合进来。
+ *   同步盘自己生成的「冲突副本」（ARPS制作组 (1).json · ARPS制作组-冲突副本.json ……）也一样合进来。
  *
  * 怎么合：日志是一条一条的命令结果，每条有 id。两边都有的照旧；对方多的排在前面（它先落到盘上），我这边多的接在后面；
  * 在底上重放一遍。我这边有几步因为对方先改了同一样东西而对不上（版本不一样），就放进 skipped（不丢，界面上告诉人），
@@ -33,7 +33,7 @@ export function hasNewEntries(mine: WorldFile, theirs: WorldFile): boolean {
   return theirs.journal.some((e) => !have.has(e.id) && !skipped.has(e.id));
 }
 
-/** 合两份（同一个工会、同一个底）。不是同一个工会 → null。 */
+/** 合两份（同一个制作组、同一个底）。不是同一个制作组 → null。 */
 export function mergeWorldFiles(mine: WorldFile, theirs: WorldFile, now: string): MergeResult | null {
   if (mine.worldId !== theirs.worldId || mine.base !== theirs.base) return null;
   const theirIds = ids(theirs.journal);
@@ -61,7 +61,7 @@ export function mergeWorldFiles(mine: WorldFile, theirs: WorldFile, now: string)
   return { file, fromTheirs, newlySkipped: fresh.length };
 }
 
-/** 同步盘生成的冲突副本：同一个文件夹里，名字以「ARPS工会」开头、.json 结尾，但不是正本、上一份或写到一半的。 */
+/** 同步盘生成的冲突副本：同一个文件夹里，名字以「ARPS制作组」开头、.json 结尾，但不是正本、上一份或写到一半的。 */
 export function isConflictCopy(name: string, main: string, backup: string): boolean {
   if (name === main || name === backup) return false;
   if (!name.toLowerCase().endsWith(".json")) return false;

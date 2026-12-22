@@ -1,4 +1,4 @@
-/** 工会菜单：导出 · 导入 · 存储 · 换工会。 */
+/** 制作组菜单：导出 · 导入 · 存储 · 换制作组。 */
 import { useEffect, useRef } from "react";
 import { daysSince } from "@/lib/storage/local";
 import { useStore } from "@/lib/store";
@@ -76,7 +76,7 @@ export function WorldMenu({ open, onClose, worldTitle }: { open: boolean; onClos
       },
     },
   ];
-  // 服务器模式：正本在服务器上，只留导出备份；导入、存储、换工会都不在这里做
+  // 服务器模式：正本在服务器上，只留导出备份；导入、存储、换制作组都不在这里做
   const items = server ? all.filter((i) => i.id === "export") : all;
 
   return (

@@ -162,7 +162,7 @@ export class SyncEngine {
   // 打开：先用这台设备上的缓存（断网也能看），再去服务器追上
   // ---------------------------------------------------------------------------
 
-  /** 读缓存。回 true = 有这个工会的缓存。 */
+  /** 读缓存。回 true = 有这个制作组的缓存。 */
   async open(guildId: Id): Promise<boolean> {
     if (this.guildId === guildId && this.confirmed) return true;
     if (this.guildId !== guildId) {
@@ -190,7 +190,7 @@ export class SyncEngine {
     }
   }
 
-  /** 上次用的是哪个工会（离线打开时用）。 */
+  /** 上次用的是哪个制作组（离线打开时用）。 */
   async lastGuild(): Promise<Id | null> {
     return ((await this.kv.get<string>("last-guild").catch(() => undefined)) as Id | undefined) ?? null;
   }
@@ -210,7 +210,7 @@ export class SyncEngine {
       return false;
     }
     if (this.guildId && r.worldId !== this.guildId) {
-      // 换了工会：这台设备上的队列是别的工会的，不能传
+      // 换了制作组：这台设备上的队列是别的制作组的，不能传
       this.pending = [];
       this.rejected = [];
     }
@@ -255,7 +255,7 @@ export class SyncEngine {
   /** 以一个成员的身份跑一条命令：先在本地跑，成了就排进队列。 */
   run<N extends CommandName>(memberId: Id, name: N, input: CommandInput<N>, opts: { source?: JournalSource; uploads?: string[] } = {}): DispatchResult {
     const view = this.viewState;
-    if (!view || !this.guildId) return { ok: false, error: { code: "state", key: "no_guild", message: "还没有打开工会" } };
+    if (!view || !this.guildId) return { ok: false, error: { code: "state", key: "no_guild", message: "还没有打开制作组" } };
     const ids: [IdTable, Id][] = [];
     const r = dispatch(view, { worldId: this.guildId, accountId: accountOf(view, memberId), actorMemberId: memberId }, name, input, {
       now: this.now(),

@@ -1,5 +1,5 @@
 /**
- * 服务器端到端（SPEC §19.9；pnpm server:e2e）：本机起服务器（scripts/e2e-server.mjs：导入示范工会，http://localhost:8792），
+ * 服务器端到端（SPEC §19.9；pnpm server:e2e）：本机起服务器（scripts/e2e-server.mjs：导入示范制作组，http://localhost:8792），
  * 手机 375 的 H5 和电脑端两个浏览器环境一起跑。先 pnpm build && pnpm server:build。
  * 邀请码在测试里用命令行现发（tests/server/helpers.ts），不用口令。
  * 机器上已经装好 Chromium：找不到时用 SMOKE_CHROMIUM_PATH 或者 require("playwright") 的那一个（不要跑 playwright install）。

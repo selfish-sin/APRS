@@ -42,7 +42,7 @@ describe("project.create", () => {
     expect(g.reject(g.admin, "project.create", { group: "video", name: "讲座", code: "VID2", startOn: "2026-10-01", planEndOn: "2026-12-01", cuts: [{ layers: [{ name: "A", sheets: 1 }] }] })).toBe("视频组不分层");
   });
 
-  it("用工会里改过的工时", () => {
+  it("用制作组里改过的工时", () => {
     const g = new TestGuild();
     g.run(g.admin, "template.set_rate", { group: "animation", stageKey: "inbetween", tn: 2 });
     const p = g.project();
@@ -78,7 +78,7 @@ describe("stage.set_reviewer", () => {
 });
 
 describe("template.set_rate", () => {
-  it("记在工会规则里，也改到现有项目的环节上", () => {
+  it("记在制作组规则里，也改到现有项目的环节上", () => {
     const g = new TestGuild();
     const p = g.project();
     g.run(g.admin, "template.set_rate", { group: "animation", stageKey: "paint", tn: 0.3, control: 1.1 });

@@ -5,7 +5,7 @@ import { hashPasscode, makePasscode, newSalt, passcodeProblem, sha256Hex, sha256
 
 describe("口令", () => {
   it("纯 JS 的 SHA-256 和 WebCrypto 一样", async () => {
-    for (const text of ["", "abc", "a".repeat(55), "a".repeat(56), "a".repeat(64), "中文口令：工会", "x".repeat(1000)]) {
+    for (const text of ["", "abc", "a".repeat(55), "a".repeat(56), "a".repeat(64), "中文口令：制作组", "x".repeat(1000)]) {
       const node = createHash("sha256").update(text).digest("hex");
       expect(sha256HexSync(text)).toBe(node);
       expect(await sha256Hex(text)).toBe(node);

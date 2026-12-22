@@ -1,9 +1,9 @@
 /**
  * 组件陈列页（`pnpm gallery` → dist-gallery/index.html，一个文件，直接打开就能看）。
  * 用的是页面里真的组件和真的样式（src/styles · src/components），包在它们要的 Provider 里：
- *   示范工会（MemoryStoreProvider：内存里的一份，不读写本机存储、不用登录）· 中文 / English（I18nProvider）· 文件仓（FilesProvider，放示范缩略图）。
+ *   示范制作组（MemoryStoreProvider：内存里的一份，不读写本机存储、不用登录）· 中文 / English（I18nProvider）· 文件仓（FilesProvider，放示范缩略图）。
  * 「基础」一节读的是 design-system/tokens.json（由 src/styles/tokens.css 生成）。
- * 例子里的人、任务、环节、盘点都从示范工会（src/data/demo.ts）里取，这里不写示范数据。
+ * 例子里的人、任务、环节、盘点都从示范制作组（src/data/demo.ts）里取，这里不写示范数据。
  */
 import { useMemo, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -44,7 +44,7 @@ import { MemoryStoreProvider, useGuild } from "@/lib/store";
 const G = {
   zh: {
     title: "ARPS · 组件陈列",
-    lead: "这里放的就是页面里用的组件和样式，不是截图。颜色、字号、间距、圆角、动效来自 design-system/tokens.json（由 src/styles/tokens.css 生成）；例子里的人和任务来自示范工会。",
+    lead: "这里放的就是页面里用的组件和样式，不是截图。颜色、字号、间距、圆角、动效来自 design-system/tokens.json（由 src/styles/tokens.css 生成）；例子里的人和任务来自示范制作组。",
     nav: { foundations: "基础", icons: "图标", base: "基础组件", game: "游戏感", route: "环节路线", audit: "盘点", check: "人工核对" },
     check: "人工核对：核对标记 · 一期的状态",
     checkBadge: "核对标记（5 种 · 加上对照表里的「只核了名字」· 正常 / 只有图形）",
@@ -125,7 +125,7 @@ const G = {
     thumbCases: { image: "有图", nameOnly: "只有名字", noPicture: "没有图", notOnDevice: "不在这台设备上" },
     wallTile: "墙上一格（5 种 × 小 / 中 / 大）",
     sizes: { s: "小", m: "中", l: "大" },
-    noData: "示范工会里没有这种例子",
+    noData: "示范制作组里没有这种例子",
   },
   en: {
     title: "ARPS · Component gallery",
@@ -405,7 +405,7 @@ function Labeled({ label, children, wide = false }: { label: string; children: R
 }
 
 // ---------------------------------------------------------------------------
-// 示范工会里取例子
+// 示范制作组里取例子
 // ---------------------------------------------------------------------------
 
 function useExamples() {
@@ -868,7 +868,7 @@ function Gallery() {
 }
 
 // ---------------------------------------------------------------------------
-// 入口：示范工会（内存里）· 语言 · 文件仓
+// 入口：示范制作组（内存里）· 语言 · 文件仓
 // ---------------------------------------------------------------------------
 
 const world = buildDemoWorld();

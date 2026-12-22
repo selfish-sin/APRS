@@ -1,7 +1,7 @@
 # 第三方声明 · Third-party notices
 
-ARPS制作工会 自己的代码以 GPL-3.0 发布（见 [LICENSE](LICENSE)）。程序里还用到下面这些别人的软件和字体，它们各自的许可证照旧有效。
-ARPS Production Guild's own code is released under GPL-3.0 (see [LICENSE](LICENSE)). It also includes the following third-party software and fonts under their own licenses.
+ARPS制作进行中 自己的代码以 GPL-3.0 发布（见 [LICENSE](LICENSE)）。程序里还用到下面这些别人的软件和字体，它们各自的许可证照旧有效。
+ARPS In Production's own code is released under GPL-3.0 (see [LICENSE](LICENSE)). It also includes the following third-party software and fonts under their own licenses.
 
 | 名字 · Name | 用来做什么 · Used for | 许可证 · License |
 |---|---|---|

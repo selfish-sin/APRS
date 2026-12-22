@@ -286,7 +286,7 @@ export interface SetRateInput {
 }
 
 /**
- * 改工时与系数：记在工会规则里（以后开的项目照这个），并改到现有项目的这个环节上
+ * 改工时与系数：记在制作组规则里（以后开的项目照这个），并改到现有项目的这个环节上
  * （只影响以后的审核；已经记下的活力点不变）。
  */
 export const setRate = guarded<SetRateInput>((rm, input, ctx) => {
@@ -294,7 +294,7 @@ export const setRate = guarded<SetRateInput>((rm, input, ctx) => {
   const group = mustBeOneOf(input.group, GROUP, "组");
   const t = stageTemplate(group, input.stageKey);
   if (!t) rejectT("not_found", "stage_missing");
-  const world = mustGet(rm, ctx, "worlds", ctx.worldId, "工会");
+  const world = mustGet(rm, ctx, "worlds", ctx.worldId, "制作组");
   const prev = rateFor(world.rules, group, t.key) ?? {};
   const next: RateOverride = { ...prev };
   const tn = optNumber(input.tn, "工时", 0, 200);

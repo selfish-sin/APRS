@@ -1,13 +1,13 @@
 /**
  * §20.10 验收：人工核对版——两个浏览器环境当两个检查员。
- *   主检查员甲建工会、加审核员乙、建项目 → 导出备份 → 乙导入 → 两边放进同一套假文件（scripts/make-audit-fixtures.mjs --hitl：
+ *   主检查员甲建制作组、加审核员乙、建项目 → 导出备份 → 乙导入 → 两边放进同一套假文件（scripts/make-audit-fixtures.mjs --hitl：
  *   乙那边 LO 第 2 卡「换成了新的一版」）→ 各自核对，故意一条结论不同 → 甲写回 → 结束这一期 → 各自导出 .json + .md →
  *   甲导入乙的 → 对应上了 · 对不上 · 有新内容 · 没人对应 · 只核了名字 的数字都对 → 项目页那一期标「待对齐」→
  *   改一个字的 .json 被拒、项目没变 → 甲拍板对不上的 · 留着有新内容的 · 撤销没人对应的那条写回 → 这一期「已对齐」→
  *   资料库里有「核对记录 · <周期>」→ 卡详情 · 交付物墙上每一版的核对标记 → 改成每天一期，以后的核对落进新的周期，以前的不变。
  * 时间用 Playwright 的假时钟（两个环境都定在 2026 年 11 月第 45 周），周期和核对码才是确定的。
  * 截图（中文一套、English 一套、外加 375 宽）放 artifacts/hitl/（不进仓库）。
- * 这里建的是测试自己的工会（口令是测试里随手起的），不登录示范工会。
+ * 这里建的是测试自己的制作组（口令是测试里随手起的），不登录示范制作组。
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -111,7 +111,7 @@ test("人工核对：两个检查员 · 核对周期 · 核对文件 · 对齐 �
   await noExternal(page);
   await page.clock.setFixedTime(at("2026-11-04T10:00:00"));
 
-  // —— 甲：建工会 · 加审核员乙（有账号）· 建项目 ——
+  // —— 甲：建制作组 · 加审核员乙（有账号）· 建项目 ——
   await createGuild(page, "hitl-pass-1");
   await open(page, "/admin?tab=members");
   await page.getByLabel("昵称", { exact: true }).fill("乙");
@@ -122,7 +122,7 @@ test("人工核对：两个检查员 · 核对周期 · 核对文件 · 对齐 �
   await expect(page.getByText("加了 乙（登录名 yi）").first()).toBeVisible();
   const projectPath = await createProject(page, { name: "核对项目", code: "ANDLC", count: 3 });
 
-  // —— 甲导出备份 → 乙导入（同一个工会、同一套项目结构）——
+  // —— 甲导出备份 → 乙导入（同一个制作组、同一套项目结构）——
   await open(page, "/backup");
   const bak = page.waitForEvent("download");
   await page.getByTestId("export").click();
@@ -346,7 +346,7 @@ test("人工核对：两个检查员 · 核对周期 · 核对文件 · 对齐 �
     await page.evaluate(() => localStorage.setItem("arps:lang", "zh"));
   }
 
-  // 测试自己生成的东西（备份里有测试工会的 salt + 哈希）用完就删掉，只留截图
+  // 测试自己生成的东西（备份里有测试制作组的 salt + 哈希）用完就删掉，只留截图
   writeFileSync(backupPath, "{}");
   expectClean(errors, "甲");
   expectClean(errorsB, "乙");

@@ -39,7 +39,7 @@ export class LocalSyncAdapter implements SyncAdapter {
     const added: JournalEntry[] = [];
     let seq = this.head(cur.journal);
     for (const e of entries) {
-      if (e.worldId !== this.worldId) return { ok: false, message: "这条记录是别的工会的", code: "other_world" };
+      if (e.worldId !== this.worldId) return { ok: false, message: "这条记录是别的制作组的", code: "other_world" };
       if (seen.has(e.id)) continue;
       seq += 1;
       const next = { ...e, seq };

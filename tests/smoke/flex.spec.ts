@@ -6,7 +6,7 @@
  *   （v1.1：环节上的动作都在环节页里）在「分镜」环节页发一张修正任务挂在 C002、派给 B、勾「这一卡要等它做完」→ C002 下游等它 →
  *   B 交、审核通过 → C002 下游解锁 → 改「中割」的计划周期和 Tn → 排期视图里计划 / 实际 / 超出都对 →
  *   刷新还在 → 375 宽能用 → 控制台 0 报错。
- * A = 示范工会里的木星（member01）；B = 测试里现建的成员（测试用口令，不是真的账号）。
+ * A = 示范制作组里的木星（member01）；B = 测试里现建的成员（测试用口令，不是真的账号）。
  */
 import { expect, test, type Page } from "@playwright/test";
 import { HAS_PASS, createProject, enterDemo, expectClean, expectNoPageScrollX, login, logout, noExternal, open, openGrid, openStage, watch, fillPasscode } from "./helpers";

@@ -33,7 +33,7 @@ function serviceWorker(build: string): Plugin {
       const files = Object.keys(bundle).filter((f) => !f.endsWith(".map"));
       const precache = ["./", "./index.html", "./h5.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png", ...files.map((f) => `./${f}`)];
       const unique = Array.from(new Set(precache));
-      const source = `/* ARPS制作工会 · 离线缓存（构建 ${build}，自动生成） */
+      const source = `/* ARPS制作进行中 · 离线缓存（构建 ${build}，自动生成） */
 const CACHE = "arps-static-${build}-${unique.length}";
 const PRECACHE = ${JSON.stringify(unique)};
 self.addEventListener("install", (event) => {

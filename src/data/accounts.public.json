@@ -1,7 +1,7 @@
 [
  {
   "login": "admin",
-  "displayName": "工会管理员",
+  "displayName": "制作组管理员",
   "role": "admin",
   "salt": "d299fb0c72b96faf9ef8a2ace8bb5f1b",
   "hash": "2eabcafee1637c5a25f833f74af904ac3971e38b6b6ff4c651832f07bdcc77d7"

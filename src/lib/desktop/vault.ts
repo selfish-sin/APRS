@@ -1,18 +1,21 @@
 /**
- * 桌面版（SPEC §21）：一个工会 = 电脑上的一个文件夹，像 Obsidian 的库。
+ * 桌面版（SPEC §21）：一个制作组 = 电脑上的一个文件夹，像 Obsidian 的库。
  *
- *   <工会文件夹>/
- *     ARPS工会.json          工会本身（底之后的日志 · 谁登录着 · 没对上的条目），和浏览器里 arps:w:<id> 存的是同一个信封
- *     ARPS工会.上一份.json    替换之前留的一份（导入 · 恢复示范）
+ *   <制作组文件夹>/
+ *     ARPS制作组.json          制作组本身（底之后的日志 · 谁登录着 · 没对上的条目），和浏览器里 arps:w:<id> 存的是同一个信封
+ *     ARPS制作组.上一份.json    替换之前留的一份（导入 · 恢复示范）
  *     .arps/files/<sha256>   放进资料库的文件（按内容存，同一个文件只存一份）
  *     .arps/files/<sha256>.json  它的类型和大小
  *     README.txt             给人看的一句话：这是什么文件夹、别删哪几个
  *
  * 做法：程序启动前把登记过的文件夹读进内存（preloadVaults），之后 store 照旧同步地 getItem / setItem；
  * 写进内存的同时排队写回文件夹（先写 .tmp 再改名，写到一半断电也不会坏掉原来那份）。
- * 工会以外的键（工会目录、提醒）还放在程序自己的存储里。
+ * 制作组以外的键（制作组目录、提醒）还放在程序自己的存储里。
  *
- * 几个人共用一个工会文件夹（放在同步盘里）时（SPEC §23.3）：写之前先读一下盘上那一份，里面有别人刚存的步骤就合进来再写；
+ * v1.5.3 和以前叫「工会」，文件夹里是 ARPS工会.json / ARPS工会.上一份.json（LEGACY_VAULT_FILE）。那种文件夹一直用原来的
+ * 文件名读写、不改名：同一个同步盘文件夹里可能还有人在用旧版，旧版只认旧名字。新建的文件夹用新名字。
+ *
+ * 几个人共用一个制作组文件夹（放在同步盘里）时（SPEC §23.3）：写之前先读一下盘上那一份，里面有别人刚存的步骤就合进来再写；
  * 每隔几秒看一眼文件夹，别人存了新的就读进来、让页面换成新的；同步盘生成的冲突副本合进来以后挪到 .arps/合并过的冲突副本/。
  * 只有「导入 · 恢复示范」这种整份替换（先存「上一份」再写）不合。怎么合见 merge.ts。
  */
@@ -21,8 +24,11 @@ import { KEY_PREFIX, type StorageLike } from "@/lib/storage/keys";
 import { migrateWorldFile, type WorldFile } from "@/lib/migrations";
 import { hasNewEntries, isConflictCopy, mergeWorldFiles } from "./merge";
 
-export const VAULT_FILE = "ARPS工会.json";
-export const VAULT_BACKUP_FILE = "ARPS工会.上一份.json";
+export const VAULT_FILE = "ARPS制作组.json";
+export const VAULT_BACKUP_FILE = "ARPS制作组.上一份.json";
+/** 改名以前（≤ v1.5.3）的文件名：旧文件夹继续用它。 */
+export const LEGACY_VAULT_FILE = "ARPS工会.json";
+export const LEGACY_VAULT_BACKUP_FILE = "ARPS工会.上一份.json";
 export const VAULT_FILES_DIR = ".arps/files";
 export const VAULT_MERGED_DIR = ".arps/合并过的冲突副本";
 
@@ -48,12 +54,12 @@ function parseWorld(text: string | null): WorldFile | null {
   }
 }
 const REGISTRY_KEY = `${KEY_PREFIX}desktop:vaults`;
-const README =
-  "这是一个 ARPS 制作工会的文件夹（像 Obsidian 的库）。\n" +
-  "用 ARPS制作工会 程序「打开工会文件夹」选它就能打开；整个文件夹拷到别的电脑上也能打开。\n" +
-  "ARPS工会.json 是工会本身，.arps 里是放进资料库的文件，请不要删。\n\n" +
-  "This folder is an ARPS guild (like an Obsidian vault). Open it with the ARPS app via “Open guild folder”.\n" +
-  "Don't delete ARPS工会.json or the .arps folder.\n";
+const readme = (main: string) =>
+  "这是一个 ARPS 制作进行中的文件夹（像 Obsidian 的库）。\n" +
+  "用 ARPS制作进行中 程序「打开制作组文件夹」选它就能打开；整个文件夹拷到别的电脑上也能打开。\n" +
+  `${main} 是制作组本身，.arps 里是放进资料库的文件，请不要删。\n\n` +
+  "This folder is an ARPS crew (like an Obsidian vault). Open it with the ARPS app via “Open crew folder”.\n" +
+  `Don't delete ${main} or the .arps folder.\n`;
 
 /** 这个页面是不是跑在桌面版里。 */
 export function isDesktop(): boolean {
@@ -84,6 +90,14 @@ export function folderName(path: string): string {
   return parts[parts.length - 1] || path;
 }
 
+/** 一个文件夹里制作组存在哪两个文件里。 */
+interface VaultNames {
+  main: string;
+  backup: string;
+}
+const NAMES: VaultNames = { main: VAULT_FILE, backup: VAULT_BACKUP_FILE };
+const LEGACY_NAMES: VaultNames = { main: LEGACY_VAULT_FILE, backup: LEGACY_VAULT_BACKUP_FILE };
+
 export interface VaultEntry {
   worldId: Id;
   path: string;
@@ -104,8 +118,8 @@ function worldIdFromKey(key: string): { worldId: Id; backup: boolean } | null {
 }
 
 /**
- * 给 store 用的存储：工会的键落到它的文件夹里，别的键落到程序自己的存储（app）。
- * 没登记文件夹的工会（比如示范工会）照旧放在 app 里。
+ * 给 store 用的存储：制作组的键落到它的文件夹里，别的键落到程序自己的存储（app）。
+ * 没登记文件夹的制作组（比如示范制作组）照旧放在 app 里。
  */
 export class VaultStorage implements StorageLike {
   private mem = new Map<string, string>();
@@ -121,6 +135,9 @@ export class VaultStorage implements StorageLike {
   /** 别人存的合进来了：桌面版里发一个 storage 事件让页面重读（bootDesktop 里接上）。 */
   onMerged: ((m: VaultMerged) => void) | null = null;
 
+  /** 每个文件夹用的是新文件名还是旧文件名（按路径；读到过就定下来，中途不换）。 */
+  private names = new Map<string, VaultNames>();
+
   constructor(
     private app: StorageLike,
     private fs: FolderFs,
@@ -131,7 +148,7 @@ export class VaultStorage implements StorageLike {
     return readRegistry(this.app);
   }
 
-  /** 现在打开的那个工会的文件夹（工会目录里记着是哪个）。 */
+  /** 现在打开的那个制作组的文件夹（制作组目录里记着是哪个）。 */
   currentPath(): string | null {
     try {
       const idx = JSON.parse(this.app.getItem(`${KEY_PREFIX}worlds`) ?? "{}") as { currentWorldId?: string | null };
@@ -154,12 +171,27 @@ export class VaultStorage implements StorageLike {
     }
   }
 
+  private namesOf(path: string): VaultNames {
+    return this.names.get(path) ?? NAMES;
+  }
+
+  /** 读一个文件夹里的正本：先找新文件名，没有再找旧的。 */
+  private async readMain(path: string): Promise<{ text: string; names: VaultNames } | null> {
+    for (const names of [NAMES, LEGACY_NAMES]) {
+      const text = await this.fs.readText(join(path, names.main));
+      if (text !== null) return { text, names };
+    }
+    return null;
+  }
+
   private async loadFolder(v: VaultEntry): Promise<boolean> {
     try {
-      const text = await this.fs.readText(join(v.path, VAULT_FILE));
-      if (text === null) return false;
+      const got = await this.readMain(v.path);
+      if (!got) return false;
+      const { text, names } = got;
+      this.names.set(v.path, names);
       this.mem.set(`${KEY_PREFIX}w:${v.worldId}`, this.withSession(v.worldId, text));
-      const bak = await this.fs.readText(join(v.path, VAULT_BACKUP_FILE));
+      const bak = await this.fs.readText(join(v.path, names.backup));
       if (bak !== null) this.mem.set(`${KEY_PREFIX}w:${v.worldId}:bak`, bak);
       return true;
     } catch {
@@ -167,31 +199,32 @@ export class VaultStorage implements StorageLike {
     }
   }
 
-  /** 读一个文件夹里的工会（不登记）。不是工会文件夹 → null。 */
+  /** 读一个文件夹里的制作组（不登记）。不是制作组文件夹 → null。 */
   async peek(path: string): Promise<WorldFile | null> {
-    const text = await this.fs.readText(join(path, VAULT_FILE)).catch(() => null);
-    if (text === null) return null;
+    const got = await this.readMain(path).catch(() => null);
+    if (!got) return null;
     try {
-      const r = migrateWorldFile(JSON.parse(text) as unknown);
+      const r = migrateWorldFile(JSON.parse(got.text) as unknown);
       return r.ok ? r.file : null;
     } catch {
       return null;
     }
   }
 
-  /** 这个文件夹是空的吗（新建工会只能建在空文件夹或者还没有工会的文件夹里）。 */
+  /** 这个文件夹是空的吗（新建制作组只能建在空文件夹或者还没有制作组的文件夹里）。 */
   async hasGuild(path: string): Promise<boolean> {
-    return this.fs.exists(join(path, VAULT_FILE)).catch(() => false);
+    for (const names of [NAMES, LEGACY_NAMES]) if (await this.fs.exists(join(path, names.main)).catch(() => false)) return true;
+    return false;
   }
 
-  /** 登记：这个工会以后存在这个文件夹里。已经登记过的同一个工会换成新路径（文件夹被挪过）。 */
+  /** 登记：这个制作组以后存在这个文件夹里。已经登记过的同一个制作组换成新路径（文件夹被挪过）。 */
   async register(worldId: Id, path: string): Promise<void> {
     const rest = this.vaults().filter((v) => v.worldId !== worldId && v.path !== path);
     this.app.setItem(REGISTRY_KEY, JSON.stringify([...rest, { worldId, path }]));
     this.missing = this.missing.filter((m) => m.worldId !== worldId);
     await this.fs.mkdir(join(path, VAULT_FILES_DIR)).catch(() => undefined);
-    if (!(await this.fs.exists(join(path, "README.txt")).catch(() => true))) await this.fs.writeText(join(path, "README.txt"), README).catch(() => undefined);
     await this.loadFolder({ worldId, path });
+    if (!(await this.fs.exists(join(path, "README.txt")).catch(() => true))) await this.fs.writeText(join(path, "README.txt"), readme(this.namesOf(path).main)).catch(() => undefined);
   }
 
   /** 从列表里拿掉（文件夹本身不动）。 */
@@ -206,7 +239,9 @@ export class VaultStorage implements StorageLike {
     const k = worldIdFromKey(key);
     if (!k) return null;
     const path = this.pathOf(k.worldId);
-    return path ? { path, file: join(path, k.backup ? VAULT_BACKUP_FILE : VAULT_FILE) } : null;
+    if (!path) return null;
+    const names = this.namesOf(path);
+    return { path, file: join(path, k.backup ? names.backup : names.main) };
   }
 
   // —— StorageLike ——
@@ -329,7 +364,8 @@ export class VaultStorage implements StorageLike {
     const out: VaultMerged[] = [];
     for (const v of this.vaults()) {
       const key = `${KEY_PREFIX}w:${v.worldId}`;
-      const file = join(v.path, VAULT_FILE);
+      const vn = this.namesOf(v.path);
+      const file = join(v.path, vn.main);
       if (this.pending.has(file)) continue;
       const cur = this.mem.get(key);
       if (cur === undefined) continue;
@@ -341,7 +377,7 @@ export class VaultStorage implements StorageLike {
       const disk = await this.fs.readText(file).catch(() => null);
       const sources: { text: string | null; copy: string | null }[] = [{ text: disk, copy: null }];
       const names = await this.fs.list(v.path).catch(() => [] as string[]);
-      for (const n of names) if (isConflictCopy(n, VAULT_FILE, VAULT_BACKUP_FILE)) sources.push({ text: await this.fs.readText(join(v.path, n)).catch(() => null), copy: n });
+      for (const n of names) if (isConflictCopy(n, vn.main, vn.backup)) sources.push({ text: await this.fs.readText(join(v.path, n)).catch(() => null), copy: n });
       for (const src of sources) {
         const theirs = parseWorld(src.text);
         if (src.copy && (!theirs || theirs.worldId !== mine.worldId)) continue;

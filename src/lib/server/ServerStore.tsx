@@ -27,7 +27,7 @@ export interface ServerBoot {
   api: ServerApi;
   kv: Kv;
   health: Health | null;
-  /** 有会话（或者断网时上次的）= 进工会；null = 绑定页。 */
+  /** 有会话（或者断网时上次的）= 进制作组；null = 绑定页。 */
   me: MeInfo | null;
   /** 打开时连不上服务器。 */
   offline: boolean;
@@ -115,7 +115,7 @@ export function ServerStoreProvider({ boot, children }: { boot: ServerBoot; chil
   const meRef = useRef(me);
   meRef.current = me;
 
-  // —— 打开这个工会：先读这台设备上的缓存，再去服务器追上 ——
+  // —— 打开这个制作组：先读这台设备上的缓存，再去服务器追上 ——
   const guildId = me?.guild.id ?? null;
   const memberId = me?.member.id ?? null;
   useEffect(() => {
@@ -310,7 +310,7 @@ export function ServerStoreProvider({ boot, children }: { boot: ServerBoot; chil
 
   const exportText = useCallback<StoreApi["exportText"]>(() => {
     const f = worldFile();
-    if (!f) return { ok: false, message: t2("还没有打开工会", "No guild is open yet") };
+    if (!f) return { ok: false, message: t2("还没有打开制作组", "No crew is open yet") };
     const now = new Date().toISOString();
     const file = buildExport(f, now, typeof document !== "undefined" ? document.querySelector('meta[name="build"]')?.getAttribute("content") : null);
     return { ok: true, text: JSON.stringify(file, null, 2), fileName: exportFileName(file.title ?? "", file.worldId, now) };

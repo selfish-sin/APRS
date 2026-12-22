@@ -1,11 +1,11 @@
 /**
- * ARPS制作工会 · 数据层的表（SPEC §4）。
+ * ARPS制作进行中 · 数据层的表（SPEC §4）。
  *
  * 每张表同一个行头（id · worldId · createdAt · updatedAt · version · archivedAt）；
  * `version` 是乐观锁；删除 = 归档。写操作只走命令（commands/*）→ 变更集 → 日志（journal）。
  *
  * 时间有两种：行头的 createdAt / updatedAt 是真实时间；表里的 `at` · `joinedAt` · `claimedAt` · `dueAt`
- * 是世界时间（示范工会冻结在 2026-10-23）。页面显示、排序、算时限都用世界时间。
+ * 是世界时间（示范制作组冻结在 2026-10-23）。页面显示、排序、算时限都用世界时间。
  */
 
 export type Id = string;
@@ -127,7 +127,7 @@ export interface RateOverride {
 }
 
 export interface WorldRules {
-  /** 冻结的世界时钟（示范工会）。 */
+  /** 冻结的世界时钟（示范制作组）。 */
   clock?: { fixedNow?: IsoDateTime };
   /** 时限系数：时限 = 工作量 × Tn × 这个数（默认 1.5）。 */
   deadlineFactor?: number;
@@ -318,7 +318,7 @@ export interface StageRow extends RowHeader {
   locked?: boolean;
   /** 计划周期：从项目开始的第几个周期开始（1 起）、做几个周期（SPEC §13.2；没写 = 按阶段排的默认值）。 */
   plan?: StagePlan | null;
-  /** 这个环节自己的时限系数 / 最短时限（没写 = 用工会的 1.5 / 4 小时）。 */
+  /** 这个环节自己的时限系数 / 最短时限（没写 = 用制作组的 1.5 / 4 小时）。 */
   deadlineFactor?: number | null;
   minDeadlineHours?: number | null;
   /** 停用（已经有交付的环节不能删，只能停用；停用的任务不再派，流程绕过它）。 */
@@ -370,7 +370,7 @@ export interface TaskRow extends RowHeader {
   assigneeId: Id | null;
   claimedAt: IsoDateTime | null;
   dueAt: IsoDateTime | null;
-  /** 外包：交的人不在工会里，由管理员代交。 */
+  /** 外包：交的人不在制作组里，由管理员代交。 */
   outsourced: boolean;
   outsourceName: string | null;
   /** 最新的版本号（还没交过 = 0）。 */
@@ -897,7 +897,7 @@ export interface CheckImportRow extends RowHeader {
   projectId: Id;
   periodId: string;
   period: CheckPeriodRef;
-  /** 检查员（文件里写的成员 id 和昵称；成员 id 不一定在这台设备的工会里）。 */
+  /** 检查员（文件里写的成员 id 和昵称；成员 id 不一定在这台设备的制作组里）。 */
   inspectorId: Id;
   inspectorName: string;
   /** 文件的生成时间（那台电脑的世界时间）。 */
@@ -1027,7 +1027,7 @@ export interface JournalEntry {
   changes: Change[];
   /** 真实时间。 */
   createdAt: IsoDateTime;
-  /** 世界时间（这一步在工会里是什么时候发生的）。 */
+  /** 世界时间（这一步在制作组里是什么时候发生的）。 */
   worldAt: IsoDateTime;
   /** manual = 人点的 · system = 打开时自动做的（超时收回）· seed = 示范数据。 */
   source?: JournalSource;
