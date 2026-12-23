@@ -126,6 +126,14 @@ function inbetween(version: 4 | 5): string {
   );
 }
 
+/** Layout：雨天的出租车，两卡（2.0 的示范项目，用来看上层画稿的签收和下载）。 */
+function taxiLayout(cut: 1 | 2): string {
+  const car = `<path d="M150 420 L190 330 Q200 310 230 310 L470 310 Q500 310 520 334 L570 390 L650 404 Q672 410 672 436 L672 456 L150 456 Z"/><path d="M226 328 L212 386 L350 386 L350 328 Z M370 328 L370 386 L540 386 L502 336 Q496 328 482 328 Z"/><circle cx="250" cy="458" r="38"/><circle cx="566" cy="458" r="38"/><path d="M316 310 v-24 h72 v24"/>`;
+  const fox = `<path d="M330 460 Q318 340 380 300 Q442 340 430 460 Z"/><path d="M330 268 L340 206 L368 236 L394 236 L422 206 L432 268 Q382 326 330 268Z"/><circle cx="362" cy="262" r="5"/><circle cx="400" cy="262" r="5"/><path d="M446 460 Q500 440 492 372 Q456 396 430 430"/><path d="M382 200 v-70 M270 150 Q382 40 494 150 Q466 134 438 150 Q410 134 382 150 Q354 134 326 150 Q298 134 270 150Z"/>`;
+  const rain = Array.from({ length: 16 }, (_, i) => `M${70 + i * 44} ${90 + ((i * 67) % 190)} l-10 34`).join(" ");
+  return wrap(800, 600, `<rect x="40" y="76" width="720" height="440"/><path d="M40 496 H760"/><path d="${rain}" stroke-width="2"/>${cut === 1 ? car : fox}`, `Layout · C00${cut}`);
+}
+
 function make(key: string, name: string, svg: string, width: number, height: number): DemoImage {
   const bytes = new TextEncoder().encode(svg);
   return { key, name, svg, width, height, sha256: sha256HexSync(svg), size: bytes.length, thumb: `data:image/svg+xml;base64,${bytesToBase64(bytes)}` };
@@ -142,6 +150,8 @@ export function demoImages(): DemoImage[] {
     make("colors", "ANDLC_EP01_SC001_CUT005_A_ANI_v04-截图（示范图）.svg", colorLayers(), 800, 600),
     make("ib4", "ANDLC_EP01_SC001_CUT010_B_ANI_v04（示范图）.svg", inbetween(4), 800, 600),
     make("ib5", "ANDLC_EP01_SC001_CUT010_B_ANI_v05（示范图）.svg", inbetween(5), 800, 600),
+    make("taxi1", "YTCZC_EP01_SC001_CUT001_LO_v01（示范图）.svg", taxiLayout(1), 800, 600),
+    make("taxi2", "YTCZC_EP01_SC001_CUT002_LO_v01（示范图）.svg", taxiLayout(2), 800, 600),
   ];
   return cached;
 }

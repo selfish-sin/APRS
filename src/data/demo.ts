@@ -534,6 +534,39 @@ export function buildDemoWorld(): WorldState {
     work(b, b.task(cat, "storyboard", null), { worker: songzhen, reviewer: bailu, start: at("2026-10-23 08:30"), workHours: 0, stopAt: "claimed" });
   }
 
+  // —— 2.0 的示范项目（SPEC §31，编的内容）：交了就生效、定了单价。有等复看的、有能抢的、有要签收的上层画稿 ——
+  {
+    const t0 = at("2026-10-19 10:00");
+    const taxi = b.run(bailu, "project.draft", { template: "anim_standard", name: "（示范）雨天的出租车", code: "YTCZC", startOn: "2026-10-19", planEndOn: "2026-12-25", handoff: "deliver", currency: "CNY", budget: 12000 }, t0).projectId;
+    b.run(bailu, "project.update", { projectId: taxi, intro: "示范：下雨的晚上，一辆出租车拉着一只打着伞的狐狸，1 分钟的短片。用来看「交了就生效」、单价和应付、上层画稿的签收和下载（内容是编的）。" }, t0);
+    b.run(bailu, "project.set_structure", { projectId: taxi, structure: { episodes: 1, scenesPerEpisode: 1, cutsPerScene: 3, layers: ["A"], sheetsPerLayer: 8, secondsPerCut: 4 } }, t0);
+    b.run(bailu, "project.start", { projectId: taxi }, at("2026-10-19 10:30"));
+    const prices: Record<string, number> = { plan: 300, script: 8, storyboard: 12, art: 600, layout: 60, key: 45, clean: 15, inbetween: 12, paint: 6, background: 120, composite: 30 };
+    b.run(bailu, "stage.set_price", { projectId: taxi, prices: Object.entries(prices).map(([key, price]) => ({ stageId: b.stageId(taxi, key), price })) }, at("2026-10-19 10:40"));
+    const hand = (worker: Id, key: string, cut: number | null, claimed: string, done: string, note: string): Id => {
+      const taskId = b.task(taxi, key, cut);
+      b.run(worker, "task.claim", { taskId }, at(claimed));
+      const r = b.run(worker, "task.submit", { taskId, note, link: `${LINK_ROOT}/YTCZC/${key}` }, at(done));
+      return r.submissionId;
+    };
+    hand(songzhen, "plan", null, "2026-10-19 11:00", "2026-10-19 16:00", "示范：1 分钟、3 卡");
+    b.run(qingning, "task.confirm", { taskId: b.task(taxi, "plan", null), quality: 1 }, at("2026-10-19 18:00"));
+    hand(songzhen, "script", null, "2026-10-19 19:00", "2026-10-20 12:00", "示范：没有台词，只有雨声");
+    b.run(qingning, "task.confirm", { taskId: b.task(taxi, "script", null), quality: 1 }, at("2026-10-20 14:00"));
+    hand(songzhen, "storyboard", null, "2026-10-20 15:00", "2026-10-21 15:00", "示范：3 卡都画完了");
+    b.run(qingning, "task.confirm", { taskId: b.task(taxi, "storyboard", null), quality: 1.2 }, at("2026-10-21 17:00"));
+    hand(lizi, "art", null, "2026-10-19 17:00", "2026-10-21 16:00", "示范：狐狸和出租车的设定");
+    b.run(qingning, "task.confirm", { taskId: b.task(taxi, "art", null), quality: 1 }, at("2026-10-21 17:30"));
+    const lo1 = hand(songzhen, "layout", 1, "2026-10-21 18:00", "2026-10-22 12:00", "示范：车从左边进画，雨在前景");
+    const lo2 = hand(songzhen, "layout", 2, "2026-10-22 13:00", "2026-10-22 20:00", "示范：狐狸收伞的地方留了两格");
+    b.image(songzhen, demoImage("taxi1"), "submission", lo1, at("2026-10-22 12:01"));
+    b.image(songzhen, demoImage("taxi2"), "submission", lo2, at("2026-10-22 20:01"));
+    b.run(lizi, "task.claim", { taskId: b.task(taxi, "key", 1) }, at("2026-10-23 09:00"));
+    const owed = (key: string) => Object.values(b.state.payables).filter((x) => x.taskId === b.task(taxi, key, null)).map((x) => x.id);
+    b.run(bailu, "payable.set", { payableIds: [...owed("plan"), ...owed("script")], status: "confirmed" }, at("2026-10-21 10:00"));
+    b.run(bailu, "payable.set", { payableIds: owed("plan"), status: "paid", note: "示范：月结" }, at("2026-10-22 10:00"));
+  }
+
   // —— 安娜的旅程：真正做完的环节验收掉（前期 1–6 · 原画 · 原画监督），清线留着等验收（照设计 v6-1）——
   // 验收放在各自最后一卡通过之后 1 小时。
   for (const key of ["plan", "script", "storyboard", "art", "color_design", "layout", "key", "key_check"]) {
