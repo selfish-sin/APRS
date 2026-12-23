@@ -23,6 +23,9 @@ function readTls(config: ServerConfig) {
   return { cert: readFileSync(config.tls!.certFile), key: readFileSync(config.tls!.keyFile) };
 }
 
+/** 停服务时给没做完的请求留多久。 */
+const CLOSE_GRACE_MS = 2000;
+
 export async function start(config: ServerConfig, opts: { log?: (line: string) => void; sweepMs?: number } = {}): Promise<Running> {
   const log = opts.log ?? ((line: string) => console.log(`${new Date().toISOString()} ${line}`));
   const core = openCore(config, { log });
@@ -102,7 +105,11 @@ export async function start(config: ServerConfig, opts: { log?: (line: string) =
       clearInterval(backupTimer);
       if (push) clearInterval(push);
       for (const c of cleanups) c();
+      // 开着的网页一直挂着长轮询（/api/wait），断了马上又来：光等它们自己走，要等到 systemd 强杀。
+      // 给正在做的几步留 2 秒，然后都断开；网页会自己重连
+      const cut = setTimeout(() => server.closeAllConnections(), CLOSE_GRACE_MS);
       await new Promise<void>((resolve) => server.close(() => resolve()));
+      clearTimeout(cut);
       core.db.close();
     },
   };
