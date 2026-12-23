@@ -27,12 +27,6 @@ export class RateLimiter {
     if (h && h.n > 0) h.n -= 1;
   }
 
-  /** 满了没有（只看，不记）。 */
-  full(key: string): boolean {
-    const h = this.hits.get(key);
-    return !!h && this.now() - h.start < this.windowMs && h.n >= this.limit;
-  }
-
   private sweep(t: number) {
     for (const [k, h] of this.hits) if (t - h.start >= this.windowMs) this.hits.delete(k);
   }

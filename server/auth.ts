@@ -119,6 +119,16 @@ export function revokeInvite(db: Db, guildId: Id, id: string, now: string): bool
   return db.run("UPDATE invites SET revoked_at = ? WHERE id = ? AND guild_id = ? AND revoked_at IS NULL", now, id, guildId) > 0;
 }
 
+/** 这个成员手上还没用的码全部作废（发了新的 · 用上了一个 · 自己设了密码 · 重置 · 停用）：不然旧码还能把密码换掉。 */
+export function revokeMemberInvites(db: Db, guildId: Id, memberId: Id, now: string): number {
+  return db.run("UPDATE invites SET revoked_at = ? WHERE guild_id = ? AND member_id = ? AND revoked_at IS NULL AND uses_left > 0", now, guildId, memberId);
+}
+
+/** 用完的码把哈希换掉：它现在是 TA 的密码，不留一份不加盐的。 */
+export function burnInvite(db: Db, id: string): void {
+  db.run("UPDATE invites SET code_hash = ? WHERE id = ? AND uses_left <= 0", `used:${b64url(randomBytes(18))}`, id);
+}
+
 /** 用掉一次：还能用（没作废、没过期、次数没用完）才扣，原子地。 */
 export function consumeInvite(db: Db, code: string, now: string): InviteRow | null {
   const hash = sha256(normalizeCode(code));
@@ -167,9 +177,10 @@ export function readSession(db: Db, secret: string, value: string | undefined, n
   }
   if (!sameBytes(sig, hmac(secret, "session", id))) return null;
   const idHash = sha256(id);
-  const row = db.get<{ guild_id: string; member_id: string; last_used_at: string; revoked_at: string | null }>("SELECT guild_id, member_id, last_used_at, revoked_at FROM sessions WHERE id_hash = ?", idHash);
+  const row = db.get<{ guild_id: string; member_id: string; created_at: string; last_used_at: string; revoked_at: string | null }>("SELECT guild_id, member_id, created_at, last_used_at, revoked_at FROM sessions WHERE id_hash = ?", idHash);
   if (!row || row.revoked_at) return null;
-  if (Date.parse(now) - Date.parse(row.last_used_at) > SESSION_DAYS * 86400_000) return null;
+  // 一次登录最多 30 天（和 Cookie、用户协议一样），一直用着也要再登录一次
+  if (Date.parse(now) - Date.parse(row.created_at) > SESSION_DAYS * 86400_000) return null;
   // 最近使用：一小时记一次就够了
   if (Date.parse(now) - Date.parse(row.last_used_at) > 3600_000) db.run("UPDATE sessions SET last_used_at = ? WHERE id_hash = ?", now, idHash);
   return { idHash, guildId: row.guild_id, memberId: row.member_id };
@@ -193,10 +204,11 @@ export function activeSessionCount(db: Db, guildId: Id, memberId: Id): number {
   return Number(db.get<{ n: number }>("SELECT COUNT(*) AS n FROM sessions WHERE guild_id = ? AND member_id = ? AND revoked_at IS NULL", guildId, memberId)?.n ?? 0);
 }
 
-/** 管理员重置一个成员：会话全部作废，密码和平台绑定去掉；要再登录得用新邀请码。 */
+/** 管理员重置一个成员：会话全部作废，密码、没用过的邀请码和平台绑定去掉；要再登录得用新邀请码。 */
 export function resetMember(db: Db, guildId: Id, memberId: Id, now: string): { sessions: number; bindings: number; devices: number } {
   const devices = removeMemberDevices(db, guildId, memberId);
   return db.tx(() => {
+    revokeMemberInvites(db, guildId, memberId, now);
     db.run("DELETE FROM passwords WHERE guild_id = ? AND member_id = ?", guildId, memberId);
     return { devices, sessions: revokeMemberSessions(db, guildId, memberId, now), bindings: db.run("DELETE FROM bindings WHERE guild_id = ? AND member_id = ?", guildId, memberId) };
   });

@@ -11,7 +11,7 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ROLE, type Id, type Role } from "@/domain/model";
-import { createInvite } from "./auth";
+import { createInvite, revokeMemberInvites } from "./auth";
 import type { ServerConfig } from "./config";
 import { openCore, type Core } from "./context";
 import { foldName } from "./passwords";
@@ -125,6 +125,7 @@ export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.en
           const members = Object.values(state.members).filter((m) => !m.archivedAt);
           const m = members.find((x) => x.id === who) ?? members.find((x) => x.nickname === who);
           if (!m) throw new Error(`制作组里没有这个成员：${who}`);
+          revokeMemberInvites(core.db, guildId, m.id, now);
           const inv = createInvite(core.db, { guildId, memberId: m.id, role: null, uses: 1, expiresAt, createdBy: null, note: "cli" }, now);
           out.push(`给「${m.nickname}」的邀请码（只显示这一次）：${inv.code}`);
           return { code: 0, out };

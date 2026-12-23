@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { LIMITS } from "../app";
 import { runCli } from "../cli";
-import { foldName, passwordFits } from "../passwords";
+import { foldName, passwordFits, passwordProblem } from "../passwords";
 import { TestServer, cmdId } from "./helpers";
 
 const open: TestServer[] = [];
@@ -121,11 +121,34 @@ describe("昵称 + 密码", () => {
     const code = s.invite(g, m);
     const cookie = (await login(s, "木星", code)).cookie;
     for (let i = 0; i < LIMITS.wrongPasswords; i++) expect(await login(s, "木星", `wrong-${i}`)).toMatchObject(WRONG);
-    expect((await login(s, "木星", "wrong again")).status).toBe(429);
+    expect(await login(s, "木星", "wrong again")).toMatchObject({ status: 429, body: { error: { key: "login_stopped" } } });
+    expect((await login(s, "没这个人", "x")).status).toBe(400);
     expect((await login(s, "木星", code)).status).toBe(200);
     await s.call("POST", "/api/auth/password", { cookie, json: { current: code, password: "my own pass" } });
     expect((await login(s, "木星", "my own pass")).status).toBe(429);
     expect((await login(s, "白鹭", s.invite(g, s.memberId(g, "白鹭")))).status).toBe(200);
+  });
+
+  it("给同一个人重发：旧码马上作废；用完的码库里不留哈希；一次登录最多 30 天", async () => {
+    const { s, g } = setup();
+    const m = s.memberId(g, "木星");
+    const admin = await s.bindAs(g, s.memberId(g, "白鹭"));
+    const send = async () => ((await s.call("POST", "/api/invites", { cookie: admin, json: { member_id: m } })).body as { code: string }).code;
+    const old = await send();
+    const code = await send();
+    expect(await login(s, "木星", old)).toMatchObject(WRONG);
+    const { sha256, normalizeCode } = await import("../auth");
+    const kept = () => s.core.db.get("SELECT id FROM invites WHERE code_hash = ?", sha256(normalizeCode(code)));
+    expect(kept()).toBeTruthy();
+    const cookie = (await login(s, "木星", code)).cookie;
+    expect(kept()).toBeFalsy();
+    for (let day = 0; day < 29; day++) {
+      s.clock += 86400_000;
+      expect((await s.call("GET", "/api/auth/me", { cookie })).status).toBe(200);
+    }
+    s.clock += 2 * 86400_000;
+    expect((await s.call("GET", "/api/auth/me", { cookie })).status).toBe(401);
+    expect((await login(s, "木星", code)).status).toBe(200);
   });
 
   it("桌面版里用掉的邀请码，照样是网页上的第一个密码", async () => {
@@ -168,6 +191,8 @@ describe("昵称 + 密码", () => {
     expect(passwordFits("1234567", "a")).toBe(false);
     expect(passwordFits("青瓷杯子青瓷杯子", "青瓷杯子青瓷杯子")).toBe(false);
     expect(passwordFits("         ", "a")).toBe(false);
+    for (const p of ["12341234", "87654321", "Password123", "qq123456"]) expect(passwordProblem(p, "a")).toBe("password_common");
+    expect(foldName("\u200b")).toBe("");
     expect(passwordFits("中文也可以当密码", "a", "ABCD-EFGH-JKLM")).toBe(true);
   });
 });

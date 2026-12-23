@@ -308,7 +308,7 @@ describe("会话：退出所有设备 · 管理员重置 · 停用", () => {
     expect((await s.call("GET", "/api/auth/me", { cookie: session })).status).toBe(401);
     expect(s.core.db.get("SELECT COUNT(*) AS n FROM sessions WHERE member_id = ? AND revoked_at IS NULL", holder.id)).toMatchObject({ n: 0 });
     expect(s.core.db.get("SELECT COUNT(*) AS n FROM bindings WHERE member_id = ?", holder.id)).toMatchObject({ n: 0 });
-    expect((await s.call("POST", "/api/auth/bind", { json: { nickname: holder.nickname, code: spare } })).body).toMatchObject({ error: { key: "invite_member_missing" } });
+    expect((await s.call("POST", "/api/auth/bind", { json: { nickname: holder.nickname, code: spare } })).body).toMatchObject({ error: { key: "login_wrong" } });
     // 重启以后照样（停用是日志里的一条命令）
     const again = s.restart();
     servers[servers.indexOf(s)] = again;
