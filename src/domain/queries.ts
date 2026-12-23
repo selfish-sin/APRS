@@ -2594,13 +2594,14 @@ export function downstreamOf(state: WorldState, task: TaskRow): TaskView[] {
     .sort((a, b) => Number(a.task.status === "open") - Number(b.task.status === "open"));
 }
 
-/** 我交付了、负责人还没看过的（可以自己撤回）。 */
-export function myDeliveries(state: WorldState, memberId: Id): TaskView[] {
+/** 我交付了、负责人还没看过的（可以自己撤回：下一环节还没人接的时候）。 */
+export function myDeliveries(state: WorldState, memberId: Id): { view: TaskView; canWithdraw: boolean }[] {
+  const rm = memoryReadModel(state);
   return indexOf(state)
     .tasks.filter((t) => uncheckedDelivery(t) && t.assigneeId === memberId)
-    .map((t) => taskView(state, t))
-    .filter((v): v is TaskView => !!v)
-    .sort((a, b) => cmp(b.task.delivery!.at, a.task.delivery!.at));
+    .map((t) => ({ view: taskView(state, t)!, canWithdraw: downstreamOut(rm, t).every((d) => d.status === "open") }))
+    .filter((x) => !!x.view)
+    .sort((a, b) => cmp(b.view.task.delivery!.at, a.view.task.delivery!.at));
 }
 
 export interface UpstreamArt {

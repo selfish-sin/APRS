@@ -49,8 +49,8 @@ export function watch(page: Page): Errors {
 export function expectClean(errors: Errors, where: string, opts: { cutNetwork?: boolean } = {}) {
   expect(errors.page, `${where}：页面报错`).toEqual([]);
   const console = opts.cutNetwork ? errors.console.filter((m) => !/net::ERR_INTERNET_DISCONNECTED/.test(m)) : errors.console;
-  expect(console, `${where}：控制台报错`).toEqual([]);
   expect(errors.failed, `${where}：请求失败`).toEqual([]);
+  expect(console, `${where}：控制台报错`).toEqual([]);
 }
 
 export interface Device {

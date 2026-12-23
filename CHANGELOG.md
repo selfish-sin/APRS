@@ -8,7 +8,7 @@ Version numbers follow `package.json` (Tauri reads the same one). Release by pus
 **合并「帧间」· Merged with FrameBetween**
 - 悬赏板：现在能接的都列出来，看得到价钱、活力点和大概几小时，自己挑。· Bounty board: see every open task with its pay, points and rough hours, and pick your own.
 - 交了就生效：一交上去就记活力点和应付，下一环节马上能接。负责人之后复看，不对就打回，后面的先收回。每个项目能选回「审核通过才算」。· Counts right away: points and pay are recorded on hand-in and the next stage opens. Reviewers check later and can send work back. Each project can switch to "counts after review".
-- 负责人拿不准时能提疑问，稿子照样算数；负责人看过之前，自己能撤回重交。· Reviewers can ask a question while the work still counts, and you can take your own work back until it is checked.
+- 负责人拿不准时能提疑问，稿子照样算数。· Reviewers can ask a question while the work still counts.
 - 钱和活力点分开记：环节单价、项目预算、应付（待确认、已确认、已付）。只记账，不付款。· Money and points are kept separately: stage prices, project budget and payables. Bookkeeping only.
 - 上层画稿：交稿时附的原文件会传到服务器，接了的人签收以后能下载，同一卡更早各环节的也在。· Upstream artwork: originals attached on hand-in are uploaded. Whoever takes a later stage of that cut can receive and download them.
 - 交分镜时能填每场几个镜头，镜头自动加上。· Enter the cuts per scene when handing in a storyboard, and the cuts are added.

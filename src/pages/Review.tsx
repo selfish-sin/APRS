@@ -19,8 +19,8 @@ import { formatPoints } from "@/domain/labels";
 import { Joined, U, useI18n } from "@/i18n/I18n";
 import type { Id, Quality } from "@/domain/model";
 import { fileNameFor } from "@/domain/naming";
-import { deliveryQueue, reviewQueue, type ReviewItem } from "@/domain/queries";
-import { ArtworkFile, PulledList, TaskPill } from "@/components/app/handoff";
+import { deliveryQueue, downstreamOf, reviewQueue, type ReviewItem } from "@/domain/queries";
+import { ArtworkFile, TaskPill } from "@/components/app/handoff";
 import { QUALITY_OPTIONS, RETURN_TAGS, SELF_FIX_HOURS_PER_CUT } from "@/domain/rules";
 import { Link, navigate, useRoute } from "@/lib/router";
 import { useGuild } from "@/lib/store";
@@ -154,6 +154,8 @@ function ReviewPanel({ item, next, delivered }: { item: ReviewItem; next: Review
   const [fixName, setFixName] = useState(fileNameFor(view.project, view.stage, view.cut, view.task.layer, submission.versionNo + 1));
   const [error, setError] = useState<string | null>(null);
   const layers = view.cut?.layers.map((l) => l.name) ?? [];
+  // 打回会一起收回后面哪几张：先让人看清楚再点
+  const after = delivered ? downstreamOf(world, view.task).filter((v) => v.task.status !== "open") : [];
   const lastReview = item.history.length ? item.history[item.history.length - 1].review : null;
 
   const done = (text: string) => {
@@ -319,7 +321,25 @@ function ReviewPanel({ item, next, delivered }: { item: ReviewItem; next: Review
 
       {delivered && mode === "return" ? (
         <div className="stack note-block" data-gap="small" data-tone="warning" data-testid="veto-after">
-          <PulledList task={view.task} lead={L.handoff.vetoCount} none={L.handoff.vetoNone} />
+          <span className="t-body-14m">{after.length ? f(L.handoff.vetoCount, { n: after.length }) : L.handoff.vetoNone}</span>
+          {after.length ? (
+            <ul className="comments">
+              {after.map((v) => (
+                <li key={v.task.id}>
+                  <span>
+                    {ph(v.labelP)}
+                    {v.assignee ? (
+                      <>
+                        {" · "}
+                        <U>{v.assignee.nickname}</U>
+                      </>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {after.length ? <span className="label">{L.handoff.vetoLost}</span> : null}
           <span className="label">{L.handoff.vetoMoney}</span>
         </div>
       ) : null}

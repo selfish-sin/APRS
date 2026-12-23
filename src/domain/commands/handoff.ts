@@ -330,13 +330,15 @@ export interface WithdrawInput {
   taskId: Id;
 }
 
-/** 自己撤回：负责人还没看的时候。后面已经有人接了，就和打回一样先收回，重新交了再还。版本号留着，再交是下一版。 */
+/** 自己撤回：负责人还没看、下一环节还没人接的时候。版本号留着，再交是下一版。 */
 export const withdrawDelivery = guarded<WithdrawInput>((rm, input, ctx) => {
   const me = mustMember(rm, ctx);
   const task = mustGet(rm, ctx, "tasks", input.taskId, "任务");
   if (task.status !== "passed" || !task.delivery) rejectT("state", "veto_not_delivered", { label: labelOf(rm, task) });
   if (task.assigneeId !== me.id && !(task.outsourced && isAdmin(me))) rejectT("forbidden", "withdraw_not_yours");
   if (task.delivery.checkedAt) rejectT("state", "withdraw_checked");
+  const busy = downstreamOut(rm, task).find((t) => t.status !== "open");
+  if (busy) rejectT("state", "withdraw_downstream", { label: labelOf(rm, busy) });
   const changes = unsettle(rm, task);
   const acc = new TaskPatches(rm);
   changes.push(...pullBack(rm, ctx, acc, task));

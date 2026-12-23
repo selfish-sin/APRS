@@ -106,27 +106,22 @@ describe("交了就生效", () => {
     expect(q.submissionsOf(g.state, script)).toHaveLength(1);
   });
 
-  it("自己撤回：下一环节有人接了就先收回，重新交了还给 TA；负责人看过就不行", () => {
-    const { g, a, b, hand, take, st, owed, price } = setup();
-    price("plan", 100);
+  it("自己撤回：没人接下一环节、负责人没看过才行", () => {
+    const { g, a, b, rev, hand, take, st } = setup();
     const plan = hand(a, "plan");
     expect(g.reject(b, "task.withdraw", { taskId: plan })).toContain("自己");
-    expect(q.myDeliveries(g.state, a).map((v) => v.task.id)).toEqual([plan]);
+    expect(q.myDeliveries(g.state, a)).toMatchObject([{ canWithdraw: true }]);
     g.run(a, "task.withdraw", { taskId: plan });
     expect(st(plan)).toMatchObject({ status: "claimed", assigneeId: a });
     g.run(a, "task.submit", { taskId: plan, note: "再交" });
-    const script = take(b, "script");
-    g.run(a, "task.withdraw", { taskId: plan });
-    expect(owed(plan)).toHaveLength(0);
-    expect(st(script)).toMatchObject({ status: "locked", assigneeId: null });
-    g.run(a, "task.submit", { taskId: plan, note: "第三版" });
-    expect(st(script)).toMatchObject({ status: "claimed", assigneeId: b });
-    g.run(g.admin, "payable.set", { payableIds: [owed(plan)[0].id], status: "confirmed" });
-    expect(g.reject(a, "task.withdraw", { taskId: plan })).toContain("确认");
+    take(b, "script");
+    expect(q.myDeliveries(g.state, a)).toMatchObject([{ canWithdraw: false }]);
+    expect(g.reject(a, "task.withdraw", { taskId: plan })).toContain("下一环节");
     const g2 = setup();
     const p2 = g2.hand(g2.a, "plan");
     g2.g.run(g2.rev, "task.confirm", { taskId: p2 });
     expect(g2.g.reject(g2.a, "task.withdraw", { taskId: p2 })).toContain("看过");
+    void rev;
   });
 
   it("提疑问：稿子照样算数，问到交的人，TA 能回", () => {
