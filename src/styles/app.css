@@ -1630,6 +1630,11 @@ table.board td {
   font-size: var(--font-size-body-lg);
 }
 
+/* 名字直接放在卡片里（竖排）时，上面那个 8rem 会变成高度。 */
+.role-card > .role-card-name {
+  flex: none;
+}
+
 .role-card-numbers {
   display: flex;
   gap: var(--space-4);
@@ -6998,12 +7003,6 @@ button.cut-chip {
 
 .look-switch button {
   white-space: nowrap;
-}
-
-/* 接稿方式只有两张卡，不用像模板那么高。 */
-.handoff-pick .role-card {
-  min-height: 0;
-  aspect-ratio: auto;
 }
 
 /* 手机上在卡片里横着滚，不把字挤成一列。 */

@@ -384,7 +384,7 @@ export function HandoffPicker({ value, onChange }: { value: Handoff; onChange: (
   return (
     <>
       <span className="label">{L.handoff.mode}</span>
-      <div className="roles handoff-pick" role="radiogroup" aria-label={L.handoff.mode}>
+      <div className="roles" role="radiogroup" aria-label={L.handoff.mode}>
         {HANDOFF.map((k) => (
           <button key={k} type="button" className="role-card" role="radio" aria-checked={value === k} aria-pressed={value === k} onClick={() => onChange(k)} data-testid={`handoff-${k}`}>
             <span className="role-card-name">{L.handoff[k]}</span>
