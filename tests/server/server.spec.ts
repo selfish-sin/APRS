@@ -66,7 +66,7 @@ test("H5 绑定 → 接一张 → 交 .clip（只传缩略图）→ 电脑端 3 
   await phone.page.getByTestId("h5-file").setInputFiles({ name: `${expected}.clip`, mimeType: "application/octet-stream", buffer: clip });
   await expect(phone.page.getByTestId("h5-preview")).toBeVisible();
   await expect(phone.page.getByTestId("h5-name-ok"), await phone.page.getByTestId("h5-read").innerText()).toBeVisible();
-  // 不勾「原文件也传」：只传预览图（勾了的在 artwork.spec.ts 里测）
+  // 不勾「原文件也传」：只传预览图（勾了的在 upstream-art.spec.ts 里测）
   await phone.page.getByTestId("h5-original").uncheck();
   await phone.page.getByTestId("h5-link").fill("https://drive.example.com/e2e/v01");
   await snap(phone.page, "h5-submit-zh");
