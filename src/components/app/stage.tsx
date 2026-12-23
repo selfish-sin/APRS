@@ -74,7 +74,7 @@ export function StageMap({ pipeline, onPick }: { pipeline: Pipeline; onPick: (no
                   {node.state === "locked" ? L.board.nodeLocked : ""}
                   {node.counts.open ? f(L.board.nodeOpen, { n: node.counts.open }) : ""}
                   {node.counts.claimed + node.counts.returned ? f(L.board.nodeActive, { n: node.counts.claimed + node.counts.returned }) : ""}
-                  {node.counts.submitted ? f(L.board.nodeReview, { n: node.counts.submitted }) : ""}
+                  {node.waiting ? f(L.board.nodeReview, { n: node.waiting }) : ""}
                 </span>
               </button>
             ))}

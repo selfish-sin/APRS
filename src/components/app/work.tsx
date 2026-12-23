@@ -543,7 +543,7 @@ export function BriefDialog({ projectId, onClose }: { projectId: Id; onClose: ()
           ))}
         </div>
         <span className="label">
-          {f(L.work.waiting, { submitted: b.counts.submitted, returned: b.counts.returned, stuck: b.counts.stuck })} · {f(L.work.plan, { start: fmtDate(b.plan.startOn), end: fmtDate(b.plan.planEndOn) })} ·{" "}
+          {f(L.work.waiting, { submitted: b.counts.waiting, returned: b.counts.returned, stuck: b.counts.stuck })} · {f(L.work.plan, { start: fmtDate(b.plan.startOn), end: fmtDate(b.plan.planEndOn) })} ·{" "}
           {b.plan.overdue ? L.work.pastPlan : f(L.work.planWeek, { week: b.plan.week, weeks: b.plan.weeks })}
         </span>
         <span className="label">{f(L.work.workLine, { estimate: num(b.work.estimate), logged: num(b.work.logged), checked: num(b.work.checked) })}</span>

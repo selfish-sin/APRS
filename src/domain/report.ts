@@ -341,7 +341,7 @@ export function briefTable(state: WorldState, projectId: Id, lang: Lang): Report
     [en ? "Current phase" : "现在到哪一段", phaseNowText(b.phase, lang), pct(overall), b.lastDate, b.sinceLast === null ? null : en ? `${b.sinceLast} days since the last entry` : `离今天 ${b.sinceLast} 天`],
     ...b.phases.map((x): CellValue[] => [phaseText(x.phase, lang), `${x.passed} / ${x.total}`, pct(x.progress), null, null]),
     [en ? "In progress" : "正在做", b.current.map((c) => stageName(state, c.stage, lang)).join(en ? ", " : "、") || (en ? "None" : "无"), null, null, null],
-    [en ? "Waiting" : "待处理", en ? `${b.counts.submitted} in review · ${b.counts.returned} returned · ${b.counts.stuck} stuck` : `待审 ${b.counts.submitted} · 退回 ${b.counts.returned} · 卡住 ${b.counts.stuck}`, null, null, null],
+    [en ? "Waiting" : "待处理", en ? `${b.counts.waiting} in review · ${b.counts.returned} returned · ${b.counts.stuck} stuck` : `待审 ${b.counts.waiting} · 退回 ${b.counts.returned} · 卡住 ${b.counts.stuck}`, null, null, null],
     [en ? "Plan" : "计划", `${b.plan.startOn} → ${b.plan.planEndOn}`, null, null, b.plan.overdue ? (en ? "Past the planned end" : "已过计划结束") : en ? `Week ${b.plan.week} of ${b.plan.weeks}` : `第 ${b.plan.week} 周 / 共 ${b.plan.weeks} 周`],
     [en ? "Hours" : "工时", en ? `Estimate ${b.work.estimate}h · logged ${b.work.logged}h · confirmed ${b.work.checked}h` : `估算 ${b.work.estimate}h · 登记 ${b.work.logged}h · 核实 ${b.work.checked}h`, null, null, [b.work.flagged ? (en ? `${b.work.flagged} to check` : `${b.work.flagged} 张要核对`) : "", b.work.unlogged ? (en ? `${b.work.unlogged} not logged` : `${b.work.unlogged} 张没登记`) : ""].filter(Boolean).join(" · ") || null],
     [null, null, null, null, null],
@@ -406,7 +406,7 @@ export function allBriefTable(state: WorldState, lang: Lang): ReportTable {
       b.current.map((c) => stageName(state, c.stage, lang)).join(lang === "en" ? ", " : "、") || null,
       b.lastDate,
       b.sinceLast,
-      b.counts.submitted,
+      b.counts.waiting,
       b.counts.returned,
       b.counts.stuck,
       p.planEndOn,
@@ -430,7 +430,7 @@ export function briefText(state: WorldState, projectId: Id, lang: Lang): string 
   lines.push(b.phases.map((x) => `${phaseText(x.phase, lang)} ${pct(x.progress)}`).join(" · "));
   if (b.current.length) lines.push((en ? "In progress: " : "正在做：") + b.current.map((c) => `${stageName(state, c.stage, lang)} ${c.passed}/${c.total}`).join(en ? ", " : "、"));
   lines.push(en ? `Last entry: ${b.lastDate ?? "none"}${b.sinceLast !== null ? ` (${b.sinceLast} days ago)` : ""}` : `最后登记：${b.lastDate ?? "还没有"}${b.sinceLast !== null ? `（${b.sinceLast} 天前）` : ""}`);
-  lines.push(en ? `Waiting: ${b.counts.submitted} in review · ${b.counts.returned} returned · ${b.counts.stuck} stuck` : `待处理：待审 ${b.counts.submitted} · 退回 ${b.counts.returned} · 卡住 ${b.counts.stuck}`);
+  lines.push(en ? `Waiting: ${b.counts.waiting} in review · ${b.counts.returned} returned · ${b.counts.stuck} stuck` : `待处理：待审 ${b.counts.waiting} · 退回 ${b.counts.returned} · 卡住 ${b.counts.stuck}`);
   lines.push(en ? `Plan: ${b.plan.startOn} → ${b.plan.planEndOn}${b.plan.overdue ? " (past the planned end)" : ""}` : `计划：${b.plan.startOn} → ${b.plan.planEndOn}${b.plan.overdue ? "（已过计划结束）" : ""}`);
   lines.push(en ? `Hours: estimate ${b.work.estimate}h · logged ${b.work.logged}h · confirmed ${b.work.checked}h` : `工时：估算 ${b.work.estimate}h · 登记 ${b.work.logged}h · 核实 ${b.work.checked}h`);
   const late = b.stages.filter((s) => s.late);

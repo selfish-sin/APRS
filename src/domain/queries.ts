@@ -379,6 +379,8 @@ export interface StageNode {
   passed: number;
   progress: number;
   state: NodeState;
+  /** 等负责人看的几张。 */
+  waiting: number;
   /** 报到了这个环节的人数。 */
   enrolled: number;
 }
@@ -425,7 +427,7 @@ export function pipelineOf(state: WorldState, projectId: Id): Pipeline | null {
     for (const t of tasks) counts[t.status] += 1;
     const total = tasks.length;
     const enrolled = new Set(idx.enrollments.filter((e) => e.group === project.group && e.stageKey === stage.templateKey).map((e) => e.memberId)).size;
-    return { stage, counts, total, passed: counts.passed, progress: total ? counts.passed / total : 0, state: nodeState(counts, total), enrolled };
+    return { stage, counts, total, passed: counts.passed, progress: total ? counts.passed / total : 0, state: nodeState(counts, total), waiting: tasks.filter(awaitsReview).length, enrolled };
   });
   const phases: PhaseView[] = PHASE.map((phase) => {
     const list = nodes.filter((n) => n.stage.phase === phase);
@@ -443,7 +445,7 @@ export function pipelineOf(state: WorldState, projectId: Id): Pipeline | null {
     total,
     passed,
     progress: total ? passed / total : 0,
-    pendingReview: nodes.reduce((n, s) => n + s.counts.submitted, 0),
+    pendingReview: nodes.reduce((n, s) => n + s.waiting, 0),
     cuts: (idx.cutsByProject.get(projectId) ?? []).length,
     overdue: isOverdueProject(state, project),
   };
@@ -762,7 +764,7 @@ export function reviewQueue(state: WorldState, memberId: Id): ReviewItem[] {
 
 /** 全组在等审核的（给不能审的人看个数）。 */
 export function pendingReviewCount(state: WorldState): number {
-  return indexOf(state).tasks.filter((t) => t.status === "submitted").length;
+  return indexOf(state).tasks.filter(awaitsReview).length;
 }
 
 // ---------------------------------------------------------------------------
@@ -2356,7 +2358,7 @@ export function stageRouteOf(state: WorldState, projectId: Id): StageRoute | nul
       plan: sr ? { start: sr.plan.start, end: sr.plan.end } : null,
       actual: sr?.actual ?? null,
       overrun: sr?.overrun ?? 0,
-      alerts: { pending: counts.submitted, returned, nearDue, noPeople: !people.length && status !== "done" && !stage.disabled },
+      alerts: { pending: tasks.filter((t) => !t.extra && !t.archivedAt && awaitsReview(t)).length, returned, nearDue, noPeople: !people.length && status !== "done" && !stage.disabled },
       extrasOpen,
       current: false,
     };
@@ -2461,7 +2463,7 @@ export function stagePageOf(state: WorldState, projectId: Id, key: string): Stag
       skill: x.memberId ? idx.enrollments.find((e) => e.memberId === x.memberId && e.group === route.project.group && e.stageKey === stage.templateKey)?.skill ?? null : null,
     };
   });
-  const waiting = all.filter((v) => v.task.status === "submitted" && v.latest).map((v) => v.latest!.at).sort(cmp);
+  const waiting = all.filter((v) => awaitsReview(v.task) && v.latest).map((v) => v.latest!.at).sort(cmp);
   return {
     project: route.project,
     row,
@@ -2566,6 +2568,11 @@ export function bountyOf(state: WorldState, memberId: Id): Bounty[] {
 /** 已经交付、负责人还没看过的。 */
 function uncheckedDelivery(task: TaskRow): boolean {
   return task.status === "passed" && !!task.delivery && !task.delivery.checkedAt;
+}
+
+/** 等负责人看的：审核制里交了等审的，加上「交了就生效」里还没复看的。各处的「待审」都按它数（SPEC §31.2）。 */
+export function awaitsReview(task: TaskRow): boolean {
+  return task.status === "submitted" || uncheckedDelivery(task);
 }
 
 /** 这个人能不能看这一版交付（确认 / 打回）：和命令里同一个条件。 */

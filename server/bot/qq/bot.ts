@@ -15,7 +15,7 @@
 import { randomBytes } from "node:crypto";
 import { isReviewer } from "@/domain/commands/core";
 import type { Id, WorldState } from "@/domain/model";
-import { inboxOf, memberById, projectById, questFor, reviewQueue, stageRouteOf } from "@/domain/queries";
+import { deliveryQueue, inboxOf, memberById, projectById, questFor, reviewQueue, stageRouteOf } from "@/domain/queries";
 import { phraseText, type Lang } from "@/domain/text";
 import { fmtCountdown } from "@/i18n/format";
 import type { BotRoute, RawRequest, RawResponse } from "../../app";
@@ -232,7 +232,7 @@ export class QqBot {
     } else if (command === "review") {
       if (!isReviewer(me)) lines.push(fill(T.reviewOnly, lang));
       else {
-        const queue = reviewQueue(state, me.id);
+        const queue = [...reviewQueue(state, me.id), ...deliveryQueue(state, me.id)];
         lines.push(queue.length ? fill(T.review, lang, { n: queue.length }) : fill(T.reviewNone, lang));
         for (const item of queue.slice(0, 5)) lines.push(`· ${phraseText(item.view.titleP, lang)}`);
         if (queue.length) links.push({ label: fill(T.open, lang), url: this.link(userKey, "/app/#/review") });

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Id } from "@/domain/model";
 import { moneyText, roundMoney } from "@/domain/money";
 import * as q from "@/domain/queries";
+import { briefOf } from "@/domain/work";
 import { TestGuild } from "./helpers";
 
 function setup(handoff: "deliver" | "review" = "deliver") {
@@ -283,5 +284,29 @@ describe("悬赏板", () => {
     expect(one.reward).toBeGreaterThan(0);
     take(a, "plan");
     expect(q.bountyOf(g.state, a).some((x) => x.id === one.id)).toBe(false);
+  });
+});
+
+describe("两种接稿方式，统计同一套数", () => {
+  const numbers = (mode: "deliver" | "review", look: boolean) => {
+    const { g, a, rev, p, price, hand } = setup(mode);
+    price("plan", 300);
+    const id = hand(a, "plan");
+    if (look) g.run(rev, mode === "deliver" ? "task.confirm" : "task.review", { taskId: id, verdict: "pass", quality: 1.2 } as never);
+    const growth = q.growthOf(g.state, a)!;
+    return {
+      waiting: [q.pendingReviewCount(g.state), q.pipelineOf(g.state, p)!.pendingReview, briefOf(g.state, p)!.counts.waiting, q.stagePageOf(g.state, p, "plan")!.pendingReview.n, q.stageRouteOf(g.state, p)!.rows.find((r) => r.stage.templateKey === "plan")!.alerts.pending],
+      queue: q.reviewQueue(g.state, rev).length + q.deliveryQueue(g.state, rev).length,
+      settled: look ? { points: growth.points, tasks: growth.passedTasks, onTime: growth.onTime, progress: q.pipelineOf(g.state, p)!.progress, money: q.projectMoney(g.state, p)!.sums } : null,
+    };
+  };
+
+  it("没人看之前，每一处的「待审」都是 1", () => {
+    for (const mode of ["deliver", "review"] as const) expect(numbers(mode, false)).toMatchObject({ waiting: [1, 1, 1, 1, 1], queue: 1 });
+  });
+
+  it("看过以后，活力点、件数、按时率、进度、应付都一样", () => {
+    expect(numbers("deliver", true)).toEqual(numbers("review", true));
+    expect(numbers("deliver", true).waiting).toEqual([0, 0, 0, 0, 0]);
   });
 });

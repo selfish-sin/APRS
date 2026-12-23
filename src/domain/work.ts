@@ -17,7 +17,7 @@ import { daysBetween, localDate } from "./clock";
 import type { Id, IsoDate, Phase, StageRow, TaskRow, WorkCheck, WorldState } from "./model";
 import { PHASE } from "./model";
 import { hoursOf, taskRate } from "./rules";
-import { filesOfTask, indexOf, isStuck, scheduleOf, todayOf } from "./queries";
+import { awaitsReview, filesOfTask, indexOf, isStuck, scheduleOf, todayOf } from "./queries";
 import { positionTemplate } from "./positions";
 import type { Text2 } from "./text";
 
@@ -172,7 +172,8 @@ export interface Brief {
   /** 整个项目最后登记的日子，和离今天几天。 */
   lastDate: IsoDate | null;
   sinceLast: number | null;
-  counts: { tasks: number; passed: number; submitted: number; returned: number; claimed: number; stuck: number };
+  /** waiting = 等负责人看的（待审 + 待复看）；待复看的同时也算在 passed 里。 */
+  counts: { tasks: number; passed: number; submitted: number; waiting: number; returned: number; claimed: number; stuck: number };
   /** 每卡走到哪个环节（第一个还没通过的；全部通过 = null）。 */
   cuts: { cutId: Id; stage: StageRow | null }[];
   work: WorkTotals;
@@ -198,7 +199,7 @@ export function briefOf(state: WorldState, projectId: Id): Brief | null {
   const today = todayOf(state);
   const stages: BriefStage[] = [];
   let lastDate: string | null = null;
-  const counts = { tasks: 0, passed: 0, submitted: 0, returned: 0, claimed: 0, stuck: 0 };
+  const counts = { tasks: 0, passed: 0, submitted: 0, waiting: 0, returned: 0, claimed: 0, stuck: 0 };
   for (const ph of sched.phases)
     for (const row of ph.rows) {
       const tasks = (idx.tasksByStage.get(row.stage.id) ?? []).filter((t) => !t.archivedAt);
@@ -210,6 +211,7 @@ export function briefOf(state: WorldState, projectId: Id): Brief | null {
         counts.tasks += 1;
         if (t.status === "passed") counts.passed += 1;
         if (t.status === "submitted") counts.submitted += 1;
+        if (awaitsReview(t)) counts.waiting += 1;
         if (t.status === "returned") counts.returned += 1;
         if (t.status === "claimed") counts.claimed += 1;
         if (isStuck(state, t)) counts.stuck += 1;

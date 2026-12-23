@@ -180,7 +180,7 @@ export function HallPage() {
           {canReview && pendingReviewCount(world) > 0 ? (
             <section className="card" data-size="compact" data-tone="muted" aria-label={L.hall.pending}>
               <div className="row" data-justify="between">
-                <span>{rich(L.hall.pendingLine, { all: <span className="num t-body-14m">{pendingReviewCount(world)}</span>, mine: <span className="num t-body-14m">{myQueue}</span> })}</span>
+                <span>{rich(L.hall.pendingLine, { all: <span className="num t-body-14m">{pendingReviewCount(world)}</span>, mine: <span className="num t-body-14m">{myQueue + myChecks}</span> })}</span>
                 <Link to="/review">{L.hall.goReview}</Link>
               </div>
             </section>
