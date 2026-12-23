@@ -17,7 +17,8 @@ import { LinkList } from "@/components/app/links";
 import { FileImage } from "@/components/library/tiles";
 import { GROUP, PHASE, type CutRow, type Group, type Id, type ProjectRow, type StageRow, type TaskRow } from "@/domain/model";
 import { PROJECT_TEMPLATES, PROJECT_TEMPLATE_KEYS, type ProjectTemplateKey } from "@/domain/positions";
-import { cutsOf, filesOn, startPreview, memberById, projectTimeline, reviewsOf, submissionsOf, taskView, tasksOf, todayOf } from "@/domain/queries";
+import { cutsOf, filesOn, startPreview, memberById, projectTimeline, reviewsOf, stagesOf, submissionsOf, taskView, tasksOf, todayOf } from "@/domain/queries";
+import { plannedStages } from "@/domain/pipeline";
 import { groupTemplate, stageText } from "@/domain/templates";
 import { addDays } from "@/domain/clock";
 import { U, useI18n } from "@/i18n/I18n";
@@ -222,14 +223,17 @@ function StartButton({ project }: { project: ProjectRow }) {
 }
 
 export function AddPositionForm({ projectId, onDone }: { projectId: Id; onDone: () => void }) {
-  const { dispatch } = useGuild();
-  const { L, err } = useI18n();
+  const { world, dispatch } = useGuild();
+  const { L, err, stageName } = useI18n();
+  const project = world.projects[projectId];
+  const stages = project.status === "zero" ? plannedStages(project).map((t) => ({ templateKey: t.key, name: t.name })) : stagesOf(world, projectId);
+  const [stageKey, setStageKey] = useState("");
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [error, setError] = useState<string | null>(null);
   // 不用 <form>：它会放在人员表的表单里面（表单不能套表单）。
   const add = () => {
-    const r = dispatch("staff.add_position", { projectId, name, desc }, { quiet: true });
+    const r = dispatch("staff.add_position", { projectId, name, desc, stageKeys: stageKey ? [stageKey] : [] }, { quiet: true });
     if (!r.ok) setError(err(r.error));
     else onDone();
   };
@@ -237,6 +241,16 @@ export function AddPositionForm({ projectId, onDone }: { projectId: Id; onDone: 
     <div className="form-grid" data-testid="add-position">
       <TextField label={L.zero.positionName} value={name} onChange={(e) => setName(e.target.value)} data-testid="add-position-name" />
       <TextField label={L.zero.positionDesc} value={desc} onChange={(e) => setDesc(e.target.value)} />
+      {stages.length ? (
+        <SelectField label={L.pipeline.positionStage} value={stageKey} onChange={(e) => setStageKey(e.target.value)} data-testid="add-position-stage">
+          <option value="">—</option>
+          {stages.map((s) => (
+            <option key={s.templateKey} value={s.templateKey}>
+              {stageName(project.group, s)}
+            </option>
+          ))}
+        </SelectField>
+      ) : null}
       <div className="form-actions">
         <Button Label={L.common.add} Size="Small" Style="Accent" onClick={add} data-testid="add-position-go" />
         <Button Label={L.common.cancel} Size="Small" Style="Ghost" onClick={onDone} />
@@ -249,7 +263,7 @@ export function AddPositionForm({ projectId, onDone }: { projectId: Id; onDone: 
 export function StagesPreview({ project }: { project: ProjectRow }) {
   const { L, t2, f, lang } = useI18n();
   const tpl = PROJECT_TEMPLATES[project.template ?? "anim_standard"];
-  const stages = tpl.stages ? groupTemplate(project.group).stages : [];
+  const stages = plannedStages(project);
   return (
     <section className="card" aria-labelledby="stages-preview-title">
       <div className="title-row">
@@ -257,7 +271,7 @@ export function StagesPreview({ project }: { project: ProjectRow }) {
           <Icon of="workflow" className="h-icon" />
           {L.zero.stagesTitle} <span className="count">{stages.length}</span>
         </h2>
-        <Hint>{tpl.stages ? f(L.zero.stagesLead, { template: t2(tpl.name) }) : L.zero.stagesBlank}</Hint>
+        <Hint>{stages.length ? f(L.zero.stagesLead, { template: t2(tpl.name) }) : L.zero.stagesBlank}</Hint>
       </div>
       {PHASE.map((ph) => {
         const list = stages.filter((s) => s.phase === ph);

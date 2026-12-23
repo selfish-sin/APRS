@@ -3,8 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { U, useI18n } from "@/i18n/I18n";
 import type { ThreadRow } from "@/domain/model";
-import { memberById } from "@/domain/queries";
-import { groupTemplate } from "@/domain/templates";
+import { memberById, stageLikeOf } from "@/domain/queries";
 import { useGuild } from "@/lib/store";
 import { isReviewer } from "@/domain/commands/core";
 import { MemberLink, Tag } from "./bits";
@@ -16,7 +15,7 @@ export function ThreadBody({ thread, compact = false }: { thread: ThreadRow; com
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const project = world.projects[thread.projectId];
-  const askStage = thread.askStageKey ? groupTemplate(project?.group ?? "animation").stages.find((s) => s.key === thread.askStageKey) : null;
+  const askStage = thread.askStageKey ? stageLikeOf(world, thread.projectId, thread.askStageKey) : null;
   const askMember = memberById(world, thread.askMemberId);
   const canClose = thread.status !== "done" && !(thread.kind === "setting" && thread.status === "open") && (thread.kind === "todo" || thread.byMemberId === me.id || isReviewer(me));
   const send = () => {
@@ -33,9 +32,9 @@ export function ThreadBody({ thread, compact = false }: { thread: ThreadRow; com
       <div className="row">
         <Tag tone={thread.kind === "todo" ? "warning" : thread.kind === "setting" ? "lilac" : thread.kind === "ask" ? "info" : undefined}>{L.labels.threadKind[thread.kind]}</Tag>
         <Tag tone={thread.status === "open" ? undefined : "success"}>{L.labels.threadStatus[thread.status]}</Tag>
-        {askStage ? <span className="label">{rich(L.thread.askStage, { stage: stageEl(project?.group ?? "animation", { templateKey: askStage.key, name: askStage.name }) })}</span> : null}
+        {askStage ? <span className="label">{rich(L.thread.askStage, { stage: stageEl(project?.group ?? "animation", askStage) })}</span> : null}
         {askMember ? <span className="label">{rich(L.thread.askMember, { name: <U>{askMember.nickname}</U> })}</span> : null}
-        {thread.stageKey && thread.kind !== "ask" ? <span className="label">{stageEl(project?.group ?? "animation", { templateKey: thread.stageKey, name: groupTemplate(project?.group ?? "animation").stages.find((s) => s.key === thread.stageKey)?.name ?? thread.stageKey })}</span> : null}
+        {thread.stageKey && thread.kind !== "ask" ? <span className="label">{stageEl(project?.group ?? "animation", stageLikeOf(world, thread.projectId, thread.stageKey))}</span> : null}
       </div>
       <p className="break">
         <U>{thread.kind === "todo" ? thread.text.replace(/^要补：/, "") : thread.text}</U>

@@ -6,6 +6,7 @@ import { zh as nav } from "./ns/nav";
 import { zh as audit } from "./ns/audit";
 import { zh as check } from "./ns/check";
 import { zh as wizard } from "./ns/wizard";
+import { zh as pipeline } from "./ns/pipeline";
 import { zh as profile } from "./ns/profile";
 import { zh as stagePage } from "./ns/stagePage";
 import { zh as route } from "./ns/route";
@@ -40,6 +41,7 @@ export const zh = {
   audit,
   check,
   wizard,
+  pipeline,
   profile,
   stagePage,
   route,
@@ -175,8 +177,8 @@ export const zh = {
     positionDesc: "做什么（一句话）",
     staffSaved: "人员表改好了",
     stagesTitle: "环节",
-    stagesLead: "开工时按「{template}」生成这些环节（开工以后能加、改、停用）。",
-    stagesBlank: "从空白开始：没有环节，开工以后自己加。",
+    stagesLead: "开工时按「{template}」生成这些环节。要增减，回第 3 步的「流程」；开工以后也能加、改、停用。",
+    stagesBlank: "从空白开始：还没有环节。在第 3 步的「流程」里打开要用的，或者开工以后再加。",
     start: "开工",
     startConfirmTitle: "开工？",
     startConfirmBody: "按模板生成环节、{n} 卡和任务；人员表里的成员自动报到对应环节。开工以后结构用「加卡」「改卡」改。",

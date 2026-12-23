@@ -8,14 +8,16 @@
  */
 import { addHours, atWorldClock } from "../clock";
 import { GRAIN, PHASE, STAGE_KIND, UNIT, type Change, type CutLayer, type CutRow, type Id, type StageRow, type TaskRow } from "../model";
-import { cutCode, cutCode2, taskLabel, taskLabelP } from "../naming";
+import { cutCode, cutCode2, stageParam, taskLabel, taskLabelP } from "../naming";
+import { slotTemplate } from "../pipeline";
 import { uc } from "../text";
 import type { ReadModel } from "../readmodel";
-import { deadlineHours } from "../rules";
+import { deadlineHours, rateFor } from "../rules";
 import { groupTemplate } from "../templates";
 import { guarded, insert, mustAdmin, mustBeOneOf, mustGet, mustText, ok, optDate, optNumber, rejectT, update, type Ctx } from "./core";
 import { newTasks, openReady, workloadFor, workloadRuleOf } from "./materialize";
-import { tasksToUnlock, upstreamReady } from "../flow";
+import { stageBody } from "./project";
+import { downstreamKeys, tasksToUnlock, upstreamReady } from "../flow";
 import { cmp } from "../agenda";
 
 function mustActiveProject(rm: ReadModel, ctx: Ctx, projectId: Id) {
@@ -45,8 +47,32 @@ function liveCuts(rm: ReadModel, projectId: Id): CutRow[] {
 // 环节
 // ---------------------------------------------------------------------------
 
+/** 这几个环节里「可接」、还没人接的任务，上游没都做完的，回到「还没到」。 */
+function relock(allStages: StageRow[], targets: StageRow[], tasks: TaskRow[]): Change[] {
+  const byKey = new Map(allStages.filter((s) => !s.archivedAt).map((s) => [s.templateKey, s]));
+  const byStage = new Map<Id, TaskRow[]>();
+  for (const t of tasks) {
+    if (t.archivedAt) continue;
+    const list = byStage.get(t.stageId) ?? [];
+    list.push(t);
+    byStage.set(t.stageId, list);
+  }
+  const out: Change[] = [];
+  for (const d of targets) {
+    for (const t of byStage.get(d.id) ?? []) {
+      if (t.status !== "open" || t.assigneeId || t.extra) continue;
+      if (upstreamReady(t, d, byKey, byStage)) continue;
+      const c = update("tasks", t, { status: "locked" });
+      if (c) out.push(c);
+    }
+  }
+  return out;
+}
+
 export interface AddStageInput {
   projectId: Id;
+  /** 从环节库里拿一个现成的（SPEC §30）：名字、粒度、工时、代号都照库里的，下面那些不用写。 */
+  libraryKey?: string | null;
   name: string;
   phase: StageRow["phase"];
   kind: StageRow["kind"];
@@ -67,9 +93,15 @@ export interface AddStageInput {
 export const addStage = guarded<AddStageInput>((rm, input, ctx) => {
   mustAdmin(rm, ctx, "改环节");
   const p = mustActiveProject(rm, ctx, input.projectId);
+  const stages = liveStages(rm, p.id);
+  const lib = input.libraryKey ? slotTemplate(p, { key: input.libraryKey, on: true, upstream: [], custom: null }) : null;
+  if (input.libraryKey && !lib) rejectT("not_found", "stage_missing");
+  if (lib) {
+    if (stages.some((s) => s.templateKey === lib.key)) rejectT("invalid", "stage_name_taken", { name: stageParam(p.group, { templateKey: lib.key, name: lib.name }) });
+    input = { ...input, name: lib.name, phase: lib.phase, kind: lib.kind, grain: lib.grain, unit: lib.unit, tn: lib.tn, per: lib.per };
+  }
   const name = typeof input.name === "string" ? input.name.trim() : "";
   if (!name || name.length > 30) rejectT("invalid", "stage_name_bad");
-  const stages = liveStages(rm, p.id);
   if (stages.some((s) => s.name === name)) rejectT("invalid", "stage_name_taken", { name: uc(name) });
   const phase = mustBeOneOf(input.phase, PHASE, "阶段");
   const kind = mustBeOneOf(input.kind, STAGE_KIND, "类型");
@@ -82,14 +114,16 @@ export const addStage = guarded<AddStageInput>((rm, input, ctx) => {
   if (input.afterKey && !after) rejectT("not_found", "stage_after_missing");
   let n = 1;
   while (rm.where("stages", { projectId: p.id }).some((s) => s.templateKey === `x${n}`) || stages.some((s) => s.templateKey === `x${n}`)) n += 1;
-  const key = `x${n}`;
+  const key = lib?.key ?? `x${n}`;
   const nextSort = after ? (() => {
     const i = stages.indexOf(after);
     const next = stages[i + 1];
     return next ? (after.sort + next.sort) / 2 : after.sort + 1;
   })() : (stages[stages.length - 1]?.sort ?? 0) + 1;
   const changes: Change[] = [];
-  const stageRow = insert(ctx, "stages", {
+  const downstream = after && input.insertBetween !== false ? stages.filter((s) => s.upstream.includes(after.templateKey)) : [];
+  const libBody = lib ? stageBody({ ...lib, upstream: after ? [after.templateKey] : [], handTo: downstream.map((s) => s.name).join("、") || "—" }, p.id, nextSort, rateFor(rm.get("worlds", ctx.worldId)?.rules, p.group, lib.key)) : null;
+  const stageRow = insert(ctx, "stages", libBody ?? {
     projectId: p.id,
     templateKey: key,
     name,
@@ -132,25 +166,7 @@ export const addStage = guarded<AddStageInput>((rm, input, ctx) => {
   changes.push(...r.changes);
   openReady(rm, p.id, allStages, r.rows, changes);
   // 插在中间（SPEC §17.1）：下游原来「可接」、还没人接的任务，现在多了一个没做完的上游，回到「还没到」。
-  if (updatedStages.length) {
-    const byKey = new Map(allStages.filter((s) => !s.archivedAt).map((s) => [s.templateKey, s]));
-    const all = [...rm.where("tasks", { projectId: p.id }), ...r.rows];
-    const byStage = new Map<Id, TaskRow[]>();
-    for (const t of all) {
-      if (t.archivedAt) continue;
-      const list = byStage.get(t.stageId) ?? [];
-      list.push(t);
-      byStage.set(t.stageId, list);
-    }
-    for (const d of updatedStages) {
-      for (const t of byStage.get(d.id) ?? []) {
-        if (t.status !== "open" || t.assigneeId || t.extra) continue;
-        if (upstreamReady(t, d, byKey, byStage)) continue;
-        const c = update("tasks", t, { status: "locked" });
-        if (c) changes.push(c);
-      }
-    }
-  }
+  if (updatedStages.length) changes.push(...relock(allStages, updatedStages, [...rm.where("tasks", { projectId: p.id }), ...r.rows]));
   return ok(changes, { stageId: stage.id });
 });
 
@@ -167,6 +183,8 @@ export interface UpdateStageInput {
   /** 交到哪（文件夹里的那一段，例如 ANI、分镜）。 */
   folder?: string;
   note?: string | null;
+  /** 等哪几个环节（SPEC §30）。 */
+  upstream?: string[];
 }
 
 export const updateStage = guarded<UpdateStageInput>((rm, input, ctx) => {
@@ -203,8 +221,31 @@ export const updateStage = guarded<UpdateStageInput>((rm, input, ctx) => {
     if (!folder || folder.length > 24) rejectT("invalid", "stage_folder_bad");
     patch.folder = folder;
   }
+  let stages: StageRow[] = [];
+  if (input.upstream !== undefined) {
+    const list = liveStages(rm, s.projectId);
+    const up = Array.from(new Set(Array.isArray(input.upstream) ? input.upstream : []));
+    if (up.some((k) => !list.some((x) => x.templateKey === k))) rejectT("not_found", "stage_missing");
+    const after = downstreamKeys(list, s.templateKey);
+    if (up.some((k) => k === s.templateKey || after.has(k))) rejectT("invalid", "stage_cycle");
+    if (JSON.stringify(up) !== JSON.stringify(s.upstream)) {
+      patch.upstream = up;
+      stages = list.map((x) => (x.id === s.id ? { ...x, upstream: up } : x));
+    }
+  }
   const c = update("stages", s, patch);
-  return ok(c ? [c] : [], { stageId: s.id });
+  const changes: Change[] = c ? [c] : [];
+  if (patch.upstream) {
+    // 等的环节变了：够条件的放出来，不够的（还没人接的）锁回去。已经有人在做的不动。
+    const tasks = rm.where("tasks", { projectId: s.projectId });
+    for (const id of tasksToUnlock(stages, tasks)) {
+      const t = tasks.find((x) => x.id === id);
+      const u = t ? update("tasks", t, { status: "open" }) : null;
+      if (u) changes.push(u);
+    }
+    changes.push(...relock(stages, stages.filter((x) => x.id === s.id), tasks));
+  }
+  return ok(changes, { stageId: s.id });
 });
 
 export interface MoveStageInput {

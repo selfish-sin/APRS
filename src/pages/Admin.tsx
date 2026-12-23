@@ -28,7 +28,8 @@ import {
   stageHours,
   theWorld,
 } from "@/domain/queries";
-import { GROUPS } from "@/domain/templates";
+import { stageLibrary } from "@/domain/templates";
+import { stagesOf } from "@/domain/queries";
 import { U, useI18n } from "@/i18n/I18n";
 import type { Say } from "@/domain/text";
 import { makePasscode, passcodeProblem } from "@/lib/passcode";
@@ -294,7 +295,8 @@ function RulingForm({ projectId, threadId, onDone }: { projectId: Id; threadId?:
   const [picked, setPicked] = useState<Set<Id>>(new Set());
   const [stageKey, setStageKey] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const tpl = GROUPS[project?.group ?? "animation"];
+  const stages = stagesOf(world, projectId);
+  const fixStages = stages.length ? stages : stageLibrary(project?.group ?? "animation").map((s) => ({ templateKey: s.key, name: s.name }));
   const send = () => {
     const r = dispatch("ruling.make", { threadId: threadId ?? null, projectId, question: threadId ? null : question, decision, cutIds: Array.from(picked), stageKey: stageKey || null }, { quiet: true });
     if (!r.ok) {
@@ -333,9 +335,9 @@ function RulingForm({ projectId, threadId, onDone }: { projectId: Id; threadId?:
       </div>
       <SelectField label={L.admin.fixStage} value={stageKey} onChange={(e) => setStageKey(e.target.value)}>
         <option value="">{L.admin.any}</option>
-        {tpl.stages.map((s) => (
-          <option key={s.key} value={s.key}>
-            {stageName(project?.group ?? "animation", { templateKey: s.key, name: s.name })}
+        {fixStages.map((s) => (
+          <option key={s.templateKey} value={s.templateKey}>
+            {stageName(project?.group ?? "animation", s)}
           </option>
         ))}
       </SelectField>

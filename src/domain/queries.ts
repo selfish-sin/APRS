@@ -43,10 +43,11 @@ import { ACTIVE_STATUS, PHASE } from "./model";
 import { EXTRA_KIND_TEXT, cutCode, cutCode2, fileNameFor, folderFor, stageParam, taskLabel, taskLabelP } from "./naming";
 import { phrase, phraseText, t2, uc, type Phrase, type Text2, type TextParam } from "./text";
 import { HOURS_PER_DAY, deadlineFactorOf, hoursOf, levelOf, rateFor, rewardOf, stageLocked, taskPoints, taskRate, type LevelInfo } from "./rules";
-import { GROUPS, groupTemplate, type StageTemplate } from "./templates";
+import { GROUPS, groupTemplate, stageLibrary, stageTemplate, stageText, type StageTemplate } from "./templates";
+import { plannedStages, positionsInUse } from "./pipeline";
 import { isAdmin, isReviewer } from "./commands/core";
 import { linksOf } from "./commands/links";
-import { PROJECT_TEMPLATES, positionTemplate } from "./positions";
+import { positionTemplate } from "./positions";
 
 // ---------------------------------------------------------------------------
 // 索引（每个世界状态建一次）
@@ -1189,7 +1190,7 @@ function stageP(state: WorldState, id: unknown, fallback: Text2 = t2("环节", "
 }
 
 function templateStageP(group: Group, key: unknown): TextParam {
-  const t = groupTemplate(group).stages.find((x) => x.key === key);
+  const t = stageTemplate(group, String(key));
   return t ? stageParam(group, { templateKey: t.key, name: t.name }) : t2("环节", "a stage");
 }
 
@@ -1296,6 +1297,8 @@ export function feedPhrase(state: WorldState, e: JournalEntry): Phrase | null {
       const n = (st?.episodes ?? 1) * (st?.scenesPerEpisode ?? 1) * (st?.cutsPerScene ?? 0);
       return P("{who} 改了「{project}」的结构（{n} 卡）", "{who} changed the structure of “{project}” ({n} {n|cut|cuts})", { project: projectP(state, p.projectId), n });
     }
+    case "project.set_pipeline":
+      return P("{who} 改了「{project}」的流程", "{who} changed the pipeline of “{project}”", { project: projectP(state, p.projectId) });
     case "project.start":
       return P("{who} 让「{project}」开工了", "{who} started “{project}”", { project: projectP(state, p.projectId) });
     case "project.extend":
@@ -1309,12 +1312,16 @@ export function feedPhrase(state: WorldState, e: JournalEntry): Phrase | null {
     }
     case "staff.add_position":
       return P("{who} 在人员表里加了职位「{name}」", "{who} added the position “{name}” to the staff list", { name: uc(String(p.name ?? "")) });
+    case "staff.remove_position":
+      return P("{who} 在人员表里拿掉了一个职位", "{who} removed a position from the staff list");
     case "stage.add": {
       const after = p.afterKey ? stagesOf(state, p.projectId as Id).find((x) => x.templateKey === p.afterKey) : undefined;
       const group = projectById(state, p.projectId as Id)?.group ?? "animation";
+      const added = stageById(state, created.stageId as Id);
+      const name: TextParam = added && p.libraryKey ? stageParam(group, added) : uc(String(p.name ?? ""));
       return p.afterKey
-        ? P("{who} 加了环节「{name}」，接在「{after}」后面", "{who} added the stage “{name}” after “{after}”", { name: uc(String(p.name ?? "")), after: after ? stageParam(group, after) : "" })
-        : P("{who} 加了环节「{name}」", "{who} added the stage “{name}”", { name: uc(String(p.name ?? "")) });
+        ? P("{who} 加了环节「{name}」，接在「{after}」后面", "{who} added the stage “{name}” after “{after}”", { name, after: after ? stageParam(group, after) : "" })
+        : P("{who} 加了环节「{name}」", "{who} added the stage “{name}”", { name });
     }
     case "stage.update":
       return P("{who} 改了环节「{stage}」", "{who} edited the stage “{stage}”", { stage: stageP(state, p.stageId, t2("", "")) });
@@ -1470,10 +1477,12 @@ const PROJECT_COMMANDS = new Set([
   "project.draft",
   "project.update",
   "project.set_structure",
+  "project.set_pipeline",
   "project.start",
   "project.extend",
   "staff.set",
   "staff.add_position",
+  "staff.remove_position",
   "stage.add",
   "stage.update",
   "stage.move",
@@ -1578,11 +1587,42 @@ export interface EnrollOption {
   lockedForMe: boolean;
 }
 
+/** 一个项目里这个 key 的环节叫什么：先看项目自己的环节，没有再看环节库。 */
+export function stageLikeOf(state: WorldState, projectId: Id, key: string): { templateKey: string; name: string } {
+  const row = stagesOf(state, projectId).find((s) => s.templateKey === key);
+  if (row) return row;
+  const t = stageTemplate(projectById(state, projectId)?.group ?? "animation", key);
+  return { templateKey: key, name: t?.name ?? key };
+}
+
+/**
+ * 报到页、工时表上列哪些环节（SPEC §30）：标准模板里的，加上现在有项目在用的专业环节。
+ * 在用的项目都是同一种叫法时，跟着项目叫（例如都叫「第二原画」，就不写「清线」）。
+ */
+export function shownStages(state: WorldState, group: Group): StageTemplate[] {
+  const idx = indexOf(state);
+  const standard = new Set(groupTemplate(group).stages.map((t) => t.key));
+  const names = new Map<string, Set<string>>();
+  const add = (key: string, name: string) => names.set(key, (names.get(key) ?? new Set()).add(name));
+  for (const p of idx.projects) {
+    if (p.group !== group) continue;
+    if (p.status === "zero") for (const t of plannedStages(p)) add(t.key, t.name);
+    else if (p.status === "active") for (const s of idx.stagesByProject.get(p.id) ?? []) if (!s.disabled) add(s.templateKey, s.name);
+  }
+  return stageLibrary(group)
+    .filter((t) => standard.has(t.key) || names.has(t.key))
+    .map((t) => {
+      const used = names.get(t.key);
+      const only = used?.size === 1 ? Array.from(used)[0] : null;
+      return only && only !== t.name && !stageText(group, { templateKey: t.key, name: only }, "zh").custom ? { ...t, name: only } : t;
+    });
+}
+
 export function enrollOptions(state: WorldState, memberId: Id | null, group: Group): EnrollOption[] {
   const idx = indexOf(state);
-  const tpl = groupTemplate(group);
+  const templates = shownStages(state, group);
   const activeProjects = new Set(idx.projects.filter((p) => p.group === group && p.status === "active").map((p) => p.id));
-  return tpl.stages.map((t) => {
+  return templates.map((t) => {
     const stageIds = new Set<Id>();
     for (const p of Array.from(activeProjects)) for (const s of idx.stagesByProject.get(p) ?? []) if (s.templateKey === t.key) stageIds.add(s.id);
     let open = 0;
@@ -1680,7 +1720,7 @@ export function stageHours(stage: StageRow, workload: number): number {
 /** 工时与系数表：每个组每个环节现在的 Tn / per / 掌控系数。 */
 export function rateTable(state: WorldState, group: Group): { template: StageTemplate; tn: number; per: number; control: number; changed: boolean }[] {
   const rules = theWorld(state)?.rules;
-  return groupTemplate(group).stages.map((t) => {
+  return shownStages(state, group).map((t) => {
     const r = rateFor(rules, group, t.key);
     return { template: t, tn: r?.tn ?? t.tn, per: r?.per ?? t.per, control: r?.control ?? 1, changed: !!r };
   });
@@ -1943,7 +1983,7 @@ export interface MemberRoles {
 export function memberRoles(state: WorldState, memberId: Id): MemberRoles {
   const idx = indexOf(state);
   const mine = idx.enrollments.filter((e) => e.memberId === memberId);
-  const nameOf = (e: EnrollmentRow) => groupTemplate(e.group).stages.find((t) => t.key === e.stageKey)?.name ?? e.stageKey;
+  const nameOf = (e: EnrollmentRow) => stageTemplate(e.group, e.stageKey)?.name ?? e.stageKey;
   const done = (e: EnrollmentRow) =>
     idx.tasks.filter((t) => {
       if (t.status !== "passed") return false;
@@ -2096,15 +2136,14 @@ export function startPreview(state: WorldState, projectId: Id): StartPreview | n
   const p = projectById(state, projectId);
   if (!p) return null;
   const plan = p.cutsPlan ?? [];
-  const tpl = PROJECT_TEMPLATES[p.template ?? "anim_standard"];
+  const tplStages = plannedStages(p);
   let tasks = 0;
-  if (tpl.stages)
-    for (const t of groupTemplate(p.group).stages) {
-      if (t.grain === "project") tasks += 1;
-      else if (t.grain === "cut") tasks += plan.length;
-      else tasks += plan.reduce((n, c) => n + c.layers.length, 0);
-    }
-  const staff = p.staff ?? [];
+  for (const t of tplStages) {
+    if (t.grain === "project") tasks += 1;
+    else if (t.grain === "cut") tasks += plan.length;
+    else tasks += plan.reduce((n, c) => n + c.layers.length, 0);
+  }
+  const staff = positionsInUse(p);
   const unfilled = staff
     .filter((pos) => !pos.people.length)
     .map((pos) => {
@@ -2121,7 +2160,6 @@ export function startPreview(state: WorldState, projectId: Id): StartPreview | n
         seen.add(k);
         if (!keys.includes(pos)) keys.push(pos);
       }
-  const tplStages = tpl.stages ? groupTemplate(p.group).stages : [];
   const sampleStage = tplStages.find((t) => t.grain === "layer" && t.code) ?? tplStages.find((t) => t.grain === "cut") ?? null;
   const first = plan[0];
   const sampleFile =

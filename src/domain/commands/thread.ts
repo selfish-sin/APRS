@@ -49,7 +49,7 @@ export const openThread = guarded<OpenThreadInput>((rm, input, ctx) => {
   const text = mustText(input.text, kind === "ask" ? "问题" : kind === "setting" ? "设定问题" : "意见", 500);
   const checkKey = (key: string | null | undefined, what: string) => {
     if (!key) return null;
-    if (!stageTemplate(project.group, key)) rejectT("invalid", "stage_not_in_flow", { what: whatText(what) });
+    if (!stageTemplate(project.group, key) && !rm.where("stages", { projectId: project.id, templateKey: key }).length) rejectT("invalid", "stage_not_in_flow", { what: whatText(what) });
     return key;
   };
   const stageKey = subject.stageKey ?? checkKey(input.stageKey, "环节");
@@ -136,7 +136,7 @@ export const makeRuling = guarded<RulingInput>((rm, input, ctx) => {
   const question = thread?.text ?? mustText(input.question, "问题", 500);
   let stageKey: string | null = null;
   if (input.stageKey) {
-    if (!stageTemplate(project.group, input.stageKey)) rejectT("invalid", "fix_stage_not_in_flow");
+    if (!stageTemplate(project.group, input.stageKey) && !rm.where("stages", { projectId: project.id, templateKey: input.stageKey }).length) rejectT("invalid", "fix_stage_not_in_flow");
     stageKey = input.stageKey;
   } else if (thread?.stageKey) stageKey = thread.stageKey;
   const cutIds = Array.from(new Set(Array.isArray(input.cutIds) ? input.cutIds : []));

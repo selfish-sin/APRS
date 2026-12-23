@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { Hint } from "@/components/ui/Hint";
 import { Button } from "@/components/ui/Button";
 import { Tag } from "@/components/app/bits";
+import { PipelineEditor } from "@/components/app/pipeline";
 import { isAdmin } from "@/domain/commands/core";
 import type { ProjectRow } from "@/domain/model";
 import { PROJECT_TEMPLATES } from "@/domain/positions";
@@ -101,6 +102,7 @@ export function ZeroWizard({ project }: { project: ProjectRow }) {
               {key === "staff" ? <StaffView project={project} /> : null}
             </>
           )}
+          {key === "structure" ? <PipelineEditor project={project} admin={admin} /> : null}
           {key === "start" ? <StartStep project={project} admin={admin} onJump={go} /> : null}
         </section>
         <aside className="card wizard-side" aria-label={L.wizard.sideAria} data-testid="wizard-side">
@@ -152,7 +154,7 @@ function WizardSide({ project, step }: { project: ProjectRow; step: WizardStep }
           </span>
         </div>
         <p className="label">{f(L.wizard.sideIntroCode, { file: pv?.sampleFile ?? `${project.code}_EP01_SC001_CUT001_v01` })}</p>
-        <p className="label">{tpl.stages ? f(L.wizard.sideIntroTpl, { template: t2(tpl.name), n: pv?.stages ?? 0 }) : L.wizard.sideIntroBlank}</p>
+        <p className="label">{pv?.stages ? f(L.wizard.sideIntroTpl, { template: t2(tpl.name), n: pv?.stages ?? 0 }) : L.wizard.sideIntroBlank}</p>
       </>
     );
   if (step === "dates")

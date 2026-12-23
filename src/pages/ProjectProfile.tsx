@@ -14,7 +14,8 @@ import { PROJECT_STATUS, type CutRow, type Id, type ProjectRow, type ProjectStat
 import { cutCode } from "@/domain/naming";
 import { POSITION_GROUPS, POSITION_GROUP_LABEL, positionTemplate } from "@/domain/positions";
 import { cutsOf, libraryOf, memberById, members, stagesOf, todayOf, weekOf } from "@/domain/queries";
-import { groupTemplate, stageText } from "@/domain/templates";
+import { pipelineOf, positionsInUse, slotTemplate } from "@/domain/pipeline";
+import { groupTemplate, stageTemplate, stageText } from "@/domain/templates";
 import { U, useI18n } from "@/i18n/I18n";
 import { Link } from "@/lib/router";
 import { useGuild } from "@/lib/store";
@@ -34,7 +35,7 @@ export function ProjectProfile({ project }: { project: ProjectRow }) {
   const zero = project.status === "zero";
   const [editing, setEditing] = useState<BlockId | null>(null);
   const done = () => setEditing(null);
-  const missing = (project.staff ?? []).filter((p) => !p.people.length).length;
+  const missing = positionsInUse(project).filter((p) => !p.people.length).length;
   const block = (id: BlockId, title: string, hint: string, view: ReactNode, form: ReactNode) => (
     <ProfileBlock id={id} title={title} hint={hint} admin={admin} editing={editing} onEdit={() => setEditing(id)} view={view} form={form} />
   );
@@ -612,7 +613,8 @@ function usePositionText(project: ProjectRow) {
     const desc = pos.custom ? pos.custom.desc : tpl ? t2(tpl.desc) : null;
     const stageNames = pos.stageKeys.map((k) => {
       const st = stagesOf(world, project.id).find((s) => s.templateKey === k);
-      const gt = groupTemplate(project.group).stages.find((s) => s.key === k);
+      const item = pipelineOf(project).find((x) => x.key === k);
+      const gt = (item && slotTemplate(project, item)) ?? stageTemplate(project.group, k);
       return st ? stageText(project.group, st, lang).name : gt ? stageText(project.group, { templateKey: gt.key, name: gt.name }, lang).name : k;
     });
     return {
@@ -652,7 +654,7 @@ function PersonChip({ person, onRemove }: { person: StaffPerson; onRemove?: () =
 
 export function StaffView({ project }: { project: ProjectRow }) {
   const { L, t2 } = useI18n();
-  const staff = project.staff ?? [];
+  const staff = positionsInUse(project);
   const text = usePositionText(project);
   if (!staff.length) return <Empty>{L.zero.staffEmpty}</Empty>;
   return (
@@ -688,7 +690,7 @@ export function StaffView({ project }: { project: ProjectRow }) {
 export function StaffEditor({ project, formId, onSaved, onCancel, keyFirst = false }: { project: ProjectRow; formId?: string; onSaved: () => void; onCancel?: () => void; keyFirst?: boolean }) {
   const { dispatch, notify } = useGuild();
   const { L, f, t2, err } = useI18n();
-  const staff = project.staff ?? [];
+  const staff = positionsInUse(project);
   const [draft, setDraft] = useState<Record<string, StaffPerson[]>>({});
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -764,8 +766,8 @@ export function StaffEditor({ project, formId, onSaved, onCancel, keyFirst = fal
 }
 
 function StaffEditRow({ project, position, people, onChange }: { project: ProjectRow; position: StaffPosition; people: StaffPerson[]; onChange: (people: StaffPerson[]) => void }) {
-  const { world } = useGuild();
-  const { L } = useI18n();
+  const { world, dispatch, notify } = useGuild();
+  const { L, err } = useI18n();
   const [external, setExternal] = useState("");
   const [adding, setAdding] = useState(false);
   const t = usePositionText(project)(position);
@@ -791,6 +793,21 @@ function StaffEditRow({ project, position, people, onChange }: { project: Projec
         <button type="button" className="staff-open" aria-expanded={adding} onClick={() => setAdding(!adding)} data-testid={`staff-open-${key}`}>
           {adding ? L.common.close : L.zero.addPerson}
         </button>
+        {!position.people.length && !people.length ? (
+          <button
+            type="button"
+            className="staff-x"
+            aria-label={L.pipeline.positionRemove}
+            title={L.pipeline.positionRemove}
+            onClick={() => {
+              const r = dispatch("staff.remove_position", { projectId: project.id, positionKey: key }, { quiet: true });
+              if (!r.ok) notify(err(r.error), "Error");
+            }}
+            data-testid={`staff-remove-${key}`}
+          >
+            ×
+          </button>
+        ) : null}
       </div>
       {adding ? (
         <div className="staff-add">

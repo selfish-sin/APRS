@@ -6,6 +6,7 @@
  * 流程代号 · 上游 · 指示器文案（收什么、交什么、交给谁）· 默认工作量从哪来。
  */
 import type { Grain, Group, Phase, StageKind, Unit } from "./model";
+import { PRO_STAGES, PRO_STAGE_EN, PRO_VARIANTS } from "./proStages";
 
 /** 开项目时任务的默认工作量从哪来（Layout / 原画监督这些枢纽之后还能在派发时改）。 */
 export type DefaultWorkload = "one" | "layerSheets" | "cutSheets" | "keySheets" | "cutSeconds" | "projectSeconds";
@@ -525,8 +526,15 @@ export function groupTemplate(group: Group): GroupTemplate {
 }
 
 export function stageTemplate(group: Group, key: string): StageTemplate | undefined {
-  return GROUPS[group]?.stages.find((s) => s.key === key);
+  return stageLibrary(group).find((s) => s.key === key);
 }
+
+/** 环节库：标准模板里的 + 专业流程要用的（SPEC §30）。 */
+export function stageLibrary(group: Group): StageTemplate[] {
+  return LIBRARY[group] ?? [];
+}
+
+const LIBRARY: Record<Group, StageTemplate[]> = { animation: [...ANIMATION.stages, ...PRO_STAGES], video: VIDEO.stages };
 
 /** 模板里环节的英文（SPEC §16：模板自带中英两种名字；管理员自己起的环节名就是他写的那个）。 */
 export interface StageEn {
@@ -559,6 +567,7 @@ export const STAGE_EN: Record<Group, Record<string, StageEn>> = {
     fx: { name: "Effects · grading", receive: "Composited shot", deliver: "Shot with effects and grading", handTo: "Final output" },
     sound: { name: "Sound (voice · SFX)", receive: "Storyboard", deliver: "Voice and sound effect files", handTo: "Final output", note: "Can start after the storyboard, alongside the picture" },
     final: { name: "Final output", receive: "All shots and sound", deliver: "Final film", handTo: "Release", note: "Picture and sound come together here" },
+    ...PRO_STAGE_EN,
   },
   video: {
     topic: { name: "Topic", receive: "Everyone's ideas and recent work", deliver: "How many episodes this season, what each covers, who makes them", handTo: "Writing", note: "Episode count and roles are set here" },
@@ -582,26 +591,54 @@ export function stageText(
   lang: "zh" | "en"
 ): { name: string; receive: string; deliver: string; handTo: string; note: string | null; custom: boolean; uc: { receive: boolean; deliver: boolean; handTo: boolean; note: boolean } } {
   const t = stageTemplate(group, stage.templateKey);
-  const custom = !t || t.name !== stage.name;
+  const v = t && group === "animation" ? PRO_VARIANTS[t.key] : undefined;
+  const e = t ? STAGE_EN[group][t.key] : undefined;
+  // 每一段：先对标准的说法，再对专业流程的说法（SPEC §30）；都对不上 = 管理员自己写的。
+  const known = (field: "name" | "receive" | "deliver", value: string): string | null => {
+    if (!t) return null;
+    if (value === t[field]) return e?.[field] ?? value;
+    if (v && value === v.zh[field]) return v.en[field] ?? value;
+    return null;
+  };
   const ind = stage.indicator ?? { receive: "", deliver: "", handTo: "" };
+  const name = known("name", stage.name);
+  const receive = known("receive", ind.receive);
+  const deliver = known("deliver", ind.deliver);
+  const handTo = t && ind.handTo === t.handTo ? { en: e?.handTo ?? ind.handTo, known: true } : handToList(group, ind.handTo);
+  const custom = name === null;
   // 哪几段是管理员自己写的（和模板不一样）：照原样显示，算用户内容。
   const uc = {
-    receive: !t || ind.receive !== t.receive,
-    deliver: !t || ind.deliver !== t.deliver,
-    handTo: !t || ind.handTo !== t.handTo,
+    receive: receive === null,
+    deliver: deliver === null,
+    handTo: !handTo.known,
     note: !!stage.note && (!t || stage.note !== t.note),
   };
-  if (lang === "zh" || !t) return { name: stage.name, receive: ind.receive, deliver: ind.deliver, handTo: ind.handTo, note: stage.note ?? null, custom, uc };
-  const e = STAGE_EN[group][t.key];
+  if (lang === "zh") return { name: stage.name, receive: ind.receive, deliver: ind.deliver, handTo: ind.handTo, note: stage.note ?? null, custom, uc };
   return {
-    name: custom ? stage.name : e?.name ?? stage.name,
-    receive: uc.receive ? ind.receive : e?.receive ?? ind.receive,
-    deliver: uc.deliver ? ind.deliver : e?.deliver ?? ind.deliver,
-    handTo: uc.handTo ? ind.handTo : e?.handTo ?? ind.handTo,
+    name: name ?? stage.name,
+    receive: receive ?? ind.receive,
+    deliver: deliver ?? ind.deliver,
+    handTo: handTo.en,
     note: stage.note ? (uc.note ? stage.note : e?.note ?? stage.note) : null,
     custom,
     uc,
   };
+}
+
+/** 环节名（标准的和专业流程的说法）→ 英文。 */
+const NAME_EN: Record<Group, Map<string, string>> = {
+  animation: new Map([
+    ...LIBRARY.animation.map((t) => [t.name, STAGE_EN.animation[t.key].name] as const),
+    ...Object.values(PRO_VARIANTS).flatMap((v) => (v.zh.name && v.en.name ? [[v.zh.name, v.en.name] as const] : [])),
+  ]),
+  video: new Map(LIBRARY.video.map((t) => [t.name, STAGE_EN.video[t.key].name] as const)),
+};
+
+/** 「交给谁」照连线写的时候是一串环节名：认得的翻过来，自己起的名字照原样。 */
+function handToList(group: Group, value: string): { en: string; known: boolean } {
+  if (value === "—") return { en: value, known: true };
+  const parts = value.split("、");
+  return { en: parts.map((x) => NAME_EN[group].get(x) ?? x).join(", "), known: parts.every((x) => NAME_EN[group].has(x)) };
 }
 
 export const GROUP_EN: Record<Group, { name: string; cutLabel: string }> = {

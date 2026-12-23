@@ -9,7 +9,7 @@ import { localDate } from "@/domain/clock";
 import { formatPoints, skillLabel } from "@/domain/labels";
 import { U, useI18n } from "@/i18n/I18n";
 import { AVATAR_TONE, type AvatarToneName } from "@/domain/model";
-import { accountOfMember, collaboratorsOf, enrollmentsOf, growthOf, memberRoles, members, memberById, taskViewById } from "@/domain/queries";
+import { accountOfMember, collaboratorsOf, enrollmentsOf, growthOf, memberRoles, members, memberById, shownStages, taskViewById } from "@/domain/queries";
 import { isAdmin } from "@/domain/commands/core";
 import { ExportMyRecord } from "@/components/app/report";
 import { CraftChips, CraftPicker, CraftsDialog, MemberWorkCard } from "@/components/app/work";
@@ -384,7 +384,7 @@ function MemberRolesCard({ memberId, self }: { memberId: string; self: boolean }
   const [pick, setPick] = useState("");
   const [error, setError] = useState<string | null>(null);
   const member = world.members[memberId];
-  const options = (Object.keys(GROUPS) as Group[]).flatMap((g) => GROUPS[g].stages.map((s) => ({ value: `${g}:${s.key}`, label: `${L.labels.group[g]} · ${stageName(g, { templateKey: s.key, name: s.name })}` })));
+  const options = (Object.keys(GROUPS) as Group[]).flatMap((g) => shownStages(world, g).map((s) => ({ value: `${g}:${s.key}`, label: `${L.labels.group[g]} · ${stageName(g, { templateKey: s.key, name: s.name })}` })));
   return (
     <section className="card" aria-labelledby="roles-title" data-testid="member-roles">
       <h2 id="roles-title" className="t-heading-18">
