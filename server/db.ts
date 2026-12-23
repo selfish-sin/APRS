@@ -97,6 +97,16 @@ CREATE TABLE IF NOT EXISTS files (
   created_at TEXT NOT NULL,
   PRIMARY KEY (guild_id, sha256)
 );
+-- 上层画稿的原文件（SPEC §31.4）；文件本身在 DATA_DIR/artwork/<sha256>
+CREATE TABLE IF NOT EXISTS artwork (
+  sha256 TEXT NOT NULL,
+  guild_id TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  by_member_id TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (guild_id, sha256)
+);
+CREATE INDEX IF NOT EXISTS artwork_sha ON artwork (sha256);
 -- QQ 群：机器人在群里被 @ 过就记一行；管理员在管理页把它绑到一个项目（页面上只用 id，不露群的 openid）
 CREATE TABLE IF NOT EXISTS group_links (
   id TEXT PRIMARY KEY,

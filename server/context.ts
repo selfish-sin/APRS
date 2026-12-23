@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { AppContext, BotRoute } from "./app";
 import type { ServerConfig } from "./config";
 import { Db } from "./db";
+import { ArtworkStore } from "./artwork";
 import { ThumbStore } from "./files";
 import { GuildStore } from "./guilds";
 
@@ -11,6 +12,7 @@ export interface Core {
   db: Db;
   guilds: GuildStore;
   thumbs: ThumbStore;
+  artwork: ArtworkStore;
   log: (line: string) => void;
   now: () => string;
 }
@@ -22,7 +24,8 @@ export function openCore(config: ServerConfig, opts: { log?: (line: string) => v
   const guilds = new GuildStore(db, { snapshotEvery: config.snapshotEvery, now, log });
   guilds.loadAll();
   const thumbs = new ThumbStore(db, config.dataDir);
-  return { config, db, guilds, thumbs, log, now };
+  const artwork = new ArtworkStore(db, config.dataDir, config.artwork);
+  return { config, db, guilds, thumbs, artwork, log, now };
 }
 
 export function appContext(core: Core, bots: Record<string, BotRoute> = {}): AppContext {

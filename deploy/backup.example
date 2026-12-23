@@ -5,5 +5,6 @@
 #   17 3 * * * cd <目录> && set -a && . ./.env && set +a && <node> --disable-warning=ExperimentalWarning dist-server/cli.js backup <备份目录> && find <备份目录> -name 'arps-*.sqlite' -mtime +14 -delete
 #
 # 恢复：停服务 → 把某一份 arps-<时间>.sqlite 复制成 DATA_DIR/arps.sqlite（先把原来的挪走留着）→ 启动。
+# 画稿原文件在 DATA_DIR/artwork/ 里（2.0），每日备份不含它；要留就和 files/ 一起 rsync。
 # 缩略图在 DATA_DIR/files/ 里，按内容命名、只增不改：用 rsync 之类一起备份到别的机器。
 # 最好再把备份目录同步到另一台机器或网盘：服务器坏了，同一台机器上的备份也没了。

@@ -14,6 +14,11 @@ const EXACT: Record<string, IconName> = {
   "task.assign": "person",
   "task.publish": "send",
   "task.reopen": "swap",
+  "task.confirm": "check",
+  "task.veto": "return",
+  "task.withdraw": "return",
+  "task.receive": "download",
+  "stage.set_price": "tag",
 };
 
 const PREFIX: [string, IconName][] = [
@@ -27,6 +32,7 @@ const PREFIX: [string, IconName][] = [
   ["member.", "person"],
   ["account.", "key"],
   ["enroll.", "flag"],
+  ["payable.", "tag"],
   ["stage.", "workflow"],
   ["cut.", "film"],
   ["hub.", "send"],

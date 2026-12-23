@@ -14,6 +14,7 @@ import { isAdmin } from "@/domain/commands/core";
 import { ExportMyRecord } from "@/components/app/report";
 import { CraftChips, CraftPicker, CraftsDialog, MemberWorkCard } from "@/components/app/work";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { TaskPill } from "@/components/app/handoff";
 import { memberProjects, tasksInHand } from "@/domain/work";
 import { CRAFTS, POSITION_GROUPS, POSITION_GROUP_LABEL } from "@/domain/positions";
 import { SelectField } from "@/components/app/bits";
@@ -501,7 +502,7 @@ function InHandCard({ memberId }: { memberId: string }) {
                   </Link>
                   <span className="label">{ph(v.workloadP)}</span>
                 </div>
-                <StatusPill Status={t.status} />
+                <TaskPill task={t} />
               </li>
             );
           })}

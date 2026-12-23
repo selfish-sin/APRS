@@ -9,6 +9,7 @@ import { SpecialPanel } from "@/components/app/special";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { TaskPill } from "@/components/app/handoff";
 import { Empty, MemberAvatar, Tag } from "@/components/app/bits";
 import { Board, StatusLegend } from "@/components/app/board";
 import { MapLegend, StageMap } from "@/components/app/stage";
@@ -226,7 +227,7 @@ function GridTab({ project }: { project: ProjectRow }) {
                     onClick={() => setTask(t.task)}
                     aria-label={f(L.project.stripAria, { stage: stageName(project.group, c.stage), status: L.labels.taskStatus[t.task.status] }) + (c.extras.length ? f(L.project.stripExtras, { n: c.extras.length }) : "")}
                   >
-                    <StatusPill Status={t.task.status} />
+                    <TaskPill task={t.task} />
                     <span>{stageEl(project.group, c.stage)}</span>
                     {t.assignee ? <MemberAvatar member={t.assignee} size="20" /> : null}
                     {c.extras.length ? (

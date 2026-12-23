@@ -42,7 +42,7 @@ test("H5 绑定 → 接一张 → 交 .clip（只传缩略图）→ 电脑端 3 
   await expect(phone.page).toHaveURL(/#\/tasks$/);
 
   // 接一张（按环节）
-  await phone.page.getByTestId("h5-claim-stage").first().click();
+  await phone.page.getByTestId("bounty-take").first().click();
   const quest = phone.page.getByTestId("quest-card");
   await expect(quest).toBeVisible();
   await expect(phone.page.getByTestId("sync-strip")).toContainText("已同步", { timeout: 10_000 });
@@ -99,7 +99,7 @@ test("H5 绑定 → 接一张 → 交 .clip（只传缩略图）→ 电脑端 3 
 test("H5 断网交一版 → 还有 1 步没同步 → 联网补上；没有 service worker、关掉页面重开，队列还在", async ({ browser }) => {
   const phone = await device(browser, "phone", "zh", { serviceWorkers: "block" });
   await bind(phone, "/", "北窗");
-  await phone.page.getByTestId("h5-claim-stage").first().click();
+  await phone.page.getByTestId("bounty-take").first().click();
   await expect(phone.page.getByTestId("quest-card")).toBeVisible();
   await expect(phone.page.getByTestId("sync-strip")).toContainText("已同步", { timeout: 10_000 });
   const hasSw = await phone.page.evaluate(async () => !!(await navigator.serviceWorker?.getRegistration?.()));
@@ -182,7 +182,7 @@ test("English：H5 四页 · 电脑端服务器模式的几页都没有中文", 
   await phone.page.getByTestId("bind-code").fill(invite("海盐"));
   await phone.page.getByTestId("bind-submit").click();
   await expect(phone.page).toHaveURL(/#\/tasks$/);
-  await phone.page.getByTestId("h5-claim-stage").first().click();
+  await phone.page.getByTestId("bounty-take").first().click();
   await expect(phone.page.getByTestId("quest-card")).toBeVisible();
   await expect(phone.page.getByTestId("sync-strip")).toContainText("Synced", { timeout: 10_000 });
   expect(await hanOutsideUserContent(phone.page), "H5 tasks").toEqual([]);

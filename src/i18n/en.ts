@@ -35,9 +35,13 @@ import { en as work } from "./ns/work";
 import { en as special } from "./ns/special";
 import { en as sheet } from "./ns/sheet";
 import { en as link } from "./ns/link";
+import { en as handoff } from "./ns/handoff";
+import { en as money } from "./ns/money";
 
 export const en: Shape<typeof zh> = {
   nav,
+  handoff,
+  money,
   audit,
   check,
   wizard,

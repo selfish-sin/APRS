@@ -10,6 +10,7 @@ import { AppShell, Toasts } from "@/components/app/shell";
 import { navigate, useRoute, useScrollTopOnRoute } from "@/lib/router";
 import { DesktopUpdate } from "@/components/app/DesktopUpdate";
 import { FilesProvider, RemoteFilesContext, type RemoteFiles } from "@/lib/files/FilesProvider";
+import { ArtworkProvider } from "@/lib/files/ArtworkProvider";
 import { LinkProvider } from "@/lib/link/LinkProvider";
 import { ProblemSender } from "@/lib/link/ProblemSender";
 import { ServerStoreProvider, useServer, type Boot, type ServerBoot } from "@/lib/server/ServerStore";
@@ -32,9 +33,10 @@ import { NotFound } from "@/pages/NotFound";
 import { ProjectPage } from "@/pages/Project";
 import { ProjectsPage } from "@/pages/Projects";
 import { StagePage } from "@/pages/StagePage";
+import { MoneyPage } from "@/pages/Money";
 import { ReviewPage } from "@/pages/Review";
 
-const TITLE_KEYS = ["hall", "enroll", "projects", "project", "cut", "review", "admin", "members", "member", "me", "backup", "link", "local", "library", "page", "login"] as const;
+const TITLE_KEYS = ["hall", "enroll", "projects", "project", "cut", "review", "money", "admin", "members", "member", "me", "backup", "link", "local", "library", "page", "login"] as const;
 type TitleKey = (typeof TITLE_KEYS)[number];
 
 function Page() {
@@ -54,6 +56,8 @@ function Page() {
       return <CutPage />;
     case "review":
       return <ReviewPage />;
+    case "money":
+      return <MoneyPage />;
     case "admin":
       return <AdminPage />;
     case "members":
@@ -160,12 +164,14 @@ function ServerApp({ boot }: { boot: ServerBoot }) {
       <I18nProvider>
         <RemoteFilesContext.Provider value={remote}>
           <FilesProvider>
-            <StorageUiProvider>
-              <ServerRoutes />
-              <ProblemSender />
-              <FilesNotice />
-              <Toasts />
-            </StorageUiProvider>
+            <ArtworkProvider>
+              <StorageUiProvider>
+                <ServerRoutes />
+                <ProblemSender />
+                <FilesNotice />
+                <Toasts />
+              </StorageUiProvider>
+            </ArtworkProvider>
           </FilesProvider>
         </RemoteFilesContext.Provider>
       </I18nProvider>
@@ -180,13 +186,15 @@ export function App({ boot }: { boot?: Boot } = {}) {
       <I18nProvider>
         <LinkProvider>
           <FilesProvider>
-            <StorageUiProvider>
-              <Routes />
-              <StorageNotices />
-              <FilesNotice />
-              <Toasts />
-              <DesktopUpdate />
-            </StorageUiProvider>
+            <ArtworkProvider>
+              <StorageUiProvider>
+                <Routes />
+                <StorageNotices />
+                <FilesNotice />
+                <Toasts />
+                <DesktopUpdate />
+              </StorageUiProvider>
+            </ArtworkProvider>
           </FilesProvider>
         </LinkProvider>
       </I18nProvider>

@@ -28,6 +28,7 @@ export function testConfig(dataDir: string, patch: Partial<ServerConfig> = {}): 
     snapshotEvery: 200,
     backupDir: null,
     backupKeep: 14,
+    artwork: { maxBytes: 4 * 1024 ** 2, totalBytes: 10 * 1024 ** 2, keepFreeBytes: 0 },
     desktopOrigins: ["tauri://localhost"],
     version: "test",
     ...patch,

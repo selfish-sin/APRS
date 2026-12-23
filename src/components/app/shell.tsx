@@ -8,7 +8,8 @@ import { EyeIcon, FolderIcon, HomeIcon, Icon, MoreIcon, TrendIcon, WorkflowIcon,
 import { WorldMenu } from "@/components/storage";
 import { isAdmin, isReviewer } from "@/domain/commands/core";
 import { LangSwitch, U, useI18n } from "@/i18n/I18n";
-import { cutsOf, inboxOf, projects as projectsOf, reviewQueue, theWorld } from "@/domain/queries";
+import { LookSwitch } from "@/lib/look";
+import { cutsOf, deliveryQueue, inboxOf, projects as projectsOf, reviewQueue, theWorld } from "@/domain/queries";
 import type { Id } from "@/domain/model";
 import { Link, navigate, useRoute } from "@/lib/router";
 import { useGuild, useStore } from "@/lib/store";
@@ -48,7 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => setNavOpen(false), [route.path, route.query.toString()]);
   const reviewer = isReviewer(me);
   const inbox = inboxOf(world, me.id).total;
-  const queue = reviewer ? reviewQueue(world, me.id).length : 0;
+  const queue = reviewer ? reviewQueue(world, me.id).length + deliveryQueue(world, me.id).length : 0;
   const isMine = (p: string) => p === "/me" || p === `/member/${me.id}`;
   const fileCount = Object.values(world.files).filter((x) => !x.archivedAt).length;
   // 现在在哪个项目里（项目总览 · 改项目 · 卡详情）。
@@ -61,6 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     { to: "/projects", icon: "workflow", label: L.nav.projects, match: (p) => p.startsWith("/projects") || (isProjects(p) && !currentProject) },
     { to: "/library", icon: "folder", label: L.nav.library, match: isLibrary, count: fileCount ? String(fileCount) : undefined, testId: "nav-library" },
     ...(reviewer ? [{ to: "/review", icon: "eye" as const, label: L.nav.review, match: isReview, badge: queue || undefined }] : []),
+    { to: "/money", icon: "tag", label: L.nav.money, match: (p) => p.startsWith("/money"), testId: "nav-money" },
     ...(isAdmin(me) ? [{ to: "/admin", icon: "sliders" as const, label: L.nav.admin, match: (p: string) => p.startsWith("/admin") }] : []),
     { to: "/members", icon: "people", label: L.nav.members, match: (p) => p.startsWith("/members") || (p.startsWith("/member/") && !p.endsWith(me.id)) },
     { to: "/me", icon: "trend", label: L.nav.me, match: isMine },
@@ -159,7 +161,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             {server ? L.server.signOut : L.nav.switchUser}
           </button>
         </div>
-        <LangSwitch className="sidebar-lang" />
+        <div className="sidebar-switches">
+          <LookSwitch />
+          <LangSwitch className="sidebar-lang" />
+        </div>
       </aside>
       <main className="main">
         <div className="main-inner">

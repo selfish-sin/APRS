@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { TaskPill } from "./handoff";
 import { isAdmin, isReviewer } from "@/domain/commands/core";
 import type { Id, Phase, TaskRow } from "@/domain/model";
 import { CRAFTS, MAX_CRAFTS, POSITION_GROUPS, POSITION_GROUP_LABEL, craftOf } from "@/domain/positions";
@@ -361,7 +362,7 @@ export function WorkTab({ projectId }: { projectId: Id }) {
                     </td>
                     <td>{w.task.outsourced ? <U>{w.task.outsourceName ?? ""}</U> : <MemberLink member={doerId ? world.members[doerId] : null} />}</td>
                     <td>
-                      <StatusPill Status={w.task.status} />
+                      <TaskPill task={w.task} />
                     </td>
                     <td className="num">{h(w.estimate)}</td>
                     <td className="num">

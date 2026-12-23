@@ -9,6 +9,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { TaskPill } from "@/components/app/handoff";
 import { Empty, MemberAvatar, MemberLink, SelectField, Tag, TextArea, TextField } from "@/components/app/bits";
 import { ThreadBody } from "@/components/app/thread";
 import { isAdmin } from "@/domain/commands/core";
@@ -38,18 +39,18 @@ import { useGuild } from "@/lib/store";
 import { useServer } from "@/lib/server/ServerStore";
 import { NewProjectForm } from "./ProjectSetup";
 import { ProblemsTab } from "./AdminProblems";
-import { InvitesTab, QqTab, ServerMemberActions } from "./AdminServer";
+import { ArtworkTab, InvitesTab, QqTab, ServerMemberActions } from "./AdminServer";
 import { CHECK_PERIOD_KIND } from "@/domain/model";
 import { checkPeriodRules, kindAt, pendingSegment, periodAt } from "@/domain/check/period";
 import { localDate } from "@/domain/clock";
 
-const TABS = ["new", "dispatch", "ruling", "members", "invites", "qq", "problems", "rates"] as const;
+const TABS = ["new", "dispatch", "ruling", "members", "invites", "qq", "artwork", "problems", "rates"] as const;
 /** 只在服务器模式出现的几页。 */
-const SERVER_TABS = new Set<string>(["invites", "qq", "problems"]);
+const SERVER_TABS = new Set<string>(["invites", "qq", "artwork", "problems"]);
 
 type Tab = (typeof TABS)[number];
 
-const TAB_ICON: Record<Tab, IconName> = { new: "plus", dispatch: "send", ruling: "check", members: "people", invites: "key", qq: "chat", problems: "alert", rates: "sliders" };
+const TAB_ICON: Record<Tab, IconName> = { new: "plus", dispatch: "send", ruling: "check", members: "people", invites: "key", qq: "chat", artwork: "artwork", problems: "alert", rates: "sliders" };
 
 export function AdminPage() {
   const { me } = useGuild();
@@ -58,7 +59,7 @@ export function AdminPage() {
   const route = useRoute();
   const tabs = TABS.filter((t) => server || !SERVER_TABS.has(t));
   const tab = (tabs.find((t) => t === route.query.get("tab")) ?? "new") as Tab;
-  const label: Record<Tab, string> = { new: L.admin.tabNew, dispatch: L.admin.tabDispatch, ruling: L.admin.tabRuling, members: L.admin.tabMembers, invites: L.server.tabInvites, qq: L.server.tabQq, problems: L.link.tabProblems, rates: L.admin.tabRates };
+  const label: Record<Tab, string> = { new: L.admin.tabNew, dispatch: L.admin.tabDispatch, ruling: L.admin.tabRuling, members: L.admin.tabMembers, invites: L.server.tabInvites, qq: L.server.tabQq, artwork: L.handoff.storeTitle, problems: L.link.tabProblems, rates: L.admin.tabRates };
   if (!isAdmin(me)) {
     return (
       <section className="card">
@@ -88,6 +89,7 @@ export function AdminPage() {
       {tab === "members" ? <Members /> : null}
       {tab === "invites" && server ? <InvitesTab /> : null}
       {tab === "qq" && server ? <QqTab /> : null}
+      {tab === "artwork" && server ? <ArtworkTab /> : null}
       {tab === "problems" && server ? <ProblemsTab /> : null}
       {tab === "rates" ? <Rates /> : null}
     </>
@@ -228,7 +230,7 @@ export function HubDispatchForm({ hubId }: { hubId: Id }) {
                             {r.task.layer ? ` · ${f(L.labels.layer, { layer: r.task.layer })}` : ""}
                           </td>
                           <td>
-                            <StatusPill Status={r.task.status} />
+                            <TaskPill task={r.task} />
                           </td>
                           <td>
                             {r.editable ? (

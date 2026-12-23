@@ -7,7 +7,7 @@ import { readFileSync, unwatchFile, watchFile } from "node:fs";
 import { createServer as createHttp, type Server } from "node:http";
 import { createServer as createHttps, type Server as HttpsServer } from "node:https";
 import { dailyBackup } from "./backup";
-import { createApp, nodeHandler, type BotRoute } from "./app";
+import { createApp, nodeHandler, UPLOAD_MS, type BotRoute } from "./app";
 import { HttpQqApi } from "./bot/qq/api";
 import { QqBot } from "./bot/qq/bot";
 import { ConfigError, configFromEnv, type ServerConfig } from "./config";
@@ -29,6 +29,7 @@ const CLOSE_GRACE_MS = 2000;
 export async function start(config: ServerConfig, opts: { log?: (line: string) => void; sweepMs?: number } = {}): Promise<Running> {
   const log = opts.log ?? ((line: string) => console.log(`${new Date().toISOString()} ${line}`));
   const core = openCore(config, { log });
+  core.artwork.sweep();
   const bots: Record<string, BotRoute> = {};
   let bot: QqBot | null = null;
   if (config.qq) {
@@ -63,7 +64,8 @@ export async function start(config: ServerConfig, opts: { log?: (line: string) =
     server = createHttp(handler);
   }
   server.headersTimeout = 20_000;
-  server.requestTimeout = 60_000;
+  // 平常的请求 60 秒收不完就断（nodeHandler 里管）；画稿大，给一小时
+  server.requestTimeout = UPLOAD_MS;
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(config.port, config.host, () => resolve());

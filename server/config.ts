@@ -10,6 +10,7 @@
  */
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
+import type { ArtworkLimits } from "./artwork";
 
 export interface QqConfig {
   appId: string;
@@ -47,6 +48,8 @@ export interface ServerConfig {
   /** 每日备份放哪（没写 = DATA_DIR/backups；写成空的 = 不备份）· 留几份。 */
   backupDir: string | null;
   backupKeep: number;
+  /** 画稿原文件的三道限（SPEC §31.4）；maxBytes = 0 就不收。 */
+  artwork: ArtworkLimits;
   /** 桌面版的网页地址（Tauri 的）：只有它们能跨域叫 /api/device/*。 */
   desktopOrigins: string[];
   version: string;
@@ -59,6 +62,13 @@ export class ConfigError extends Error {}
 
 function bool(v: string | undefined): boolean {
   return v === "1" || v === "true" || v === "yes";
+}
+
+function amount(v: string | undefined, normal: number, name: string): number {
+  if (v === undefined || v.trim() === "") return normal;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) throw new ConfigError(`${name} 要是不小于 0 的数（现在是「${v}」）`);
+  return n;
 }
 
 export const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
@@ -128,6 +138,11 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env, cwd = proces
     snapshotEvery: Math.max(10, Number(env.SNAPSHOT_EVERY ?? 200) || 200),
     backupDir: env.BACKUP_DIR === "" ? null : env.BACKUP_DIR ? resolve(cwd, env.BACKUP_DIR) : join(dataDir, "backups"),
     backupKeep: Math.max(1, Math.min(365, Math.floor(Number(env.BACKUP_KEEP ?? 14)) || 14)),
+    artwork: {
+      maxBytes: amount(env.ARTWORK_MAX_MB, 200, "ARTWORK_MAX_MB") * 1024 ** 2,
+      totalBytes: amount(env.ARTWORK_TOTAL_GB, 10, "ARTWORK_TOTAL_GB") * 1024 ** 3,
+      keepFreeBytes: amount(env.ARTWORK_KEEP_FREE_GB, 5, "ARTWORK_KEEP_FREE_GB") * 1024 ** 3,
+    },
     desktopOrigins: [...DESKTOP_ORIGINS, ...(env.DESKTOP_ORIGINS ?? "").split(",").map((x) => x.trim()).filter(Boolean)],
     version: env.ARPS_VERSION || process.env.ARPS_BUILT_VERSION || "dev",
   };

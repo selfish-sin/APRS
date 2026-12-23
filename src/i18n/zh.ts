@@ -35,9 +35,13 @@ import { zh as work } from "./ns/work";
 import { zh as special } from "./ns/special";
 import { zh as sheet } from "./ns/sheet";
 import { zh as link } from "./ns/link";
+import { zh as handoff } from "./ns/handoff";
+import { zh as money } from "./ns/money";
 
 export const zh = {
   nav,
+  handoff,
+  money,
   audit,
   check,
   wizard,

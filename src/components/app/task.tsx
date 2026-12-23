@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { TaskPill } from "./handoff";
 import { isAdmin } from "@/domain/commands/core";
 import { U, useI18n } from "@/i18n/I18n";
 import type { TaskRow } from "@/domain/model";
@@ -143,7 +144,7 @@ export function TaskDrawer({ task, onClose }: { task: TaskRow; onClose: () => vo
     <Drawer Type="Drawer" Title={pt(view.labelP)} open onClose={onClose} actions={<Button Label={L.task.close} Style="Secondary" onClick={onClose} />}>
       <div className="stack" data-gap="small" style={{ overflowY: "auto" }}>
         <div className="row">
-          <StatusPill Status={task.status} />
+          <TaskPill task={task} />
           <span className="label">
             <U>{view.project.name}</U>
           </span>

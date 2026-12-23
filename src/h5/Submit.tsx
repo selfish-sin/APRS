@@ -1,7 +1,7 @@
 /**
  * H5「交一版」（SPEC §19.6）：选文件或贴链接。
  *   - 文件只在手机上读：文件名按命名规范认出卡号、层、环节、版本（§18 的读名字）；.clip / 图片读出预览图（§18 的读取器），
- *     缩到长边 640 像素的 JPEG。原文件不上传，只传这张预览图。
+ *     缩到长边 640 像素的 JPEG 先传上去。勾了「原文件也传」就在后台接着传原文件，下一环节签收后能下载（§31.4）。
  *   - 然后 task.submit（链接 + 说明 + 文件名）；有预览图再 file.add 挂在这一版上（命令进队列前先把图放进缓存，
  *     传命令之前先传图）。断网时一样：排上队，联网自动交。
  */
@@ -10,9 +10,12 @@ import { Button } from "@/components/ui/Button";
 import { SelectField, Tag, TextArea, TextField } from "@/components/app/bits";
 import { guessPlace, nameContext, projectFacts } from "@/domain/audit/check";
 import { parseName, type ParsedName } from "@/domain/audit/names";
+import { SplitEditor, useSplitStart, type SplitDraft } from "@/components/app/handoff";
 import type { Id } from "@/domain/model";
-import { questFor, type Quest } from "@/domain/queries";
+import { questFor, sizeLabel, type Quest } from "@/domain/queries";
 import { memoryReadModel } from "@/domain/readmodel";
+import { uc } from "@/domain/text";
+import { useArtwork } from "@/lib/files/ArtworkProvider";
 import { U, useI18n } from "@/i18n/I18n";
 import { readOne } from "@/lib/audit/intake";
 import { useFiles } from "@/lib/files/FilesProvider";
@@ -67,7 +70,10 @@ export function SubmitPage() {
   const { world, me, dispatch, notify } = useGuild();
   const server = useServer();
   const files = useFiles();
-  const { L, f, pt, err } = useI18n();
+  const { L, f, pt, err, say } = useI18n();
+  const art = useArtwork();
+  const [original, setOriginal] = useState(true);
+  const [split, setSplit] = useState<SplitDraft[] | null>(null);
   const route = useRoute();
   const quests = useMemo(() => questFor(world, me.id).filter((q) => q.view.task.status === "claimed" || q.view.task.status === "returned"), [world, me.id]);
   const [taskId, setTaskId] = useState<Id | null>((route.segments[1] as Id | undefined) ?? null);
@@ -80,6 +86,10 @@ export function SubmitPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const start = useSplitStart(quest?.view.project.id ?? "");
+  const deliver = quest?.view.project.handoff === "deliver";
+  const splits = deliver && quest?.view.stage.templateKey === "storyboard";
+  const fits = !!read && art.remote && (art.max === null || read.file.size <= art.max);
 
   useEffect(() => {
     if (quest) setFileName(quest.indicator.deliver.fileName);
@@ -145,7 +155,8 @@ export function SubmitPage() {
     setError(null);
     const label = pt(quest.view.labelP);
     const v = `v${String(quest.indicator.deliver.version).padStart(2, "0")}`;
-    const r = dispatch("task.submit", { taskId: quest.view.task.id, links, note, fileName }, { quiet: true });
+    const rows = splits ? (split ?? start).filter((x) => x.scene.trim() && x.cuts.trim()).map((x) => ({ scene: x.scene.trim(), cuts: Number(x.cuts) })) : [];
+    const r = dispatch("task.submit", { taskId: quest.view.task.id, links, note, fileName, ...(rows.length ? { split: rows } : {}) }, { quiet: true });
     if (!r.ok) {
       setBusy(false);
       setError(err(r.error));
@@ -162,8 +173,16 @@ export function SubmitPage() {
         [{ sha: t.sha, bytes: t.bytes, mime: t.mime }]
       );
     }
+    if (read && original && fits && submissionId) {
+      // 不等它传完：进度和「再传一次」在任务单上
+      void files.addFiles([read.file], { subjectType: "submission", subjectId: submissionId }).then(async (rep) => {
+        const s = await art.send([...rep.fileIds, ...rep.existing]);
+        if (s.failed[0]) notify(say((d) => d.handoff.uploadProblem, { name: uc(s.failed[0].name), why: s.failed[0].why }), "Error");
+        else if (s.sent) notify(f(L.handoff.uploadedOk, { n: s.sent }));
+      });
+    }
     setBusy(false);
-    notify(f(server?.status.online === false ? L.h5.queued : L.h5.submitted, { label, v }));
+    notify(f(server?.status.online === false ? L.h5.queued : deliver ? L.handoff.submitted : L.h5.submitted, { label, v }));
     navigate("/tasks");
   };
 
@@ -201,7 +220,7 @@ export function SubmitPage() {
             ref={input}
             type="file"
             hidden
-            accept=".clip,image/*"
+            accept=".clip,.psd,.pdf,.zip,image/*,video/*"
             onChange={(e) => {
               const file = e.target.files?.[0];
               if (file) void pick(file);
@@ -245,6 +264,17 @@ export function SubmitPage() {
             </div>
           </div>
         ) : null}
+        {read && art.remote && art.max !== 0 ? (
+          fits ? (
+            <label className="check-row">
+              <input type="checkbox" checked={original} onChange={(e) => setOriginal(e.target.checked)} data-testid="h5-original" />
+              <span>{f(L.handoff.original, { size: sizeLabel(read.file.size) })}</span>
+            </label>
+          ) : (
+            <p className="label">{f(L.handoff.tooBig, { size: sizeLabel(read.file.size), n: Math.floor(art.max! / 1024 ** 2) })}</p>
+          )
+        ) : null}
+        {splits ? <SplitEditor value={split ?? start} onChange={setSplit} /> : null}
         <TextField label={L.h5.links} type="url" inputMode="url" placeholder={L.h5.linkPlaceholder} value={link} onChange={(e) => setLink(e.target.value)} data-testid="h5-link" />
         <TextArea label={L.h5.note} placeholder={L.h5.notePlaceholder} value={note} onChange={(e) => setNote(e.target.value)} data-testid="h5-note" />
         <TextField label={L.h5.fileName} value={fileName} onChange={(e) => setFileName(e.target.value)} data-testid="h5-filename" />

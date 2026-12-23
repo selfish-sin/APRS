@@ -11,6 +11,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { TaskPill } from "@/components/app/handoff";
 import { Empty, MemberAvatar, SelectField, Tag, TextField } from "@/components/app/bits";
 import { ExtrasList, PublishForm } from "@/components/app/flex";
 import { Pop } from "@/components/app/popover";
@@ -774,7 +775,7 @@ function DispatchRow({ v, admin, picked, onPick, onExtend }: { v: StageTaskView;
         {t.redo ? <Tag tone="warning">{L.stagePage.redoTag}</Tag> : null}
       </span>
       <span className="disp-status">
-        <StatusPill Status={t.status} />
+        <TaskPill task={t} />
       </span>
       <span className="disp-who">{who}</span>
       <span className="disp-ver label num">{v.view.versionTag ?? "—"}</span>

@@ -10,7 +10,8 @@ import { Drawer } from "@/components/ui/Drawer";
 import { Empty, SelectField, Tag, TextField, copyText } from "@/components/app/bits";
 import type { DomainError } from "@/domain/commands";
 import { ROLE, type Id, type MemberRow, type Role } from "@/domain/model";
-import { members as membersOf, projects as projectsOf } from "@/domain/queries";
+import { members as membersOf, projects as projectsOf, sizeLabel } from "@/domain/queries";
+import { useArtwork } from "@/lib/files/ArtworkProvider";
 import { U, useI18n } from "@/i18n/I18n";
 import { navigate, useRoute } from "@/lib/router";
 import { wireToDomain, type GroupView, type InviteView } from "@/lib/server/api";
@@ -185,6 +186,76 @@ export function InvitesTab() {
         ) : null}
       </section>
     </div>
+  );
+}
+
+/** 服务器上的画稿（SPEC §31.4）：用了多少、谁传的什么，能清掉。 */
+export function ArtworkTab() {
+  const { world, notify } = useGuild();
+  const { L, f, dateTime } = useI18n();
+  const art = useArtwork();
+  const [asking, setAsking] = useState<{ sha: string; name: string } | null>(null);
+  const { refresh } = art;
+  useEffect(() => refresh(), [refresh]);
+  // 同一个文件挂在几处只列一次（服务器上也只有一份）
+  const rows = Object.values(world.files)
+    .filter((x) => art.onServer.has(x.sha256))
+    .sort((a, b) => (a.at < b.at ? 1 : -1))
+    .filter((x, i, xs) => xs.findIndex((y) => y.sha256 === x.sha256) === i);
+  return (
+    <section className="card" data-testid="artwork-store">
+      <div className="card-head">
+        <div className="title-row">
+          <h2 className="t-heading-18">
+            <Icon of="artwork" className="h-icon" />
+            {L.handoff.storeTitle}
+          </h2>
+          <Hint>{L.handoff.storeLead}</Hint>
+        </div>
+        {art.usage ? <span className="label num">{f(L.handoff.storeUsed, { used: sizeLabel(art.usage.used), total: sizeLabel(art.usage.total) })}</span> : null}
+      </div>
+      {rows.length ? (
+        <ul className="list">
+          {rows.map((x) => (
+            <li key={x.sha256}>
+              <div className="list-main">
+                <span className="break">
+                  <U>{x.name}</U>
+                </span>
+                <span className="label">
+                  {sizeLabel(x.size)} · <U>{world.members[x.byMemberId]?.nickname ?? "—"}</U> · {dateTime(x.at)}
+                </span>
+              </div>
+              <Button Label={L.handoff.storeRemove} Size="Small" Style="Ghost" onClick={() => setAsking({ sha: x.sha256, name: x.name })} data-testid="artwork-remove" />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty>{L.handoff.storeEmpty}</Empty>
+      )}
+      {asking ? (
+        <Drawer
+          Type="Dialog"
+          Title={f(L.handoff.storeRemoveTitle, { name: asking.name })}
+          Body={L.handoff.storeRemoveBody}
+          open
+          onClose={() => setAsking(null)}
+          actions={
+            <>
+              <Button Label={L.handoff.cancel} Style="Secondary" onClick={() => setAsking(null)} />
+              <Button
+                Label={L.handoff.storeRemove}
+                onClick={() => {
+                  setAsking(null);
+                  void art.remove(asking.sha).then((r) => (r.ok ? notify(L.handoff.storeRemoved, "Neutral") : notify(r.why, "Error")));
+                }}
+                data-testid="artwork-remove-confirm"
+              />
+            </>
+          }
+        />
+      ) : null}
+    </section>
   );
 }
 

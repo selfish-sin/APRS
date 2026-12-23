@@ -7,11 +7,12 @@ import { StatusPill } from "@/components/ui/StatusPill";
 import { Empty, Level, MemberAvatar, Stat, XpBar } from "@/components/app/bits";
 import { MiniQuest, QuestCard } from "@/components/app/quest";
 import { InboxCard } from "@/components/app/inbox";
+import { BountyBoard, DeliveredCard } from "@/components/app/handoff";
 import { isReviewer } from "@/domain/commands/core";
 import { formatPoints } from "@/domain/labels";
 import { U, useI18n } from "@/i18n/I18n";
 import type { Id } from "@/domain/model";
-import { enrollmentsOf, feedOf, growthOf, pendingReviewCount, questFor, reviewQueue, taskViewById, todayOf } from "@/domain/queries";
+import { deliveryQueue, enrollmentsOf, feedOf, growthOf, pendingReviewCount, questFor, reviewQueue, taskViewById, todayOf } from "@/domain/queries";
 import { Link, useRoute } from "@/lib/router";
 import { useGuild } from "@/lib/store";
 
@@ -29,6 +30,7 @@ export function HallPage() {
   const current = quests.find((q) => q.view.task.id === picked) ?? quests[0] ?? null;
   const canReview = isReviewer(me);
   const myQueue = canReview ? reviewQueue(world, me.id).length : 0;
+  const myChecks = canReview ? deliveryQueue(world, me.id).length : 0;
   const inHand = quests.filter((q) => q.view.task.status === "claimed" || q.view.task.status === "returned");
   const waiting = quests.filter((q) => q.view.task.status === "submitted");
 
@@ -60,7 +62,7 @@ export function HallPage() {
           {canReview ? (
             <Link to="/review" className="ui-button" data-style="Secondary" data-size="Medium">
               <Icon of="eye" />
-              {f(L.hall.reviewDesk, { n: myQueue })}
+              {f(L.hall.reviewDesk, { n: myQueue + myChecks })}
             </Link>
           ) : null}
           <Link to="/enroll" className="ui-button" data-style={enrolled ? "Secondary" : "Accent"} data-size="Medium" data-testid="hall-enroll">
@@ -143,6 +145,8 @@ export function HallPage() {
             </section>
           ) : null}
 
+          <DeliveredCard />
+          <BountyBoard onTaken={goFix} />
           <InboxCard onGoFix={goFix} />
         </div>
 

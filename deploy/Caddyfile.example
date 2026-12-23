@@ -7,8 +7,20 @@
 arps.example.com {
 	encode gzip
 	# 上传缩略图最大 512 KB，一批命令最大 4 MB：留一点余量
-	request_body {
+	@rest not path /api/artwork/*
+	request_body @rest {
 		max_size 8MB
+	}
+	# 上层画稿的原文件（SPEC §31.4）：比 .env 里的 ARTWORK_MAX_MB 大一点；传得久，等一小时
+	@artwork path /api/artwork/*
+	request_body @artwork {
+		max_size 210MB
+	}
+	reverse_proxy @artwork 127.0.0.1:8787 {
+		transport http {
+			read_timeout 1h
+			write_timeout 1h
+		}
 	}
 	reverse_proxy 127.0.0.1:8787 {
 		# 长轮询（/api/wait）最多挂 25 秒

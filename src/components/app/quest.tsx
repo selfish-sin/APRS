@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/icons";
 import { useState } from "react";
 import { LinksEditor, emptyLink, type LinkDraft } from "./links";
 import { DropZone } from "@/components/library/intake";
-import { submissionLinks } from "@/domain/queries";
+import { filesOn, sizeLabel, submissionLinks, taskPrice } from "@/domain/queries";
 import { useFiles } from "@/lib/files/FilesProvider";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
@@ -14,6 +14,7 @@ import { StatusPill } from "@/components/ui/StatusPill";
 import { formatPoints } from "@/domain/labels";
 import { hoursOf, taskRate } from "@/domain/rules";
 import { stageText } from "@/domain/templates";
+import { uc } from "@/domain/text";
 import { Joined, U, useI18n } from "@/i18n/I18n";
 import type { Id } from "@/domain/model";
 import { members as membersOf, type Quest } from "@/domain/queries";
@@ -23,12 +24,14 @@ import { SelectField, TextArea, TextField, copyText } from "./bits";
 import { LogWorkDialog } from "./work";
 import { SpecialStrip } from "./special";
 import { QuestFiles } from "./localFiles";
+import { ArtworkFile, SplitEditor, TaskPill, UpstreamArtwork, useSplitStart, type SplitDraft } from "./handoff";
+import { useArtwork } from "@/lib/files/ArtworkProvider";
 
 /** onSubmit：点「交」时不开这里的对话框，交给调用方（手机 H5 去「交一版」页）。 */
 export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, onSubmit }: { quest: Quest; eyebrow?: string; showCutLink?: boolean; actions?: boolean; onSubmit?: () => void }) {
   const { view, indicator } = quest;
   const { task, stage, project, cut } = view;
-  const { notify, me } = useGuild();
+  const { notify, me, world } = useGuild();
   const { L, f, r: rich, ph, pt, lang, countdown: cd, num, tag, unit: unitOf, dateTime } = useI18n();
   const countdown = quest.remainingMs === null ? null : cd(quest.remainingMs);
   const st = stageText(project.group, stage, lang);
@@ -38,14 +41,18 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
   const unit = unitOf(stage.unit, project.group, task.workload);
   const fixed = !!task.extra && task.extra.fixedPoints !== null && !task.workload;
   const hours = hoursOf(taskRate(stage, task), task.workload);
-  const uc = (custom: boolean, text: string) => (custom ? <U>{text}</U> : text);
+  const own = (custom: boolean, text: string) => (custom ? <U>{text}</U> : text);
+  const price = taskPrice(world, task);
+  const mine = task.assigneeId === me.id;
+  // 刚交的那一版附的画稿：传没传上去、能不能再传，在这里看
+  const sent = mine && view.latest ? filesOn(world, "submission", view.latest.id) : [];
   return (
     <article className="quest" aria-label={f(L.quest.aria, { title: pt(view.titleP) })} data-testid="quest-card">
       <div className="quest-eyebrow">
         <span>
           {eyebrow ?? L.quest.current} · <U>{project.name}</U>
         </span>
-        <StatusPill Status={task.status} Label={task.status === "submitted" && view.versionTag ? f(L.quest.inReviewV, { v: view.versionTag }) : undefined} />
+        {task.status === "submitted" && view.versionTag ? <StatusPill Status={task.status} Label={f(L.quest.inReviewV, { v: view.versionTag })} /> : <TaskPill task={task} />}
       </div>
       <div className="quest-main">
         <div className="stack" data-gap="small">
@@ -77,7 +84,7 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
           </div>
         </div>
       </div>
-      <div className="quest-stats">
+      <div className="quest-stats" data-money={price ? "yes" : undefined}>
         <div className="quest-stat">
           <span>
             <Icon of="layers" size={14} />
@@ -99,11 +106,32 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
           </span>
           <b>{f(L.quest.rewardPoints, { p: formatPoints(quest.reward, true) })}</b>
         </div>
+        {price ? (
+          <div className="quest-stat" data-kind="money" data-testid="quest-price">
+            <span>
+              <Icon of="tag" size={14} />
+              {L.money.reward}
+            </span>
+            <b>{price.text}</b>
+          </div>
+        ) : null}
       </div>
 
       <SpecialStrip projectId={view.project.id} cutId={view.cut?.id ?? null} />
 
-      {actions && task.assigneeId === me.id ? <QuestFiles taskId={task.id} /> : null}
+      {task.status === "locked" && task.pulled ? <p className="quest-sub">{L.handoff.heldLine}</p> : null}
+
+      <UpstreamArtwork task={task} canReceive={actions && mine && inHand} />
+
+      {sent.length ? (
+        <section className="quest-art" aria-label={L.quest.attachments} data-testid="quest-sent">
+          {sent.map((x) => (
+            <ArtworkFile key={x.id} file={x} />
+          ))}
+        </section>
+      ) : null}
+
+      {actions && mine ? <QuestFiles taskId={task.id} /> : null}
 
       {quest.lastReturn ? (
         <ul className="quest-notes" aria-label={L.quest.returnNotes}>
@@ -143,7 +171,7 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
             {L.quest.receive}
           </dt>
           <dd>
-            <span>{uc(st.uc.receive, st.receive)}</span>
+            <span>{own(st.uc.receive, st.receive)}</span>
             {indicator.receive.from.map((src) =>
               src.tasks.slice(0, 4).map((t) => (
                 <span key={t.task.id} className="quest-sub">
@@ -201,9 +229,9 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
             {L.quest.deliver}
           </dt>
           <dd>
-            <span>{uc(st.uc.deliver, st.deliver)}</span>
+            <span>{own(st.uc.deliver, st.deliver)}</span>
             <span className="quest-sub">
-              {rich(L.quest.handTo, { to: uc(st.uc.handTo, st.handTo) })}
+              {rich(L.quest.handTo, { to: own(st.uc.handTo, st.handTo) })}
               {indicator.reviewer ? rich(L.quest.reviewerIs, { name: <U>{indicator.reviewer.nickname}</U> }) : ""}
             </span>
           </dd>
@@ -234,8 +262,13 @@ export function QuestCard({ quest, eyebrow, showCutLink = true, actions = true, 
 
 export function SubmitDialog({ quest, onClose }: { quest: Quest; onClose: () => void }) {
   const { dispatch, notify } = useGuild();
-  const { L, f, pt, err } = useI18n();
+  const { L, f, pt, err, say } = useI18n();
   const files = useFiles();
+  const art = useArtwork();
+  const deliver = quest.view.project.handoff === "deliver";
+  const splits = deliver && quest.view.stage.templateKey === "storyboard";
+  const start = useSplitStart(quest.view.project.id);
+  const [split, setSplit] = useState<SplitDraft[]>(start);
   const [attached, setAttached] = useState<File[]>([]);
   const [links, setLinks] = useState<LinkDraft[]>(() => {
     const prev = quest.view.latest ? submissionLinks(quest.view.latest) : [];
@@ -245,7 +278,8 @@ export function SubmitDialog({ quest, onClose }: { quest: Quest; onClose: () => 
   const [fileName, setFileName] = useState(quest.indicator.deliver.fileName);
   const [error, setError] = useState<string | null>(null);
   const submit = () => {
-    const r = dispatch("task.submit", { taskId: quest.view.task.id, links: links.map((l) => ({ url: l.url, name: l.name || null, kind: l.kind || null })), note, fileName }, { quiet: true });
+    const rows = splits ? split.filter((x) => x.scene.trim() && x.cuts.trim()).map((x) => ({ scene: x.scene.trim(), cuts: Number(x.cuts) })) : [];
+    const r = dispatch("task.submit", { taskId: quest.view.task.id, links: links.map((l) => ({ url: l.url, name: l.name || null, kind: l.kind || null })), note, fileName, ...(rows.length ? { split: rows } : {}) }, { quiet: true });
     if (!r.ok) {
       setError(err(r.error));
       return;
@@ -257,15 +291,20 @@ export function SubmitDialog({ quest, onClose }: { quest: Quest; onClose: () => 
       // 附的截图 / 胶片预览挂在这一版上。
       void files.addFiles(attached, { subjectType: "submission", subjectId: submissionId }).then((rep) => {
         if (rep.errors.length) notify(f(L.quest.submittedFileError, { ...params, why: pt(rep.errors[0]) }), "Error");
-        else notify(f(L.quest.submittedFiles, { ...params, n: rep.fileIds.length + rep.existing.length }));
+        else notify(f(deliver ? L.handoff.submittedFiles : L.quest.submittedFiles, { ...params, n: rep.fileIds.length + rep.existing.length }));
+        // 有服务器：把原文件传上去，下一环节签收以后能下载。进度和「再传一次」在任务单上
+        void art.send([...rep.fileIds, ...rep.existing]).then((s) => {
+          if (s.failed[0]) notify(say((d) => d.handoff.uploadProblem, { name: uc(s.failed[0].name), why: s.failed[0].why }), "Error");
+          else if (s.sent) notify(f(L.handoff.uploadedOk, { n: s.sent }));
+        });
       });
-    } else notify(f(L.quest.submitted, params));
+    } else notify(f(deliver ? L.handoff.submitted : L.quest.submitted, params));
   };
   return (
     <Drawer
       Type="Dialog"
       Title={f(L.quest.submitTitle, { label: pt(quest.view.labelP) })}
-      Body={f(L.quest.submitBody, { v: `v${String(quest.indicator.deliver.version).padStart(2, "0")}` })}
+      Body={f(deliver ? L.handoff.submitBody : L.handoff.submitBodyReview, { v: `v${String(quest.indicator.deliver.version).padStart(2, "0")}` })}
       open
       onClose={onClose}
       actions={
@@ -284,14 +323,15 @@ export function SubmitDialog({ quest, onClose }: { quest: Quest; onClose: () => 
         }}
       >
         <LinksEditor value={links} onChange={setLinks} />
-        <TextArea label={L.quest.note} placeholder={L.quest.notePlaceholder} value={note} onChange={(e) => setNote(e.target.value)} hint={L.quest.noteHint} />
+        <TextArea label={L.quest.note} placeholder={L.quest.notePlaceholder} value={note} onChange={(e) => setNote(e.target.value)} hint={L.handoff.noteHint} />
+        {splits ? <SplitEditor value={split} onChange={setSplit} /> : null}
         <TextField label={L.quest.fileName} value={fileName} onChange={(e) => setFileName(e.target.value)} hint={L.quest.fileNameHint} />
-        <DropZone testId="submit-drop" hint={L.quest.dropHint} onFiles={(fs) => setAttached((xs) => [...xs, ...fs])} />
+        <DropZone testId="submit-drop" hint={art.remote && art.max ? f(L.handoff.dropServer, { n: Math.floor(art.max / 1024 ** 2) }) : L.handoff.drop} onFiles={(fs) => setAttached((xs) => [...xs, ...fs])} />
         {attached.length ? (
           <div className="attach-row" aria-label={L.quest.attachments}>
             {attached.map((file, i) => (
               <span key={i} className="attach-chip" data-testid="submit-attached">
-                <span className="break">{file.name ? <U>{file.name}</U> : L.quest.pastedShot}</span>
+                <span className="break">{file.name ? <U>{file.name}</U> : L.quest.pastedShot} · {sizeLabel(file.size)}</span>
                 <button type="button" className="inline-link" aria-label={f(L.quest.unattach, { name: file.name })} onClick={() => setAttached((xs) => xs.filter((_, j) => j !== i))}>
                   ✕
                 </button>
@@ -408,7 +448,7 @@ export function MiniQuest({ quest, selected, onSelect }: { quest: Quest; selecte
           <U>{quest.view.project.name}</U> · {quest.remainingMs !== null ? countdown(quest.remainingMs).text : L.quest.waitingReview}
         </span>
       </div>
-      <StatusPill Status={quest.view.task.status} />
+      <TaskPill task={quest.view.task} />
     </button>
   );
 }

@@ -14,6 +14,20 @@ server {
 
     client_max_body_size 8m;
 
+    # 画稿原文件（2.0）：一份最多 200 MB（.env 的 ARTWORK_MAX_MB），边收边写，不在 nginx 里先攒一份
+    location /api/artwork/ {
+        proxy_pass http://127.0.0.1:8787;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 210m;
+        proxy_request_buffering off;
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+
     location / {
         proxy_pass http://127.0.0.1:8787;
         proxy_http_version 1.1;

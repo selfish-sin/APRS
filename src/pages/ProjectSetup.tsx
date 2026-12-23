@@ -12,10 +12,11 @@ import { Icon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { HandoffPicker, MoneyFields, TaskPill } from "@/components/app/handoff";
 import { Empty, SelectField, Tag, TextField } from "@/components/app/bits";
 import { LinkList } from "@/components/app/links";
 import { FileImage } from "@/components/library/tiles";
-import { GROUP, PHASE, type CutRow, type Group, type Id, type ProjectRow, type StageRow, type TaskRow } from "@/domain/model";
+import { GROUP, PHASE, type Currency, type CutRow, type Group, type Handoff, type Id, type ProjectRow, type StageRow, type TaskRow } from "@/domain/model";
 import { PROJECT_TEMPLATES, PROJECT_TEMPLATE_KEYS, type ProjectTemplateKey } from "@/domain/positions";
 import { cutsOf, filesOn, startPreview, memberById, projectTimeline, reviewsOf, stagesOf, submissionsOf, taskView, tasksOf, todayOf } from "@/domain/queries";
 import { plannedStages } from "@/domain/pipeline";
@@ -40,9 +41,12 @@ export function NewProjectForm() {
   const [code, setCode] = useState("");
   const [startOn, setStartOn] = useState(today);
   const [planEndOn, setPlanEndOn] = useState(addDays(today, 7 * 12));
+  const [handoff, setHandoff] = useState<Handoff>("deliver");
+  const [currency, setCurrency] = useState<Currency>("CNY");
+  const [budget, setBudget] = useState("");
   const [error, setError] = useState<string | null>(null);
   const create = () => {
-    const r = dispatch("project.draft", { template, name, code, startOn, planEndOn, group: template === "blank" ? group : undefined }, { quiet: true });
+    const r = dispatch("project.draft", { template, name, code, startOn, planEndOn, group: template === "blank" ? group : undefined, handoff, currency, budget: budget.trim() ? Number(budget) : null }, { quiet: true });
     if (!r.ok) {
       setError(err(r.error));
       return;
@@ -86,6 +90,8 @@ export function NewProjectForm() {
         <TextField label={L.zero.startOn} type="date" value={startOn} onChange={(e) => setStartOn(e.target.value)} />
         <TextField label={L.zero.planEndOn} type="date" value={planEndOn} onChange={(e) => setPlanEndOn(e.target.value)} />
       </div>
+      <HandoffPicker value={handoff} onChange={setHandoff} />
+      <MoneyFields currency={currency} budget={budget} onCurrency={setCurrency} onBudget={setBudget} />
       {error ? (
         <p className="error-text" role="alert">
           {error}
@@ -543,7 +549,7 @@ function AcceptRow({ task }: { task: TaskRow }) {
     <li style={{ flexDirection: "column", alignItems: "stretch" }} data-testid="accept-row">
       <div className="row" data-justify="between">
         <span className="t-body-14m">{ph(v.labelP)}</span>
-        <StatusPill Status={task.status} />
+        <TaskPill task={task} />
       </div>
       {last ? (
         <>

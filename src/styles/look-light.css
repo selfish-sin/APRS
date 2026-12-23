@@ -1,0 +1,96 @@
+/* ==========================================================================
+   淡色配色（默认）。界面只有一套，这里只换颜色变量；圆角、间距、字号、布局都不动（DESIGN.md §9 · SPEC §31.5）。
+   ARPS 原来的配色 = tokens.css 里的值。<html data-look="light|arps">，由 src/lib/look.tsx 写。
+   ========================================================================== */
+
+:root[data-look="light"] {
+  --color-canvas: #fbfbfc;
+  --color-canvas-khaki: #eceef1;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f2f3f5;
+  --color-surface-inverse: #28292c;
+  --color-surface-inverse-hover: #3d3f44;
+
+  --color-accent-sky: #eaf3fa;
+  --color-accent-mint: #d9f0e2;
+  --color-accent-peach: #fff1e7;
+  --color-accent-lilac: #f1eefb;
+  --color-accent-yellow: #ffedc4;
+  --color-accent-pink: #fdeee9;
+  --color-accent-sand: #fbe6d6;
+  --color-accent-sky-card: #eef5fa;
+  --color-accent-sage: #d9a98a;
+  --color-accent-sage-strong: #ad5727;
+  --color-accent-sage-hover: #94481e;
+
+  --avatar-peach: #fbe3d3;
+  --avatar-lilac: #ebe6f9;
+  --avatar-sand: #f7ead6;
+  --avatar-sage: #e2f0e8;
+  --avatar-slate: #e4eaf0;
+
+  --color-text-primary: #28292c;
+  --color-text-secondary: #5c5f66;
+  --color-text-disabled: #9699a1;
+  --color-text-label: #63666d;
+  --color-text-nav: #63666d;
+  --color-text-on-inverse: #fbfbfc;
+  --color-text-on-inverse-secondary: rgba(251, 251, 252, 0.7);
+
+  --color-border-subtle: rgba(34, 36, 40, 0.085);
+  --color-border-strong: rgba(34, 36, 40, 0.17);
+  --color-border-on-inverse: rgba(251, 251, 252, 0.16);
+
+  --color-status-success: #35694c;
+  --color-status-success-bg: #eaf6ef;
+  --color-status-warning: #80560f;
+  --color-status-warning-bg: #fff3df;
+  --color-status-danger: #a3412d;
+  --color-status-danger-bg: #fdeee9;
+  --color-status-info: #386888;
+  --color-status-info-bg: #eaf3fa;
+
+  --color-tone-sky-bg: #eaf3fa;
+  --color-tone-sky-fg: #35627f;
+  --color-tone-mint-bg: #eaf6ef;
+  --color-tone-mint-fg: #35694c;
+  --color-tone-peach-bg: #fff1e7;
+  --color-tone-peach-fg: #9c4c20;
+  --color-tone-lilac-bg: #f1eefb;
+  --color-tone-lilac-fg: #5f4f96;
+  --color-tone-stone-bg: #eceef1;
+  --color-tone-stone-fg: #505258;
+
+  --color-workflow-edge: rgba(34, 36, 40, 0.26);
+  --color-workflow-edge-active: #28292c;
+  --color-workflow-grid: rgba(34, 36, 40, 0.08);
+}
+
+/* 任务单：同一张卡、同一套排法，底色从黑换成浅橙。 */
+:root[data-look="light"] .quest {
+  --color-surface-inverse: #fff1e7;
+  --color-surface-inverse-hover: #ffe5d3;
+  --color-text-on-inverse: #28292c;
+  --color-text-on-inverse-secondary: #6a5548;
+  --color-border-on-inverse: rgba(173, 87, 39, 0.22);
+  --color-accent-mint: #9c4c20;
+  --color-accent-peach: #9c4c20;
+}
+
+/* 任务单里开出来的对话框不是任务单的一部分：用回整页的颜色。 */
+:root[data-look="light"] .quest .ui-scrim,
+:root[data-look="light"] .quest .ui-drawer,
+:root[data-look="light"] .quest .ui-dialog-card {
+  --color-surface-inverse: #28292c;
+  --color-surface-inverse-hover: #3d3f44;
+  --color-text-on-inverse: #fbfbfc;
+  --color-text-on-inverse-secondary: rgba(251, 251, 252, 0.7);
+  --color-border-on-inverse: rgba(251, 251, 252, 0.16);
+  --color-accent-mint: #d9f0e2;
+  --color-accent-peach: #fff1e7;
+}
+
+/* 橙底上的字一直是白的（任务单里「黑底上的字」换成了深色，按钮不跟着换）。 */
+:root[data-look="light"] .quest .ui-button[data-style="Accent"] {
+  color: var(--color-surface);
+}

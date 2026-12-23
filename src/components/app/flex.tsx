@@ -5,6 +5,7 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { TaskPill } from "./handoff";
 import { isAdmin, isReviewer } from "@/domain/commands/core";
 import { U, useI18n } from "@/i18n/I18n";
 import { EXTRA_KIND, type ExtraKind, type Group, type Id, type StageRow, type TaskRow } from "@/domain/model";
@@ -171,6 +172,7 @@ export function PublishForm({ stage, onDone }: { stage: StageRow; onDone?: () =>
   const [workload, setWorkload] = useState("1");
   const [points, setPoints] = useState("3");
   const [hours, setHours] = useState("24");
+  const [price, setPrice] = useState("");
   const [assignee, setAssignee] = useState("");
   const [reviewer, setReviewer] = useState(stage.reviewerId ?? "");
   const [blocking, setBlocking] = useState(false);
@@ -192,6 +194,7 @@ export function PublishForm({ stage, onDone }: { stage: StageRow; onDone?: () =>
         workload: mode === "workload" ? Number(workload) : null,
         fixedPoints: mode === "points" ? Number(points) : null,
         deadlineHours: hours ? Number(hours) : null,
+        ...(isAdmin(me) && price.trim() ? { fixedPrice: Number(price) } : {}),
         assigneeId: assignee || null,
         reviewerId: reviewer || null,
         fileIds,
@@ -207,6 +210,7 @@ export function PublishForm({ stage, onDone }: { stage: StageRow; onDone?: () =>
     const kindText = L.labels.extraKind[kind];
     notify(assignee ? f(L.flex.published, { kind: kindText, title, name: memberById(world, assignee)?.nickname ?? "" }) : f(L.flex.publishedOpen, { kind: kindText, title }));
     setTitle("");
+    setPrice("");
     setDescription("");
     setCutIds([]);
     setFileIds([]);
@@ -260,6 +264,7 @@ export function PublishForm({ stage, onDone }: { stage: StageRow; onDone?: () =>
           <TextField label={L.flex.fixedPoints} type="number" step="0.5" min={0} value={points} onChange={(e) => setPoints(e.target.value)} data-testid="publish-points" />
         )}
         <TextField label={L.flex.hours} type="number" min={1} value={hours} onChange={(e) => setHours(e.target.value)} data-testid="publish-hours" />
+        {isAdmin(me) ? <TextField label={L.money.fixedPrice} type="number" step="0.01" min={0} value={price} onChange={(e) => setPrice(e.target.value)} data-testid="publish-price" /> : null}
         <SelectField label={L.flex.assignTo} value={assignee} onChange={(e) => setAssignee(e.target.value)} data-testid="publish-assignee">
           <option value="">{L.flex.openToClaim}</option>
           {members(world).map((m) => (
@@ -346,7 +351,7 @@ function ExtraItem({ task }: { task: TaskRow }) {
         <span className="t-body-14m break">
           <U>{task.extra.title}</U>
         </span>
-        <StatusPill Status={task.status} />
+        <TaskPill task={task} />
         {task.extra.blocking ? <Tag tone="warning">{L.flex.waitsTag}</Tag> : null}
       </div>
       <span className="label break">

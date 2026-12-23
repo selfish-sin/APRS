@@ -13,6 +13,8 @@ import { emptyWorldState } from "@/domain/model";
 import { theWorld } from "@/domain/queries";
 import { I18nProvider, LangSwitch, U, useI18n } from "@/i18n/I18n";
 import { FilesProvider, RemoteFilesContext, type RemoteFiles } from "@/lib/files/FilesProvider";
+import { ArtworkProvider } from "@/lib/files/ArtworkProvider";
+import { LookSwitch } from "@/lib/look";
 import { Link, navigate, useRoute, useScrollTopOnRoute } from "@/lib/router";
 import { ProblemSender } from "@/lib/link/ProblemSender";
 import { ServerStoreProvider, useServer, type Boot, type ServerBoot } from "@/lib/server/ServerStore";
@@ -90,12 +92,31 @@ function H5Routes() {
   let page: ReactNode;
   if (first === "submit") page = <SubmitPage />;
   else if (first === "notes") page = <NotesPage />;
-  else if (first === "me") page = <AccountCard />;
+  else if (first === "me") page = <MePage />;
   else page = <TasksPage />;
   return (
     <H5Shell>
       <ErrorBoundary resetKey={route.path}>{page}</ErrorBoundary>
     </H5Shell>
+  );
+}
+
+/** 我的：登录和设备 + 外观（手机顶上放不下，收在这里）。 */
+function MePage() {
+  const { L } = useI18n();
+  return (
+    <div className="stack">
+      <AccountCard />
+      <section className="card" aria-label={L.nav.look}>
+        <div className="row" data-justify="between">
+          <h2 className="t-heading-18">
+            <Icon of="sliders" className="h-icon" />
+            {L.nav.look}
+          </h2>
+          <LookSwitch />
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -130,7 +151,9 @@ function H5Server({ boot }: { boot: ServerBoot }) {
       <I18nProvider>
         <RemoteFilesContext.Provider value={remote}>
           <FilesProvider>
-            <H5Routes />
+            <ArtworkProvider>
+              <H5Routes />
+            </ArtworkProvider>
             <ProblemSender />
             <Toasts />
           </FilesProvider>

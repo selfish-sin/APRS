@@ -8,12 +8,14 @@ import { Hint } from "@/components/ui/Hint";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
 import { Empty, MemberAvatar, SelectField, Tag, TextArea, TextField } from "@/components/app/bits";
+import { HandoffPicker, MoneyFields } from "@/components/app/handoff";
 import { FileImage } from "@/components/library/tiles";
 import { isAdmin, isReviewer } from "@/domain/commands/core";
-import { PROJECT_STATUS, type CutRow, type Id, type ProjectRow, type ProjectStatus, type StaffPerson, type StaffPosition } from "@/domain/model";
+import { PROJECT_STATUS, type Currency, type CutRow, type Handoff, type Id, type ProjectRow, type ProjectStatus, type StaffPerson, type StaffPosition } from "@/domain/model";
 import { cutCode } from "@/domain/naming";
 import { POSITION_GROUPS, POSITION_GROUP_LABEL, positionTemplate } from "@/domain/positions";
-import { cutsOf, libraryOf, memberById, members, stagesOf, todayOf, weekOf } from "@/domain/queries";
+import { moneyText } from "@/domain/money";
+import { cutsOf, libraryOf, memberById, members, projectMoney, stagesOf, todayOf, weekOf } from "@/domain/queries";
 import { pipelineOf, positionsInUse, slotTemplate } from "@/domain/pipeline";
 import { groupTemplate, stageTemplate, stageText } from "@/domain/templates";
 import { U, useI18n } from "@/i18n/I18n";
@@ -25,8 +27,8 @@ import { AddCutsForm, AddPositionForm, ArchiveCutDialog, CutEditForm, KeyDateTim
 // 档案页
 // ---------------------------------------------------------------------------
 
-type BlockId = "intro" | "dates" | "structure" | "staff";
-const BLOCK_ICON: Record<BlockId, IconName> = { intro: "contract", dates: "calendar", structure: "film", staff: "people" };
+type BlockId = "intro" | "dates" | "structure" | "staff" | "handoff";
+const BLOCK_ICON: Record<BlockId, IconName> = { intro: "contract", dates: "calendar", structure: "film", staff: "people", handoff: "tag" };
 
 export function ProjectProfile({ project }: { project: ProjectRow }) {
   const { me } = useGuild();
@@ -68,6 +70,7 @@ export function ProjectProfile({ project }: { project: ProjectRow }) {
       </div>
       <div className="profile-col">
         {block("staff", L.zero.staffTitle, missing ? f(L.profile.staffHintMissing, { n: missing }) : L.profile.staffHint, <StaffView project={project} />, <StaffEditor project={project} onSaved={done} onCancel={done} />)}
+        {block("handoff", L.handoff.title, "", <HandoffView project={project} />, <HandoffForm project={project} onSaved={done} onCancel={done} />)}
         {!zero && isReviewer(me) ? (
           <section className="card" data-testid="profile-audit">
             <div className="title-row">
@@ -320,6 +323,66 @@ export function DatesForm({ project, formId, onSaved, onCancel }: { project: Pro
         </button>
       </div>
       <KeyDateTimeline project={live} />
+      <ErrorLine error={error} />
+      <FormFooter onCancel={onCancel} />
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 接稿和钱（SPEC §31）
+// ---------------------------------------------------------------------------
+
+function HandoffView({ project }: { project: ProjectRow }) {
+  const { world, me } = useGuild();
+  const { L } = useI18n();
+  const m = projectMoney(world, project.id);
+  const mode = project.handoff ?? "review";
+  return (
+    <div className="stack" data-gap="small">
+      <div>
+        <span className="t-body-14m">{L.handoff[mode]}</span>
+        <p className="label">{mode === "deliver" ? L.handoff.deliverHint : L.handoff.reviewHint}</p>
+      </div>
+      {m && isAdmin(me) ? (
+        <p className="label">
+          {L.handoff.budget}: {m.budget === null ? L.handoff.noBudget : moneyText(m.budget, m.currency)}
+        </p>
+      ) : null}
+      <div className="form-actions" data-justify="start">
+        <Link to={`/money?project=${project.id}`} className="ui-button" data-style="Secondary" data-size="Small" data-testid="profile-money">
+          <Icon of="tag" />
+          {isAdmin(me) ? L.handoff.prices : L.money.priceTitle}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function HandoffForm({ project, onSaved, onCancel }: { project: ProjectRow; onSaved: () => void; onCancel: () => void }) {
+  const { world, dispatch, notify } = useGuild();
+  const { L, err } = useI18n();
+  const [handoff, setHandoff] = useState<Handoff>(project.handoff ?? "review");
+  const [currency, setCurrency] = useState<Currency>(project.currency ?? "CNY");
+  const [budget, setBudget] = useState(project.budget === null || project.budget === undefined ? "" : String(project.budget));
+  const [error, setError] = useState<string | null>(null);
+  const locked = Object.values(world.payables ?? {}).some((p) => p.projectId === project.id && p.status !== "void");
+  return (
+    <form
+      className="stack"
+      data-gap="small"
+      data-testid="handoff-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const r = dispatch("project.update", { projectId: project.id, handoff, ...(locked ? {} : { currency }), budget: budget.trim() ? Number(budget) : null }, { quiet: true });
+        if (!r.ok) return setError(err(r.error));
+        notify(L.common.saved, "Neutral");
+        onSaved();
+      }}
+    >
+      <HandoffPicker value={handoff} onChange={setHandoff} />
+      <p className="label">{L.handoff.modeSwitched}</p>
+      <MoneyFields currency={currency} budget={budget} locked={locked} onCurrency={setCurrency} onBudget={setBudget} />
       <ErrorLine error={error} />
       <FormFooter onCancel={onCancel} />
     </form>

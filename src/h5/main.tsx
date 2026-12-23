@@ -3,9 +3,11 @@ import { createRoot } from "react-dom/client";
 import { ErrorBoundary } from "@/components/app/ErrorBoundary";
 import { installProblemCapture } from "@/lib/link/problems";
 import { detectBoot } from "@/lib/server/ServerStore";
+import { applyLook } from "@/lib/look";
 import { H5App } from "./H5App";
 import "@/styles/fonts.css";
 import "@/styles/tokens.css";
+import "@/styles/look-light.css";
 import "@/styles/typography.css";
 import "@/components/ui/ui.css";
 import "@/styles/app.css";
@@ -13,6 +15,7 @@ import "@/components/library/library.css";
 import "./h5.css";
 
 installProblemCapture(__APP_VERSION__);
+applyLook();
 
 detectBoot("h5").then((boot) =>
   createRoot(document.getElementById("root")!).render(

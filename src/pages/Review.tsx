@@ -1,6 +1,7 @@
 /**
  * P7 审核台：待审队列（按等待时间）· 打开一版：链接、文件名、上一版的意见 →
  * 通过（选质量 0.5 / 1.0 / 1.2）/ 退回（加意见：层 · 张号 · 标签 · 文字）/ 自修（填新版本链接）后通过。
+ * 「交了就生效」的项目（SPEC §31.2）：稿子已经算数了，在「待复看」里看：没问题 / 打回重做（下游一起收回）。
  */
 import { Icon } from "@/components/ui/icons";
 import { useMemo, useState } from "react";
@@ -18,7 +19,8 @@ import { formatPoints } from "@/domain/labels";
 import { Joined, U, useI18n } from "@/i18n/I18n";
 import type { Id, Quality } from "@/domain/model";
 import { fileNameFor } from "@/domain/naming";
-import { reviewQueue, type ReviewItem } from "@/domain/queries";
+import { deliveryQueue, downstreamOf, reviewQueue, type ReviewItem } from "@/domain/queries";
+import { ArtworkFile, TaskPill } from "@/components/app/handoff";
 import { QUALITY_OPTIONS, RETURN_TAGS, SELF_FIX_HOURS_PER_CUT } from "@/domain/rules";
 import { Link, navigate, useRoute } from "@/lib/router";
 import { useGuild } from "@/lib/store";
@@ -27,12 +29,17 @@ export function ReviewPage() {
   const { world, me } = useGuild();
   const { L, r: rich, ph, waited } = useI18n();
   const route = useRoute();
-  const all = useMemo(() => (isReviewer(me) ? reviewQueue(world, me.id) : []), [world, me]);
+  const reviews = useMemo(() => (isReviewer(me) ? reviewQueue(world, me.id) : []), [world, me]);
+  const deliveries = useMemo(() => (isReviewer(me) ? deliveryQueue(world, me.id) : []), [world, me]);
+  const wanted = route.query.get("task");
+  // 待审 = 审核通过才算的项目；待复看 = 交了就生效的项目。链接点名了哪张就开哪一栏
+  const asked = route.query.get("tab");
+  const tab: "review" | "delivered" = deliveries.some((i) => i.view.task.id === wanted) ? "delivered" : reviews.some((i) => i.view.task.id === wanted) ? "review" : asked === "delivered" || asked === "review" ? asked : !reviews.length && deliveries.length ? "delivered" : "review";
+  const all = tab === "delivered" ? deliveries : reviews;
   const assigned = all.filter((i) => i.reviewerId === me.id);
   // 归我审的 / 全部待审：有指定给我的就先看我的。
   const [scope, setScope] = useState<"mine" | "all">(() => (route.query.get("scope") === "all" || !assigned.length ? "all" : "mine"));
   const queue = scope === "mine" ? assigned : all;
-  const wanted = route.query.get("task");
   // 链接里点名的那一张，就算不在当前这一栏也打开。
   const current = queue.find((i) => i.view.task.id === wanted) ?? all.find((i) => i.view.task.id === wanted) ?? queue[0] ?? null;
   if (!isReviewer(me)) {
@@ -57,7 +64,7 @@ export function ReviewPage() {
             <h1 className="t-title-32">
               {L.review.waiting} <span className="num">{queue.length}</span>
             </h1>
-            <Hint>{L.review.lead}</Hint>
+            <Hint>{tab === "delivered" ? L.handoff.deliveredLead : L.review.lead}</Hint>
           </div>
         </div>
         <div className="page-head-actions">
@@ -75,9 +82,22 @@ export function ReviewPage() {
           </div>
         </div>
       </div>
+      <div className="tabs" role="tablist" aria-label={L.review.title}>
+        {(
+          [
+            ["review", L.handoff.tabReview, "eye", reviews.length],
+            ["delivered", L.handoff.tabDelivered, "send", deliveries.length],
+          ] as const
+        ).map(([k, label, icon, n]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => navigate(`/review?tab=${k}`, { replace: true })} data-testid={`review-tab-${k}`}>
+            <Icon of={icon} />
+            {label} <span className="num">{n}</span>
+          </button>
+        ))}
+      </div>
       {queue.length === 0 && !current ? (
         <section className="card">
-          <Empty>{scope === "mine" && all.length ? L.review.mineEmpty : L.review.empty}</Empty>
+          <Empty>{scope === "mine" && all.length ? L.review.mineEmpty : tab === "delivered" ? L.handoff.deliveredEmpty : L.review.empty}</Empty>
         </section>
       ) : (
         <div className="review-layout">
@@ -105,7 +125,7 @@ export function ReviewPage() {
               </button>
             ))}
           </div>
-          {current ? <ReviewPanel key={`${current.view.task.id}:${current.submission.id}`} item={current} next={queue.find((i) => i !== current) ?? null} /> : null}
+          {current ? <ReviewPanel key={`${current.view.task.id}:${current.submission.id}`} item={current} next={queue.find((i) => i !== current) ?? null} delivered={tab === "delivered"} /> : null}
         </div>
       )}
     </>
@@ -121,8 +141,8 @@ interface CommentDraft {
 
 const blank = (): CommentDraft => ({ layer: "", sheets: "", tag: "", text: "" });
 
-function ReviewPanel({ item, next }: { item: ReviewItem; next: ReviewItem | null }) {
-  const { dispatch, notify } = useGuild();
+function ReviewPanel({ item, next, delivered }: { item: ReviewItem; next: ReviewItem | null; delivered: boolean }) {
+  const { world, dispatch, notify } = useGuild();
   const { L, f, r: rich, ph, pt, err, dateTime, tag } = useI18n();
   const { view, submission } = item;
   const [mode, setMode] = useState<"pass" | "return" | "fix_pass">("pass");
@@ -133,16 +153,23 @@ function ReviewPanel({ item, next }: { item: ReviewItem; next: ReviewItem | null
   const [fixName, setFixName] = useState(fileNameFor(view.project, view.stage, view.cut, view.task.layer, submission.versionNo + 1));
   const [error, setError] = useState<string | null>(null);
   const layers = view.cut?.layers.map((l) => l.name) ?? [];
+  // 打回会一起收回后面哪几张：先让人看清楚再点
+  const after = delivered ? downstreamOf(world, view.task).filter((v) => v.task.status !== "open") : [];
   const lastReview = item.history.length ? item.history[item.history.length - 1].review : null;
 
   const done = (text: string) => {
     notify(text);
-    navigate(next ? `/review?task=${next.view.task.id}` : "/review", { replace: true });
+    navigate(next ? `/review?task=${next.view.task.id}` : `/review?tab=${delivered ? "delivered" : "review"}`, { replace: true });
   };
 
   const send = () => {
     const filled = comments.filter((c) => c.text.trim() || c.sheets.trim() || c.tag);
     const payload = filled.map((c) => ({ layer: c.layer || null, sheets: c.sheets || null, tag: c.tag || null, text: c.text || c.tag }));
+    if (delivered) {
+      const r = mode === "return" ? dispatch("task.veto", { taskId: view.task.id, comments: payload }, { quiet: true }) : dispatch("task.confirm", { taskId: view.task.id, quality }, { quiet: true });
+      if (!r.ok) return setError(err(r.error));
+      return done(mode === "return" ? f(L.handoff.vetoDone, { label: pt(view.labelP), name: item.submitter?.nickname ?? L.review.submitter }) : f(L.handoff.okDone, { label: pt(view.labelP) }));
+    }
     if (mode === "return") {
       const r = dispatch("task.review", { taskId: view.task.id, verdict: "return", comments: payload }, { quiet: true });
       if (!r.ok) return setError(err(r.error));
@@ -168,7 +195,7 @@ function ReviewPanel({ item, next }: { item: ReviewItem; next: ReviewItem | null
           </span>
           <h2 className="t-section-24">{ph(view.labelP)}</h2>
         </div>
-        <Tag tone="warning">{f(L.review.inReview, { v: `v${String(submission.versionNo).padStart(2, "0")}` })}</Tag>
+        {delivered ? <TaskPill task={view.task} /> : <Tag tone="warning">{f(L.review.inReview, { v: `v${String(submission.versionNo).padStart(2, "0")}` })}</Tag>}
       </div>
       <dl className="stack" data-gap="small" style={{ margin: 0 }}>
         <div>
@@ -234,18 +261,23 @@ function ReviewPanel({ item, next }: { item: ReviewItem; next: ReviewItem | null
       ) : null}
 
       <div className="tabs" role="tablist" aria-label={L.review.verdict}>
-        {(
-          [
-            ["pass", L.review.pass, "check"],
-            ["return", L.review.return, "return"],
-            ["fix_pass", L.review.fixPass, "pen"],
-          ] as const
+        {(delivered
+          ? ([
+              ["pass", L.handoff.ok, "check"],
+              ["return", L.handoff.veto, "return"],
+            ] as const)
+          : ([
+              ["pass", L.review.pass, "check"],
+              ["return", L.review.return, "return"],
+              ["fix_pass", L.review.fixPass, "pen"],
+            ] as const)
         ).map(([k, label, icon]) => (
           <button
             key={k}
             type="button"
             role="tab"
             aria-selected={mode === k}
+            data-testid={`verdict-${k}`}
             onClick={() => {
               setMode(k);
               setError(null);
@@ -268,6 +300,32 @@ function ReviewPanel({ item, next }: { item: ReviewItem; next: ReviewItem | null
             ))}
           </div>
           <PointsLine item={item} quality={quality} selfFix={mode === "fix_pass"} />
+          {delivered ? <p className="label">{L.handoff.qualityLead}</p> : null}
+        </div>
+      ) : null}
+
+      {delivered && mode === "return" ? (
+        <div className="stack note-block" data-gap="small" data-tone="warning" data-testid="veto-after">
+          <span className="t-body-14m">{after.length ? f(L.handoff.vetoCount, { n: after.length }) : L.handoff.vetoNone}</span>
+          {after.length ? (
+            <ul className="comments">
+              {after.map((v) => (
+                <li key={v.task.id}>
+                  <span>
+                    {ph(v.labelP)}
+                    {v.assignee ? (
+                      <>
+                        {" · "}
+                        <U>{v.assignee.nickname}</U>
+                      </>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {after.length ? <span className="label">{L.handoff.vetoLost}</span> : null}
+          <span className="label">{L.handoff.vetoMoney}</span>
         </div>
       ) : null}
 
@@ -280,7 +338,7 @@ function ReviewPanel({ item, next }: { item: ReviewItem; next: ReviewItem | null
         </div>
       ) : null}
 
-      <div className="stack" data-gap="small">
+      <div className="stack" data-gap="small" hidden={delivered && mode === "pass"}>
         <span className="label">{mode === "return" ? L.review.returnNotes : L.review.notesOptional}</span>
         {comments.map((c, i) => (
           <div key={i} className="comment-row">
@@ -315,7 +373,7 @@ function ReviewPanel({ item, next }: { item: ReviewItem; next: ReviewItem | null
         </p>
       ) : null}
       <div className="form-actions">
-        <Button Label={mode === "pass" ? f(L.review.passGo, { q: quality.toFixed(1) }) : mode === "return" ? L.review.returnGo : f(L.review.fixPassGo, { q: quality.toFixed(1) })} Icon="check" Style={mode === "return" ? "Primary" : "Accent"} onClick={send} data-testid="review-submit" />
+        <Button Label={delivered ? (mode === "return" ? L.handoff.vetoGo : f(L.handoff.okGo, { q: quality.toFixed(1) })) : mode === "pass" ? f(L.review.passGo, { q: quality.toFixed(1) }) : mode === "return" ? L.review.returnGo : f(L.review.fixPassGo, { q: quality.toFixed(1) })} Icon="check" Style={mode === "return" ? "Primary" : "Accent"} onClick={send} data-testid="review-submit" />
         {view.cut ? (
           <Link to={`/cut/${view.cut.id}`} className="label">
             {L.review.cutTimeline}
@@ -379,6 +437,9 @@ function ReviewImages({ taskId, submissionId }: { taskId: Id; submissionId: Id }
           ))}
         </div>
       ) : null}
+      {current.map((x) => (
+        <ArtworkFile key={x.id} file={x} />
+      ))}
       <DropZone
         testId="review-drop"
         hint={L.review.dropHint}

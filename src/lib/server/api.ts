@@ -197,6 +197,37 @@ export class ServerApi {
       return null;
     }
   }
+  /** 服务器上有哪些画稿原文件（SPEC §31.4）；用量只有管理员拿得到。 */
+  artwork() {
+    return this.call<{ max: number; used?: number; total?: number; files: { sha256: string; size: number; at: string }[] }>("GET", "/api/artwork");
+  }
+  removeArtwork(sha: string) {
+    return this.call<object>("DELETE", `/api/artwork/${sha}`);
+  }
+  artworkUrl(sha: string): string {
+    return `${this.base}/api/artwork/${sha}`;
+  }
+  /** 传一份画稿：要看进度，所以用 XHR（fetch 看不到传了多少）。 */
+  uploadArtwork(sha: string, blob: Blob, onProgress: (share: number) => void): Promise<ApiResult<object>> {
+    return new Promise((resolve) => {
+      const x = new XMLHttpRequest();
+      x.open("POST", this.artworkUrl(sha));
+      x.setRequestHeader("content-type", "application/octet-stream");
+      x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+      x.onerror = x.onabort = () => resolve({ ok: false, status: 0, error: NETWORK });
+      x.onload = () => {
+        let data: { ok?: boolean; error?: WireError } | null = null;
+        try {
+          data = JSON.parse(x.responseText);
+        } catch {
+          /* 代理自己回的（例 413）不是 JSON */
+        }
+        if (x.status === 200 && data?.ok) resolve({ ok: true });
+        else resolve({ ok: false, status: x.status, error: data?.error ?? { code: "state", key: "server_error" } });
+      };
+      x.send(blob);
+    });
+  }
   createInvite(body: { member_id?: Id | null; role?: Role | null; uses?: number; expires_in_days?: number; note?: string }) {
     return this.call<{ invite: InviteView; code: string }>("POST", "/api/invites", body);
   }

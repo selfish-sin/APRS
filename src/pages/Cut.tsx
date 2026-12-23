@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@/components/ui/icons";
 import { CutFilmstrip, useDeliveries } from "@/components/audit/wall";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { TaskPill } from "@/components/app/handoff";
 import { Empty, MemberAvatar, MemberLink, SelectField, Tag } from "@/components/app/bits";
 import { TaskActions } from "@/components/app/task";
 import { ThreadBody } from "@/components/app/thread";
@@ -124,7 +125,7 @@ export function CutPage() {
                   <span className="t-body-14m break">
                     <U>{t.extra!.title}</U>
                   </span>
-                  <StatusPill Status={t.status} />
+                  <TaskPill task={t} />
                   {t.extra!.blocking ? <Tag tone="warning">{L.cut.waitsTag}</Tag> : null}
                   {world.stages[t.stageId] ? <span className="label">{stageEl(project.group, world.stages[t.stageId])}</span> : null}
                 </div>
@@ -159,7 +160,7 @@ export function CutPage() {
                       <div key={t.id} className="stack" data-gap="small">
                         <div className="row">
                           {t.layer ? <Tag>{f(L.cut.layerTag, { layer: t.layer })}</Tag> : null}
-                          <StatusPill Status={t.status} />
+                          <TaskPill task={t} />
                           {t.versions ? <span className="num label">v{String(t.versions).padStart(2, "0")}</span> : null}
                           {t.outsourced ? (
                             <span className="label">

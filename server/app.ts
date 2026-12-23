@@ -6,13 +6,14 @@
  *   其余     静态文件（有 STATIC_DIR 时）：`/` = 手机 H5（h5.html）· `/app/` = 电脑端（index.html）· 资源文件两边共用
  * 日志里只记 方法 · 路径 · 状态码 · 耗时，不记请求体里的文字。
  */
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
+import { pipeline, type Readable } from "node:stream";
 import { ROLE, type Id, type Role } from "@/domain/model";
 import { compareVersions, countSteps, type VersionCompare } from "@/domain/compareVersions";
 import { replay } from "@/domain/dispatch";
-import { projectById } from "@/domain/queries";
+import { canTakeFile, projectById } from "@/domain/queries";
 import { MIN_PROTOCOL, ONLINE_MS, PROTOCOL, STEPS_PER_REQUEST, type DeviceView } from "@/lib/link/protocol";
 import { redactStep } from "@/lib/link/redact";
 import { baseWorld } from "@/lib/worlds";
@@ -51,6 +52,7 @@ import { cleanReport, createDeviceCode, deviceById, devicesOf, eventsOf, localSt
 import { PASSWORD_MIN, PasswordBusy, checkPassword, foldName, hashPassword, passwordKind, passwordProblem, putPassword, wasteTime, type HashedPassword } from "./passwords";
 import { addProblems, listProblems, removeProblem } from "./problems";
 import type { Db } from "./db";
+import { attachment, type ArtworkStore } from "./artwork";
 import { MAX_THUMB_BYTES, type ThumbStore } from "./files";
 import { BLOCKED_COMMANDS, wireError, type CommandOp, type GuildStore, type WireError } from "./guilds";
 import { RateLimiter } from "./ratelimit";
@@ -68,7 +70,12 @@ export interface RawResponse {
   status: number;
   headers?: Record<string, string>;
   body?: string | Buffer;
+  /** 大文件：从磁盘边读边发（画稿）。 */
+  file?: string;
 }
+
+/** 平常的请求整个读进来再做；画稿（POST /api/artwork/<sha>）边收边写盘，走 upload。 */
+export type App = ((req: RawRequest) => Promise<RawResponse>) & { upload: (req: RawRequest, body: Readable) => Promise<RawResponse> };
 
 /** 机器人适配器挂在 /bot/<name> 上（例 qq）。 */
 export type BotRoute = (req: RawRequest) => Promise<RawResponse>;
@@ -78,6 +85,7 @@ export interface AppContext {
   db: Db;
   guilds: GuildStore;
   thumbs: ThumbStore;
+  artwork: ArtworkStore;
   bots: Record<string, BotRoute>;
   log: (line: string) => void;
   now: () => string;
@@ -93,6 +101,8 @@ export const LIMITS = {
   /** 断网补传时一下子会来很多步：一分钟 600 步，一次最多 200 步。 */
   commandsPerMinute: 600,
   uploadsPerMinute: 20,
+  /** 一个人一分钟能传几份画稿。 */
+  artworkPerMinute: 30,
   /** 一个 IP 一分钟能试错几次。 */
   bindPerMinute: 10,
   /** 一个昵称的密码错了几次就先停一停（不管从哪儿试的）· 停多久。 */
@@ -113,6 +123,12 @@ export const LIMITS = {
   /** 长轮询最多等多久。 */
   waitMs: 25_000,
 };
+
+/** 画稿的地址；上传时 nodeHandler 也看它。 */
+const ARTWORK_PATH = /^\/api\/artwork\/([0-9a-f]{64})$/;
+/** 平常的请求最多收多久；画稿慢慢传，最多一小时（headersTimeout 照旧管慢连接）。 */
+const BODY_MS = 60_000;
+export const UPLOAD_MS = 60 * 60_000;
 
 class HttpError extends Error {
   constructor(
@@ -184,9 +200,10 @@ export function safeTarget(to: string): string {
   return /^\/(app\/)?#\/[A-Za-z0-9_\-/:.?=&%]*$/.test(to) ? to : "/#/tasks";
 }
 
-export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResponse> {
-  const { config, db, guilds, thumbs } = ctx;
+export function createApp(ctx: AppContext): App {
+  const { config, db, guilds, thumbs, artwork } = ctx;
   const commandLimit = new RateLimiter(LIMITS.commandsPerMinute);
+  const artworkLimit = new RateLimiter(LIMITS.artworkPerMinute);
   const uploadLimit = new RateLimiter(LIMITS.uploadsPerMinute);
   const bindLimit = new RateLimiter(LIMITS.bindPerMinute);
   const wrongLimit = new RateLimiter(LIMITS.wrongPasswords, LIMITS.wrongWindowMs);
@@ -765,6 +782,38 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
       return { status: 200, headers: { "content-type": f.mime, "cache-control": "private, max-age=31536000, immutable", "x-content-type-options": "nosniff" }, body: f.bytes };
     }
 
+    // 画稿原文件（SPEC §31.4）：有哪些 · 下载 · 管理员清掉。上传在 uploadArtwork
+    if (p === "/api/artwork" && m === "GET") {
+      const s = mustSession(req);
+      const admin = guilds.state(s.guildId)?.members[s.memberId]?.role === "admin";
+      const rows = artwork.list(s.guildId);
+      return json(200, {
+        ok: true,
+        max: artwork.limits.maxBytes,
+        ...(admin ? { used: artwork.usedBytes(), total: artwork.limits.totalBytes } : {}),
+        files: rows.map((r) => ({ sha256: r.sha256, size: Number(r.size), at: r.created_at })),
+      });
+    }
+    const artMatch = p.match(ARTWORK_PATH);
+    if (artMatch && (m === "GET" || m === "HEAD")) {
+      const s = mustSession(req);
+      const state = guilds.state(s.guildId)!;
+      const got = artwork.path(s.guildId, artMatch[1]);
+      if (!got) fail(404, "not_found", "not_found", { what: { zh: "这份画稿", en: "artwork" } });
+      if (!canTakeFile(state, s.memberId, artMatch[1])) fail(403, "forbidden", "artwork_locked");
+      const name = Object.values(state.files).find((f) => f.sha256 === artMatch[1] && !f.archivedAt)?.name ?? "artwork";
+      return {
+        status: 200,
+        headers: { "content-type": "application/octet-stream", "content-length": String(got.size), "content-disposition": attachment(name), "cache-control": "private, no-store", "x-content-type-options": "nosniff" },
+        file: got.path,
+      };
+    }
+    if (artMatch && m === "DELETE") {
+      const s = mustAdmin(req);
+      if (!artwork.remove(s.guildId, artMatch[1])) fail(404, "not_found", "not_found", { what: { zh: "这份画稿", en: "artwork" } });
+      return json(200, { ok: true });
+    }
+
     if (p === "/api/invites" && m === "POST") {
       const s = mustAdmin(req);
       const body = parseJson(req, LIMITS.jsonBody) as { member_id?: unknown; role?: unknown; uses?: unknown; expires_in_days?: unknown; note?: unknown };
@@ -887,7 +936,7 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
     return file(p.slice(1));
   }
 
-  return async (req) => {
+  const handle = async (req: RawRequest): Promise<RawResponse> => {
     if (!URL.canParse(req.path, "http://local")) return { status: 400, headers: { "content-type": "text/plain; charset=utf-8" }, body: "Bad request" };
     const p = new URL(req.path, "http://local").pathname;
     const cors = corsFor(req, p);
@@ -895,6 +944,29 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
     const r = await answer(req);
     return cors.vary ? { ...r, headers: { ...(r.headers ?? {}), ...cors } } : r;
   };
+  return Object.assign(handle, { upload: uploadArtwork });
+
+  /** 收一份画稿（SPEC §31.4）：记录里要有这个文件，大小和 SHA-256 都要对上。 */
+  async function uploadArtwork(req: RawRequest, body: Readable): Promise<RawResponse> {
+    try {
+      sameOrigin(req);
+      const s = mustSession(req);
+      const sha = ARTWORK_PATH.exec(req.path.split("?")[0])![1];
+      if (!artworkLimit.take(`art:${s.idHash}`)) fail(429, "state", "rate_limited");
+      const row = Object.values(guilds.state(s.guildId)!.files).find((f) => f.sha256 === sha && !f.archivedAt);
+      if (!row) fail(404, "not_found", "not_found", { what: { zh: "这个文件的记录", en: "record of this file" } });
+      const length = header(req, "content-length");
+      if (length && Number(length) !== row.size) fail(400, "invalid", "artwork_mismatch");
+      const r = await artwork.put(s.guildId, s.memberId, sha, row.size, body, ctx.now());
+      if (r.ok) return json(200, { ok: true });
+      const status = r.key === "artwork_too_large" ? 413 : r.key === "artwork_full" ? 507 : r.key === "server_busy" ? 503 : 400;
+      fail(status, r.key === "artwork_mismatch" ? "invalid" : "state", r.key, r.key === "artwork_too_large" ? { max: Math.floor(artwork.limits.maxBytes / 1024 ** 2) } : undefined);
+    } catch (e) {
+      if (e instanceof HttpError) return json(e.status, { ok: false, error: e.error }, e.headers);
+      ctx.log(`[artwork] ${e instanceof Error ? e.message : String(e)}`);
+      return json(500, { ok: false, error: { code: "state", key: "server_error" } });
+    }
+  }
 
   async function answer(req: RawRequest): Promise<RawResponse> {
     const url = new URL(req.path, "http://local");
@@ -942,9 +1014,48 @@ export const SECURITY_HEADERS: Record<string, string> = {
 };
 
 /** node:http 的 (req, res) → RawRequest；读请求体时限大小。 */
-export function nodeHandler(app: (req: RawRequest) => Promise<RawResponse>, log: (line: string) => void, maxBody = LIMITS.commandBody + 1024) {
+export function nodeHandler(app: App, log: (line: string) => void, maxBody = LIMITS.commandBody + 1024) {
   return (req: IncomingMessage, res: ServerResponse) => {
     const started = Date.now();
+    const path = req.url ?? "/";
+    const raw = (body: Buffer): RawRequest => ({ method: req.method ?? "GET", path, headers: req.headers, body, remote: req.socket.remoteAddress });
+    const done = (r: RawResponse) => {
+      if (res.destroyed) return;
+      res.writeHead(r.status, { ...SECURITY_HEADERS, ...(r.headers ?? {}) });
+      log(`${req.method} ${logPath(path)} ${r.status} ${Date.now() - started}ms`);
+      if (r.file && req.method !== "HEAD") {
+        // 对方中途断了也不要紧：pipeline 会把文件关掉
+        pipeline(createReadStream(r.file), res, () => undefined);
+        return;
+      }
+      res.end(req.method === "HEAD" ? undefined : r.body);
+    };
+    const failed = (e: unknown) => {
+      log(`[http] ${e instanceof Error ? e.message : String(e)}`);
+      done({ status: 500, body: "" });
+    };
+    if (req.method === "POST" && ARTWORK_PATH.test(path.split("?")[0])) {
+      const late = setTimeout(() => req.destroy(), UPLOAD_MS);
+      late.unref();
+      req.on("error", () => res.destroy());
+      app
+        .upload(raw(Buffer.alloc(0)), req)
+        .then((r) => {
+          // 没收完就回绝的：剩下的不要了，说完就断开
+          if (!req.readableEnded) {
+            req.resume();
+            const cut = setTimeout(() => req.destroy(), 2000);
+            cut.unref();
+            return done({ ...r, headers: { ...(r.headers ?? {}), connection: "close" } });
+          }
+          done(r);
+        }, failed)
+        .finally(() => clearTimeout(late));
+      return;
+    }
+    const late = setTimeout(() => req.destroy(), BODY_MS);
+    late.unref();
+    req.on("close", () => clearTimeout(late));
     const chunks: Buffer[] = [];
     let size = 0;
     let tooBig = false;
@@ -957,18 +1068,9 @@ export function nodeHandler(app: (req: RawRequest) => Promise<RawResponse>, log:
       chunks.push(c);
     });
     req.on("end", () => {
-      const path = req.url ?? "/";
-      const done = (r: RawResponse) => {
-        const headers = { ...SECURITY_HEADERS, ...(r.headers ?? {}) };
-        res.writeHead(r.status, headers);
-        res.end(req.method === "HEAD" ? undefined : r.body);
-        log(`${req.method} ${logPath(path)} ${r.status} ${Date.now() - started}ms`);
-      };
+      clearTimeout(late);
       if (tooBig) return done({ status: 413, headers: { "content-type": "text/plain" }, body: "Too large" });
-      app({ method: req.method ?? "GET", path, headers: req.headers, body: Buffer.concat(chunks), remote: req.socket.remoteAddress }).then(done, (e) => {
-        log(`[http] ${e instanceof Error ? e.message : String(e)}`);
-        done({ status: 500, body: "" });
-      });
+      app(raw(Buffer.concat(chunks))).then(done, failed);
     });
     req.on("error", () => res.destroy());
   };
