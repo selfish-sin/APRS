@@ -82,6 +82,11 @@ test("新项目：定单价 → 交了就生效 → 拆镜头 → 打回 → 结
 
   await open(page, "/review?tab=delivered");
   await page.locator(".queue-item").filter({ hasText: "交稿测试片" }).filter({ hasText: "剧本" }).click();
+  // 先提疑问：稿子照样算数，还在待复看里
+  await page.getByTestId("verdict-ask").click();
+  await page.getByTestId("ask-text").fill("第二场为什么这么短");
+  await page.getByTestId("review-submit").click();
+  await expect(page.locator(".toast-stack")).toContainText("照样算数");
   await page.getByTestId("verdict-return").click();
   await expect(page.getByTestId("veto-after")).toBeVisible();
   await page.getByTestId("comment-text-0").fill("第二场太长");

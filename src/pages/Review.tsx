@@ -19,8 +19,8 @@ import { formatPoints } from "@/domain/labels";
 import { Joined, U, useI18n } from "@/i18n/I18n";
 import type { Id, Quality } from "@/domain/model";
 import { fileNameFor } from "@/domain/naming";
-import { deliveryQueue, downstreamOf, reviewQueue, type ReviewItem } from "@/domain/queries";
-import { ArtworkFile, TaskPill } from "@/components/app/handoff";
+import { deliveryQueue, reviewQueue, type ReviewItem } from "@/domain/queries";
+import { ArtworkFile, PulledList, TaskPill } from "@/components/app/handoff";
 import { QUALITY_OPTIONS, RETURN_TAGS, SELF_FIX_HOURS_PER_CUT } from "@/domain/rules";
 import { Link, navigate, useRoute } from "@/lib/router";
 import { useGuild } from "@/lib/store";
@@ -145,7 +145,8 @@ function ReviewPanel({ item, next, delivered }: { item: ReviewItem; next: Review
   const { world, dispatch, notify } = useGuild();
   const { L, f, r: rich, ph, pt, err, dateTime, tag } = useI18n();
   const { view, submission } = item;
-  const [mode, setMode] = useState<"pass" | "return" | "fix_pass">("pass");
+  const [mode, setMode] = useState<"pass" | "ask" | "return" | "fix_pass">("pass");
+  const [question, setQuestion] = useState("");
   const [quality, setQuality] = useState<Quality>(1);
   const [comments, setComments] = useState<CommentDraft[]>([blank()]);
   const [fixLink, setFixLink] = useState(submission.link ?? "");
@@ -153,8 +154,6 @@ function ReviewPanel({ item, next, delivered }: { item: ReviewItem; next: Review
   const [fixName, setFixName] = useState(fileNameFor(view.project, view.stage, view.cut, view.task.layer, submission.versionNo + 1));
   const [error, setError] = useState<string | null>(null);
   const layers = view.cut?.layers.map((l) => l.name) ?? [];
-  // 打回会一起收回后面哪几张：先让人看清楚再点
-  const after = delivered ? downstreamOf(world, view.task).filter((v) => v.task.status !== "open") : [];
   const lastReview = item.history.length ? item.history[item.history.length - 1].review : null;
 
   const done = (text: string) => {
@@ -165,6 +164,15 @@ function ReviewPanel({ item, next, delivered }: { item: ReviewItem; next: Review
   const send = () => {
     const filled = comments.filter((c) => c.text.trim() || c.sheets.trim() || c.tag);
     const payload = filled.map((c) => ({ layer: c.layer || null, sheets: c.sheets || null, tag: c.tag || null, text: c.text || c.tag }));
+    if (mode === "ask") {
+      const to = item.submitter?.id;
+      const r = dispatch("thread.open", { subjectType: "task", subjectId: view.task.id, kind: "ask", ...(to ? { askMemberId: to } : { askStageKey: view.stage.templateKey }), text: question }, { quiet: true });
+      if (!r.ok) return setError(err(r.error));
+      setQuestion("");
+      setError(null);
+      setMode("pass");
+      return notify(f(L.handoff.asked, { name: item.submitter?.nickname ?? L.review.submitter }));
+    }
     if (delivered) {
       const r = mode === "return" ? dispatch("task.veto", { taskId: view.task.id, comments: payload }, { quiet: true }) : dispatch("task.confirm", { taskId: view.task.id, quality }, { quiet: true });
       if (!r.ok) return setError(err(r.error));
@@ -264,6 +272,7 @@ function ReviewPanel({ item, next, delivered }: { item: ReviewItem; next: Review
         {(delivered
           ? ([
               ["pass", L.handoff.ok, "check"],
+              ["ask", L.handoff.ask, "chat"],
               ["return", L.handoff.veto, "return"],
             ] as const)
           : ([
@@ -289,7 +298,11 @@ function ReviewPanel({ item, next, delivered }: { item: ReviewItem; next: Review
         ))}
       </div>
 
-      {mode !== "return" ? (
+      {mode === "ask" ? (
+        <TextArea label={L.handoff.askLabel} hint={L.handoff.askHint} value={question} onChange={(e) => setQuestion(e.target.value)} data-testid="ask-text" />
+      ) : null}
+
+      {mode !== "return" && mode !== "ask" ? (
         <div className="stack" data-gap="small">
           <span className="label">{L.review.quality}</span>
           <div className="chips quality-pills" role="radiogroup" aria-label={L.review.quality}>
@@ -306,25 +319,7 @@ function ReviewPanel({ item, next, delivered }: { item: ReviewItem; next: Review
 
       {delivered && mode === "return" ? (
         <div className="stack note-block" data-gap="small" data-tone="warning" data-testid="veto-after">
-          <span className="t-body-14m">{after.length ? f(L.handoff.vetoCount, { n: after.length }) : L.handoff.vetoNone}</span>
-          {after.length ? (
-            <ul className="comments">
-              {after.map((v) => (
-                <li key={v.task.id}>
-                  <span>
-                    {ph(v.labelP)}
-                    {v.assignee ? (
-                      <>
-                        {" · "}
-                        <U>{v.assignee.nickname}</U>
-                      </>
-                    ) : null}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {after.length ? <span className="label">{L.handoff.vetoLost}</span> : null}
+          <PulledList task={view.task} lead={L.handoff.vetoCount} none={L.handoff.vetoNone} />
           <span className="label">{L.handoff.vetoMoney}</span>
         </div>
       ) : null}
@@ -339,7 +334,7 @@ function ReviewPanel({ item, next, delivered }: { item: ReviewItem; next: Review
       ) : null}
 
       {/* 没问题就不写意见；打回要写 */}
-      {delivered && mode === "pass" ? null : (
+      {delivered && mode !== "return" ? null : (
         <div className="stack" data-gap="small">
           <span className="label">{mode === "return" ? L.review.returnNotes : L.review.notesOptional}</span>
           {comments.map((c, i) => (
@@ -376,7 +371,7 @@ function ReviewPanel({ item, next, delivered }: { item: ReviewItem; next: Review
         </p>
       ) : null}
       <div className="form-actions">
-        <Button Label={delivered ? (mode === "return" ? L.handoff.vetoGo : f(L.handoff.okGo, { q: quality.toFixed(1) })) : mode === "pass" ? f(L.review.passGo, { q: quality.toFixed(1) }) : mode === "return" ? L.review.returnGo : f(L.review.fixPassGo, { q: quality.toFixed(1) })} Icon="check" Style={mode === "return" ? "Primary" : "Accent"} onClick={send} data-testid="review-submit" />
+        <Button Label={delivered ? (mode === "return" ? L.handoff.vetoGo : mode === "ask" ? L.handoff.askGo : f(L.handoff.okGo, { q: quality.toFixed(1) })) : mode === "pass" ? f(L.review.passGo, { q: quality.toFixed(1) }) : mode === "return" ? L.review.returnGo : f(L.review.fixPassGo, { q: quality.toFixed(1) })} Icon="check" Style={mode === "return" ? "Primary" : "Accent"} onClick={send} data-testid="review-submit" />
         {view.cut ? (
           <Link to={`/cut/${view.cut.id}`} className="label">
             {L.review.cutTimeline}

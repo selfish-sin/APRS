@@ -9,10 +9,11 @@ import { Drawer } from "@/components/ui/Drawer";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { formatPoints } from "@/domain/labels";
 import { CURRENCY, HANDOFF, PHASE, type Currency, type FileRow, type Handoff, type Id, type Phase, type TaskRow } from "@/domain/model";
-import { bountyOf, cutsOf, myDeliveries, sizeLabel, submissionLinks, upstreamArt, type Bounty, type TaskView } from "@/domain/queries";
+import { bountyOf, cutsOf, downstreamOf, myDeliveries, sizeLabel, submissionLinks, upstreamArt, type Bounty, type TaskView } from "@/domain/queries";
 import { hoursOf, taskRate } from "@/domain/rules";
 import { uc } from "@/domain/text";
 import { U, useI18n } from "@/i18n/I18n";
+import type { Msg } from "@/i18n/core";
 import { useArtwork } from "@/lib/files/ArtworkProvider";
 import { useGuild } from "@/lib/store";
 import { Empty, SelectField, Tag, TextField } from "./bits";
@@ -28,7 +29,7 @@ export function TaskPill({ task }: { task: TaskRow }) {
 // 悬赏板
 // ---------------------------------------------------------------------------
 
-type Sort = "cut" | "price" | "time";
+type Sort = "price" | "newest" | "cut" | "time";
 const PAGE = 6;
 
 function hoursFor(v: TaskView): number {
@@ -40,12 +41,14 @@ export function BountyBoard({ onTaken }: { onTaken: (taskId: Id) => void }) {
   const { L, f, pt } = useI18n();
   const all = useMemo(() => bountyOf(world, me.id), [world, me.id]);
   const [phase, setPhase] = useState<Phase | null>(null);
-  const [sort, setSort] = useState<Sort>("cut");
+  const [sort, setSort] = useState<Sort>("price");
   const [shown, setShown] = useState(PAGE);
   const count = (p: Phase) => all.filter((b) => b.view.stage.phase === p).length;
   const list = all.filter((b) => !phase || b.view.stage.phase === phase);
   // 不同币种不能比大小：先按币种分开，再比金额
   if (sort === "price") list.sort((a, b) => Number(!a.price) - Number(!b.price) || (a.price && b.price && a.price.currency !== b.price.currency ? (a.price.currency < b.price.currency ? -1 : 1) : (b.price?.amount ?? 0) - (a.price?.amount ?? 0)));
+  // 打开的那一刻就是可接任务最后一次变动
+  if (sort === "newest") list.sort((a, b) => (a.view.task.updatedAt < b.view.task.updatedAt ? 1 : a.view.task.updatedAt > b.view.task.updatedAt ? -1 : 0));
   if (sort === "time") list.sort((a, b) => hoursFor(a.view) - hoursFor(b.view));
   const take = (b: Bounty) => {
     const r = dispatch("task.claim", { taskId: b.id });
@@ -67,8 +70,9 @@ export function BountyBoard({ onTaken }: { onTaken: (taskId: Id) => void }) {
           <div className="seg" role="radiogroup" aria-label={L.handoff.sort}>
             {(
               [
-                ["cut", L.handoff.sortCut],
                 ["price", L.handoff.sortPrice],
+                ["newest", L.handoff.sortNewest],
+                ["cut", L.handoff.sortCut],
                 ["time", L.handoff.sortTime],
               ] as const
             ).map(([k, label]) => (
@@ -142,6 +146,35 @@ function BountyRow({ bounty: b, onTake }: { bounty: Bounty; onTake: () => void }
 // 交付了，等负责人看
 // ---------------------------------------------------------------------------
 
+/** 打回或撤回会先收回后面哪几张：点之前让人看清楚。没有人接就写一句 none，不给就什么都不出。 */
+export function PulledList({ task, lead, none }: { task: TaskRow; lead: Msg; none?: string }) {
+  const { world } = useGuild();
+  const { L, f, ph } = useI18n();
+  const after = downstreamOf(world, task).filter((v) => v.task.status !== "open");
+  if (!after.length) return none ? <span className="t-body-14m">{none}</span> : null;
+  return (
+    <div className="stack" data-gap="small" data-testid="pulled-list">
+      <span className="t-body-14m">{f(lead, { n: after.length })}</span>
+      <ul className="comments">
+        {after.map((v) => (
+          <li key={v.task.id}>
+            <span>
+              {ph(v.labelP)}
+              {v.assignee ? (
+                <>
+                  {" · "}
+                  <U>{v.assignee.nickname}</U>
+                </>
+              ) : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <span className="label">{L.handoff.vetoLost}</span>
+    </div>
+  );
+}
+
 export function DeliveredCard() {
   const { world, me, dispatch, notify } = useGuild();
   const { L, f, ph, pt, dateTime } = useI18n();
@@ -161,7 +194,7 @@ export function DeliveredCard() {
         <span className="label num">{list.length}</span>
       </div>
       <ul className="list">
-        {list.slice(0, 12).map(({ view, canWithdraw }) => (
+        {list.slice(0, 12).map((view) => (
           <li key={view.task.id}>
             <TaskPill task={view.task} />
             <div className="list-main">
@@ -173,7 +206,7 @@ export function DeliveredCard() {
                 <U>{view.project.name}</U> · {f(L.handoff.deliveredAt, { at: dateTime(view.task.delivery!.at) })}
               </span>
             </div>
-            {canWithdraw ? <Button Label={L.handoff.withdraw} Icon="return" Size="Small" Style="Secondary" onClick={() => setAsking(view)} data-testid="withdraw" /> : null}
+            <Button Label={L.handoff.withdraw} Icon="return" Size="Small" Style="Secondary" onClick={() => setAsking(view)} data-testid="withdraw" />
           </li>
         ))}
       </ul>
@@ -199,7 +232,9 @@ export function DeliveredCard() {
               />
             </>
           }
-        />
+        >
+          <PulledList task={asking.task} lead={L.handoff.withdrawCount} />
+        </Drawer>
       ) : null}
     </section>
   );

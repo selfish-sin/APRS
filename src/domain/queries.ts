@@ -48,7 +48,7 @@ import { HOURS_PER_DAY, deadlineFactorOf, hoursOf, levelOf, rateFor, rewardOf, s
 import { GROUPS, groupTemplate, stageLibrary, stageTemplate, stageText, type StageTemplate } from "./templates";
 import { plannedStages, positionsInUse } from "./pipeline";
 import { isAdmin, isReviewer } from "./commands/core";
-import { downstreamOut } from "./commands/handoff";
+import { downstreamOut, upstreamLatest } from "./commands/handoff";
 import { memoryReadModel } from "./readmodel";
 import { moneyText, priceOf, roundMoney } from "./money";
 import { linksOf } from "./commands/links";
@@ -2594,14 +2594,13 @@ export function downstreamOf(state: WorldState, task: TaskRow): TaskView[] {
     .sort((a, b) => Number(a.task.status === "open") - Number(b.task.status === "open"));
 }
 
-/** 我交付了、负责人还没看过的（可以自己撤回：下一环节还没人接的时候）。 */
-export function myDeliveries(state: WorldState, memberId: Id): { view: TaskView; canWithdraw: boolean }[] {
-  const rm = memoryReadModel(state);
+/** 我交付了、负责人还没看过的（可以自己撤回）。 */
+export function myDeliveries(state: WorldState, memberId: Id): TaskView[] {
   return indexOf(state)
     .tasks.filter((t) => uncheckedDelivery(t) && t.assigneeId === memberId)
-    .map((t) => ({ view: taskView(state, t)!, canWithdraw: downstreamOut(rm, t).every((d) => d.status === "open") }))
-    .filter((x) => !!x.view)
-    .sort((a, b) => cmp(b.view.task.delivery!.at, a.view.task.delivery!.at));
+    .map((t) => taskView(state, t))
+    .filter((v): v is TaskView => !!v)
+    .sort((a, b) => cmp(b.task.delivery!.at, a.task.delivery!.at));
 }
 
 export interface UpstreamArt {
@@ -2612,19 +2611,16 @@ export interface UpstreamArt {
   receivedAt: IsoDateTime | null;
 }
 
-/** 上层画稿：这张任务等的每一张，最新一版和附的文件；签收过没有。 */
+/** 上层画稿：这张任务等的每一张和同一卡更早的，最新一版和附的文件；签收过没有。 */
 export function upstreamArt(state: WorldState, taskId: Id): UpstreamArt[] {
   const task = taskById(state, taskId);
-  const ind = task && !task.extra ? indicatorOf(state, taskId) : null;
-  if (!task || !ind) return [];
+  if (!task) return [];
   const got = new Map((task.received ?? []).map((r) => [r.submissionId, r.at]));
   const out: UpstreamArt[] = [];
-  for (const src of ind.receive.from)
-    for (const t of src.tasks) {
-      if (t.task.status !== "passed" || !t.latest) continue;
-      const view = taskView(state, t.task);
-      if (view) out.push({ view, submission: t.latest, by: memberById(state, t.latest.byMemberId) ?? null, files: filesOn(state, "submission", t.latest.id), receivedAt: got.get(t.latest.id) ?? null });
-    }
+  for (const submission of upstreamLatest(memoryReadModel(state), task)) {
+    const view = taskView(state, state.tasks[submission.taskId]);
+    if (view) out.push({ view, submission, by: memberById(state, submission.byMemberId) ?? null, files: filesOn(state, "submission", submission.id), receivedAt: got.get(submission.id) ?? null });
+  }
   return out;
 }
 

@@ -5,7 +5,7 @@
  *   stage.set_price · task.confirm · task.veto · task.withdraw · task.receive · payable.set
  */
 import { addHours } from "../clock";
-import { TaskPatches, blockersOf, openPatch, tasksToUnlock, unlockReady, upstreamTasksOf } from "../flow";
+import { TaskPatches, blockersOf, earlierTasksOf, openPatch, tasksToUnlock, unlockReady, upstreamTasksOf } from "../flow";
 import {
   PAYABLE_STATUS,
   QUALITY,
@@ -330,15 +330,13 @@ export interface WithdrawInput {
   taskId: Id;
 }
 
-/** 自己撤回：负责人还没看、下一环节还没人接的时候。版本号留着，再交是下一版。 */
+/** 自己撤回：负责人还没看的时候。后面已经有人接了，就和打回一样先收回，重新交了再还。版本号留着，再交是下一版。 */
 export const withdrawDelivery = guarded<WithdrawInput>((rm, input, ctx) => {
   const me = mustMember(rm, ctx);
   const task = mustGet(rm, ctx, "tasks", input.taskId, "任务");
   if (task.status !== "passed" || !task.delivery) rejectT("state", "veto_not_delivered", { label: labelOf(rm, task) });
   if (task.assigneeId !== me.id && !(task.outsourced && isAdmin(me))) rejectT("forbidden", "withdraw_not_yours");
   if (task.delivery.checkedAt) rejectT("state", "withdraw_checked");
-  const busy = downstreamOut(rm, task).find((t) => t.status !== "open");
-  if (busy) rejectT("state", "withdraw_downstream", { label: labelOf(rm, busy) });
   const changes = unsettle(rm, task);
   const acc = new TaskPatches(rm);
   changes.push(...pullBack(rm, ctx, acc, task));
@@ -350,7 +348,7 @@ export const withdrawDelivery = guarded<WithdrawInput>((rm, input, ctx) => {
 // 签收上游的画稿
 // ---------------------------------------------------------------------------
 
-/** 这张任务的上游每一张现在最新的那一版。 */
+/** 这张任务上游每一张（含同一卡更早的环节）现在最新的那一版。 */
 export function upstreamLatest(rm: ReadModel, task: TaskRow): SubmissionRow[] {
   const stages = rm.where("stages", { projectId: task.projectId });
   const stage = stages.find((s) => s.id === task.stageId);
@@ -358,12 +356,11 @@ export function upstreamLatest(rm: ReadModel, task: TaskRow): SubmissionRow[] {
   const byStage = new Map<Id, TaskRow[]>();
   for (const t of rm.where("tasks", { projectId: task.projectId })) byStage.set(t.stageId, [...(byStage.get(t.stageId) ?? []), t]);
   const out: SubmissionRow[] = [];
-  for (const g of upstreamTasksOf(task, stage, new Map(stages.map((s) => [s.templateKey, s])), byStage))
-    for (const t of g.tasks) {
-      if (t.status !== "passed") continue;
-      const last = rm.where("submissions", { taskId: t.id }).sort((a, b) => b.versionNo - a.versionNo)[0];
-      if (last) out.push(last);
-    }
+  for (const t of earlierTasksOf(task, stage, new Map(stages.map((s) => [s.templateKey, s])), byStage)) {
+    if (t.status !== "passed") continue;
+    const last = rm.where("submissions", { taskId: t.id }).sort((a, b) => b.versionNo - a.versionNo)[0];
+    if (last) out.push(last);
+  }
   return out;
 }
 

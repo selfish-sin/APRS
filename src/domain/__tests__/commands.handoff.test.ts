@@ -106,22 +106,36 @@ describe("交了就生效", () => {
     expect(q.submissionsOf(g.state, script)).toHaveLength(1);
   });
 
-  it("自己撤回：没人接下一环节、负责人没看过才行", () => {
-    const { g, a, b, rev, hand, take, st } = setup();
+  it("自己撤回：下一环节有人接了就先收回，重新交了还给 TA；负责人看过就不行", () => {
+    const { g, a, b, hand, take, st, owed, price } = setup();
+    price("plan", 100);
     const plan = hand(a, "plan");
     expect(g.reject(b, "task.withdraw", { taskId: plan })).toContain("自己");
-    expect(q.myDeliveries(g.state, a)).toMatchObject([{ canWithdraw: true }]);
+    expect(q.myDeliveries(g.state, a).map((v) => v.task.id)).toEqual([plan]);
     g.run(a, "task.withdraw", { taskId: plan });
     expect(st(plan)).toMatchObject({ status: "claimed", assigneeId: a });
     g.run(a, "task.submit", { taskId: plan, note: "再交" });
-    take(b, "script");
-    expect(q.myDeliveries(g.state, a)).toMatchObject([{ canWithdraw: false }]);
-    expect(g.reject(a, "task.withdraw", { taskId: plan })).toContain("下一环节");
+    const script = take(b, "script");
+    g.run(a, "task.withdraw", { taskId: plan });
+    expect(owed(plan)).toHaveLength(0);
+    expect(st(script)).toMatchObject({ status: "locked", assigneeId: null });
+    g.run(a, "task.submit", { taskId: plan, note: "第三版" });
+    expect(st(script)).toMatchObject({ status: "claimed", assigneeId: b });
+    g.run(g.admin, "payable.set", { payableIds: [owed(plan)[0].id], status: "confirmed" });
+    expect(g.reject(a, "task.withdraw", { taskId: plan })).toContain("确认");
     const g2 = setup();
     const p2 = g2.hand(g2.a, "plan");
     g2.g.run(g2.rev, "task.confirm", { taskId: p2 });
     expect(g2.g.reject(g2.a, "task.withdraw", { taskId: p2 })).toContain("看过");
-    void rev;
+  });
+
+  it("提疑问：稿子照样算数，问到交的人，TA 能回", () => {
+    const { g, a, rev, hand, st } = setup();
+    const plan = hand(a, "plan");
+    const thread = g.run(rev, "thread.open", { subjectType: "task", subjectId: plan, kind: "ask", askMemberId: a, text: "第二场为什么这么短" }).threadId;
+    expect(st(plan)).toMatchObject({ status: "passed", delivery: { checkedAt: null } });
+    g.run(a, "thread.reply", { threadId: thread, text: "下一版加长" });
+    expect(g.state.threads[thread].status).toBe("answered");
   });
 
   it("人走了：从 TA 手上收回的不再还给 TA", () => {
@@ -188,6 +202,28 @@ describe("上层画稿", () => {
     expect(q.upstreamArt(g.state, script)[0].receivedAt).toBeNull();
     g.run(b, "task.receive", { taskId: script });
     expect(st(script).received).toHaveLength(2);
+  });
+});
+
+describe("更早的画稿", () => {
+  it("接了原画检查：同一卡的 Layout 和原画都签得到、下得到；别的卡、项目级的不带上", () => {
+    const { g, a, b, p, hand } = setup();
+    for (const k of ["plan", "script", "storyboard", "art"]) hand(a, k);
+    const sha = (n: number) => String(n).repeat(64);
+    const file = (taskId: Id, n: number) => g.run(a, "file.add", { sha256: sha(n), name: `稿${n}.clip`, size: 10, subjectType: "submission", subjectId: q.submissionsOf(g.state, taskId)[0].id });
+    const [c1, c2] = q.cutsOf(g.state, p).map((c) => c.number);
+    const lo = hand(a, "layout", c1);
+    file(lo, 1);
+    file(hand(a, "layout", c2), 2);
+    const key = hand(a, "key", c1);
+    file(key, 3);
+    const second = g.task(p, "key_check", c1).id;
+    g.run(g.admin, "task.assign", { taskId: second, memberId: b });
+    const art = q.upstreamArt(g.state, second);
+    expect(art.map((x) => x.view.task.id)).toEqual([key, lo]);
+    expect(q.canTakeFile(g.state, b, sha(1))).toBe(false);
+    g.run(b, "task.receive", { taskId: second });
+    expect([1, 2, 3].map((n) => q.canTakeFile(g.state, b, sha(n)))).toEqual([true, false, true]);
   });
 });
 

@@ -368,7 +368,6 @@ export const ERRORS = {
   confirm_already: t2("这一版已经看过了", "This version has already been checked."),
   withdraw_not_yours: t2("只能撤回自己交的", "You can only take back your own work."),
   withdraw_checked: t2("负责人已经看过这一版，不能自己撤回，请 TA 打回", "The reviewer has already checked this version. Ask them to send it back instead."),
-  withdraw_downstream: t2("下一环节已经有人接了（{label}），不能撤回，请负责人打回", "Someone has already taken the next stage ({label}), so you can't take this back. Ask the reviewer to send it back."),
   veto_money_settled: t2("{label}的应付已经确认或付过，先在结算里退回「待确认」再打回", "The payable for {label} is already confirmed or paid. Move it back to “to confirm” under Payments first."),
   receive_not_yours: t2("只有接了这张任务的人能签收上游的画稿", "Only the person holding this task can receive the upstream artwork."),
   receive_nothing: t2("上游现在没有新的画稿要签收", "There is no new upstream artwork to receive."),

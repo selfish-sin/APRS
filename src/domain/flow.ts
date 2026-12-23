@@ -93,6 +93,27 @@ export function upstreamTasksOf(task: TaskRow, stage: StageRow, stagesByKey: Map
   return out;
 }
 
+/**
+ * 签收和下载用：直接等的那几张，再加上同一卡更早各环节的（接了原画，Layout 和它前面的都拿得到）。
+ * 近的在前。更早的只算同一卡，项目级的不带上。
+ */
+export function earlierTasksOf(task: TaskRow, stage: StageRow, stagesByKey: Map<string, StageRow>, byStage: Map<Id, TaskRow[]>): TaskRow[] {
+  const byId = new Map(Array.from(stagesByKey.values()).map((s) => [s.id, s]));
+  const out = upstreamTasksOf(task, stage, stagesByKey, byStage).flatMap((g) => g.tasks);
+  const seen = new Set<Id>([task.id, ...out.map((t) => t.id)]);
+  for (let i = 0; i < out.length; i++) {
+    const from = byId.get(out[i].stageId);
+    if (!from || !task.cutId || out[i].cutId !== task.cutId) continue;
+    for (const g of upstreamTasksOf(out[i], from, stagesByKey, byStage))
+      for (const t of g.tasks) {
+        if (seen.has(t.id) || t.cutId !== task.cutId) continue;
+        seen.add(t.id);
+        out.push(t);
+      }
+  }
+  return out;
+}
+
 export function upstreamReady(task: TaskRow, stage: StageRow, stagesByKey: Map<string, StageRow>, byStage: Map<Id, TaskRow[]>): boolean {
   return upstreamTasksOf(task, stage, stagesByKey, byStage).every((g) => g.tasks.every((t) => t.status === "passed"));
 }
