@@ -11,6 +11,7 @@ import { DEFAULT_MAX_ACTIVE, deadlineHours } from "../rules";
 import { stageTemplate } from "../templates";
 import { addHours } from "../clock";
 import { guarded, insert, isAdmin, isReviewer, mustAdmin, mustBeOneOf, mustGet, mustMember, mustText, ok, optInteger, optNumber, optText, rejectT, update, type Ctx } from "./core";
+import { optMoney } from "./validate";
 import { uc } from "../text";
 
 // ---------------------------------------------------------------------------
@@ -145,6 +146,8 @@ export interface PublishInput {
   workload?: number | null;
   /** 直接给一个固定活力点。 */
   fixedPoints?: number | null;
+  /** 整张一口价（SPEC §31.3）；只有管理员能定。不写 = 工作量 × 环节单价。 */
+  fixedPrice?: number | null;
   /** 时限（小时，从接的时候算）。不写 = 按工作量算，最少 4 小时。 */
   deadlineHours?: number | null;
   /** 派给谁（不写 = 放出来让人认领）。 */
@@ -184,6 +187,8 @@ export const publishTask = guarded<PublishInput>((rm, input, ctx) => {
   const workload = optNumber(input.workload, "工作量", 0, 100_000);
   if (fixedPoints !== null && fixedPoints <= 0) rejectT("invalid", "points_positive");
   if (fixedPoints === null && (workload === null || workload <= 0)) rejectT("invalid", "workload_positive");
+  const fixedPrice = optMoney(input.fixedPrice, "单价") || null;
+  if (fixedPrice) mustAdmin(rm, ctx, "定单价");
   const reviewerId = input.reviewerId ? mustGet(rm, ctx, "members", input.reviewerId, "审核的人").id : stage.reviewerId;
   const fileIds = Array.from(new Set(Array.isArray(input.fileIds) ? input.fileIds : []));
   if (fileIds.length > 12) rejectT("invalid", "attach_max");
@@ -194,7 +199,7 @@ export const publishTask = guarded<PublishInput>((rm, input, ctx) => {
   const assignee = input.assigneeId ? mustGet(rm, ctx, "members", input.assigneeId, "派给的人") : null;
   const base = { workload: workload ?? 0 };
   const hours = input.deadlineHours === undefined || input.deadlineHours === null ? deadlineHours(stage, base, rm.get("worlds", ctx.worldId)?.rules) : optNumber(input.deadlineHours, "时限（小时）", 1, 2000)!;
-  const extra = { kind, title, description, cutIds, fixedPoints, deadlineHours: Math.round(hours * 10) / 10, reviewerId, blocking, fileIds, byMemberId: me.id, at: ctx.worldNow };
+  const extra = { kind, title, description, cutIds, fixedPoints, ...(fixedPrice ? { fixedPrice } : {}), deadlineHours: Math.round(hours * 10) / 10, reviewerId, blocking, fileIds, byMemberId: me.id, at: ctx.worldNow };
   const sort = Math.max(0, ...rm.where("tasks", { projectId: project.id }).map((t) => t.sort)) + 1;
   const row: Omit<TaskRow, "id" | "worldId" | "createdAt" | "updatedAt" | "version" | "archivedAt"> = {
     projectId: project.id,
@@ -215,6 +220,7 @@ export const publishTask = guarded<PublishInput>((rm, input, ctx) => {
     sort,
     assignedById: assignee ? me.id : null,
     rate: { tn: stage.tn, per: stage.per },
+    ...(assignee && stage.price ? { price: { unit: stage.price } } : {}),
     extra,
   };
   const changes: Change[] = [];

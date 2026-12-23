@@ -17,10 +17,10 @@ export interface ReadModel {
 export function memoryReadModel(state: WorldState): ReadModel {
   return {
     get<K extends TableName>(table: K, id: Id) {
-      return (state[table] as Record<Id, Tables[K]>)[id];
+      return (state[table] as Record<Id, Tables[K]> | undefined)?.[id];
     },
     where<K extends TableName>(table: K, match?: Partial<Tables[K]>) {
-      const rows = Object.values(state[table] as Record<Id, Tables[K]>);
+      const rows = Object.values((state[table] ?? {}) as Record<Id, Tables[K]>);
       const entries = match ? Object.entries(match) : [];
       return rows.filter((row) => {
         if (row.archivedAt) return false;

@@ -150,13 +150,21 @@ export function tasksToUnlock(stages: StageRow[], tasks: TaskRow[]): Id[] {
   return out;
 }
 
+/** 放出来的样子：平常是「可接」；上游被打回时收回去的，还给原来的人接着做（SPEC §31.2）。 */
+export function openPatch(task: TaskRow): Partial<TaskRow> {
+  const p = task.pulled;
+  if (!p) return { status: "open" };
+  if (!p.assigneeId && !p.outsourced) return { status: "open", pulled: null };
+  return { status: "claimed", assigneeId: p.assigneeId, outsourced: p.outsourced, outsourceName: p.outsourceName, claimedAt: p.claimedAt, dueAt: null, pulled: null };
+}
+
 /** 在一个命令里推进：把该放出来的任务记进 `acc`。 */
 export function unlockReady(rm: ReadModel, acc: TaskPatches, projectId: Id) {
   const stages = rm.where("stages", { projectId });
   const tasks = acc.projectTasks(projectId);
   for (const id of tasksToUnlock(stages, tasks)) {
     const t = acc.get(id);
-    if (t) acc.set(t, { status: "open" });
+    if (t) acc.set(t, openPatch(t));
   }
 }
 

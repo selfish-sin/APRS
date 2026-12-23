@@ -6,6 +6,15 @@
 import type { Text2 } from "./text";
 
 export const WHAT_EN: Record<string, string> = {
+  // 2.0（§31）
+  接稿方式: "hand-off mode",
+  币种: "currency",
+  预算: "budget",
+  单价: "unit price",
+  定单价: "set prices",
+  应付: "payable",
+  应付的状态: "payable status",
+  处理应付: "settle payables",
   // 东西
   项目: "project",
   盘点: "audit",

@@ -2,15 +2,15 @@
  * 项目（SPEC §4 · P8）：开项目一步生成环节 + 卡 + 任务；改项目；指定审核员；
  * 改工时与系数；枢纽派发（按工作量批量生成或解锁下游任务，一条日志）。
  */
-import { hubScope, TaskPatches, tasksToUnlock } from "../flow";
-import { GROUP, PROJECT_STATUS, type Change, type CutLayer, type CutRow, type Group, type Id, type ProjectStatus, type RateOverride, type RowHeader, type StageRow, type TaskRow } from "../model";
+import { hubScope, openPatch, TaskPatches, tasksToUnlock } from "../flow";
+import { CURRENCY, GROUP, HANDOFF, PROJECT_STATUS, type Currency, type Handoff, type Change, type CutLayer, type CutRow, type Group, type Id, type ProjectStatus, type RateOverride, type RowHeader, type StageRow, type TaskRow } from "../model";
 import type { ReadModel } from "../readmodel";
 import { rateFor } from "../rules";
 import { GROUP_EN, groupTemplate, stageTemplate, type DefaultWorkload, type StageTemplate } from "../templates";
 import { cutCode, cutCode2, stageParam, taskLabelP } from "../naming";
 import { phraseText, t2, uc, type Phrase, type Text2 } from "../text";
 import { guarded, insert, isReviewer, mustAdmin, mustBeOneOf, mustGet, mustNumber, mustText, ok, optDate, optInteger, optNumber, rejectT, update, type Ctx } from "./core";
-import { optLink } from "./validate";
+import { optLink, optMoney } from "./validate";
 
 export interface CutInput {
   number?: number;
@@ -222,6 +222,10 @@ export interface UpdateProjectInput {
   intro?: string | null;
   coverFileId?: Id | null;
   keyDates?: { id?: string; name: string; date: string }[];
+  /** 接稿方式 · 币种 · 预算（SPEC §31）。 */
+  handoff?: Handoff;
+  currency?: Currency;
+  budget?: number | null;
 }
 
 export const updateProject = guarded<UpdateProjectInput>((rm, input, ctx) => {
@@ -254,6 +258,13 @@ export const updateProject = guarded<UpdateProjectInput>((rm, input, ctx) => {
       return { id: typeof k.id === "string" && k.id ? k.id.slice(0, 12) : `k${i + 1}`, name, date };
     });
   }
+  if (input.handoff !== undefined) patch.handoff = mustBeOneOf(input.handoff, HANDOFF, "接稿方式");
+  if (input.currency !== undefined) {
+    patch.currency = mustBeOneOf(input.currency, CURRENCY, "币种");
+    // 已经记了应付就不能换币种：旧账会对不上。
+    if (patch.currency !== (p.currency ?? "CNY") && rm.where("payables", { projectId: p.id }).some((x) => x.status !== "void")) rejectT("state", "currency_in_use");
+  }
+  if (input.budget !== undefined) patch.budget = optMoney(input.budget, "预算");
   const ch = update("projects", p, patch);
   return ok(ch ? [ch] : []);
 });
@@ -406,7 +417,7 @@ export const hubDispatch = guarded<HubDispatchInput>((rm, input, ctx) => {
     for (const t of added) if (ready.has(t.id)) t.status = "open";
     for (const id of Array.from(ready)) {
       const t = acc.get(id);
-      if (t) acc.set(t, { status: "open" });
+      if (t) acc.set(t, openPatch(t));
     }
   }
   return ok([...acc.changes(), ...changes], { projectId: project.id });

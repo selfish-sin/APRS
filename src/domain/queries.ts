@@ -17,6 +17,8 @@ import type {
   CutRow,
   FileRow,
   PageRow,
+  PayableRow,
+  Currency,
   PinRow,
   EnrollmentRow,
   Group,
@@ -46,6 +48,9 @@ import { HOURS_PER_DAY, deadlineFactorOf, hoursOf, levelOf, rateFor, rewardOf, s
 import { GROUPS, groupTemplate, stageLibrary, stageTemplate, stageText, type StageTemplate } from "./templates";
 import { plannedStages, positionsInUse } from "./pipeline";
 import { isAdmin, isReviewer } from "./commands/core";
+import { downstreamOut } from "./commands/handoff";
+import { memoryReadModel } from "./readmodel";
+import { moneyText, priceOf, roundMoney } from "./money";
 import { linksOf } from "./commands/links";
 import { positionTemplate } from "./positions";
 
@@ -86,6 +91,7 @@ interface Index {
   pinsByFile: Map<Id, PinRow[]>;
   pages: PageRow[];
   blocksByPage: Map<Id, BlockRow[]>;
+  payables: PayableRow[];
 }
 
 const INDEX = new WeakMap<WorldState, Index>();
@@ -145,6 +151,7 @@ export function indexOf(state: WorldState): Index {
     pinsByFile: new Map(),
     pages: live(state.pages ?? {}).sort(compareBy<PageRow>((p) => timeKey(p.at), (p) => timeKey(p.createdAt))),
     blocksByPage: new Map(),
+    payables: live(state.payables ?? {}).sort(compareBy<PayableRow>((p) => timeKey(p.at), (p) => p.id)),
   };
   for (const f of idx.files) idx.fileById.set(f.id, f);
   for (const p of idx.pins) push(idx.pinsByFile, p.fileId, p);
@@ -1233,6 +1240,16 @@ export function feedPhrase(state: WorldState, e: JournalEntry): Phrase | null {
         ? P("{who} 交了 {task} {v}", "{who} submitted {task} {v}", { task: taskShort(state, p.taskId), v: vOf(sub.versionNo) })
         : P("{who} 交了 {task}", "{who} submitted {task}", { task: taskShort(state, p.taskId) });
     }
+    case "task.confirm":
+      return P("{who} 看过了 {task}，没问题", "{who} checked {task}: all good", { task: taskShort(state, p.taskId) });
+    case "task.veto":
+      return P("{who} 把 {task} 打回重做，接在后面的先收回", "{who} sent {task} back, and the work after it is on hold", { task: taskShort(state, p.taskId) });
+    case "task.withdraw":
+      return P("{who} 撤回了 {task}", "{who} took back {task}", { task: taskShort(state, p.taskId) });
+    case "task.receive":
+      return P("{who} 签收了 {task} 的上游画稿", "{who} received the upstream artwork for {task}", { task: taskShort(state, p.taskId) });
+    case "stage.set_price":
+      return P("{who} 改了「{project}」的单价", "{who} changed the prices of “{project}”", { project: projectP(state, p.projectId) });
     case "task.review": {
       const r = created.reviewId ? state.reviews[created.reviewId] : undefined;
       const verdict = VERDICT_TEXT[(p.verdict as Verdict) ?? "pass"] ?? t2("审核", "reviewed");
@@ -2486,4 +2503,221 @@ export function stageActivityOf(state: WorldState, stageId: Id, limit = 30): Fee
     if (ph) out.push({ entry: e, at: e.worldAt ?? e.createdAt, memberId: e.actorMemberId, text: phraseText(ph, "zh"), phrase: ph });
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// 2.0：悬赏板 · 复看 · 上游画稿 · 钱（SPEC §31）
+// ---------------------------------------------------------------------------
+
+export interface TaskPrice {
+  amount: number;
+  /** 单价；null = 一口价。 */
+  unit: number | null;
+  currency: Currency;
+  text: string;
+}
+
+/** 这张任务值多少钱；没定价 = null。 */
+export function taskPrice(state: WorldState, task: TaskRow): TaskPrice | null {
+  const stage = stageById(state, task.stageId);
+  const price = stage ? priceOf(stage, task) : null;
+  if (!price) return null;
+  const currency = projectById(state, task.projectId)?.currency ?? "CNY";
+  return { ...price, currency, text: moneyText(price.amount, currency) };
+}
+
+export interface Bounty {
+  id: Id;
+  view: TaskView;
+  reward: number;
+  price: TaskPrice | null;
+  /** 报到过这个环节。 */
+  enrolled: boolean;
+}
+
+/** 悬赏板：现在谁都能接的（只给指派的人的环节、别人接不了的不列）。自己报到过的在前，再按项目、卡号。 */
+export function bountyOf(state: WorldState, memberId: Id): Bounty[] {
+  const idx = indexOf(state);
+  const mine = idx.enrollments.filter((e) => e.memberId === memberId);
+  const out: Bounty[] = [];
+  for (const task of idx.tasks) {
+    if (task.status !== "open" || task.outsourced) continue;
+    const stage = idx.stageById.get(task.stageId);
+    const project = idx.projectById.get(task.projectId);
+    if (!stage || stage.disabled || project?.status !== "active") continue;
+    const e = mine.find((x) => x.group === project.group && x.stageKey === stage.templateKey);
+    if (stageLocked(stage) && !e?.assigned) continue;
+    const view = taskView(state, task);
+    if (!view) continue;
+    out.push({ id: task.id, view, reward: rewardOf(stage, task.workload, e?.skill ?? 0, task), price: taskPrice(state, task), enrolled: !!e });
+  }
+  return out.sort(
+    compareBy<Bounty>(
+      (b) => (b.enrolled ? 0 : 1),
+      (b) => b.view.project.startOn,
+      (b) => b.view.project.id,
+      (b) => numberKey(b.view.cut?.number ?? 0),
+      (b) => b.view.stage.sort,
+      (b) => layerKey(b.view.task.layer)
+    )
+  );
+}
+
+/** 已经交付、负责人还没看过的。 */
+function uncheckedDelivery(task: TaskRow): boolean {
+  return task.status === "passed" && !!task.delivery && !task.delivery.checkedAt;
+}
+
+/** 这个人能不能看这一版交付（确认 / 打回）：和命令里同一个条件。 */
+export function canCheck(state: WorldState, memberId: Id, task: TaskRow): boolean {
+  const me = memberById(state, memberId);
+  if (!isReviewer(me) || task.status !== "passed" || !task.delivery) return false;
+  const reviewerId = task.extra?.reviewerId ?? stageById(state, task.stageId)?.reviewerId ?? null;
+  if (reviewerId && reviewerId !== memberId && !isAdmin(me)) return false;
+  return state.submissions[task.delivery.submissionId]?.byMemberId !== memberId;
+}
+
+/** 待复看：交了就生效的项目里，我能看、还没看过的，等得最久的在前。 */
+export function deliveryQueue(state: WorldState, memberId: Id): ReviewItem[] {
+  return indexOf(state)
+    .tasks.filter((t) => uncheckedDelivery(t) && canCheck(state, memberId, t))
+    .map((t) => reviewItem(state, t))
+    .filter((x): x is ReviewItem => !!x)
+    .sort((a, b) => b.waitingMs - a.waitingMs || cmp(a.view.task.id, b.view.task.id));
+}
+
+/** 打回会一起收回哪些。 */
+export function downstreamOf(state: WorldState, task: TaskRow): TaskView[] {
+  return downstreamOut(memoryReadModel(state), task)
+    .map((t) => taskView(state, t))
+    .filter((v): v is TaskView => !!v)
+    .sort((a, b) => Number(a.task.status === "open") - Number(b.task.status === "open"));
+}
+
+/** 我交付了、负责人还没看过的（可以自己撤回：下一环节还没人接的时候）。 */
+export function myDeliveries(state: WorldState, memberId: Id): { view: TaskView; canWithdraw: boolean }[] {
+  const rm = memoryReadModel(state);
+  return indexOf(state)
+    .tasks.filter((t) => uncheckedDelivery(t) && t.assigneeId === memberId)
+    .map((t) => ({ view: taskView(state, t)!, canWithdraw: downstreamOut(rm, t).every((d) => d.status === "open") }))
+    .filter((x) => !!x.view)
+    .sort((a, b) => cmp(b.view.task.delivery!.at, a.view.task.delivery!.at));
+}
+
+export interface UpstreamArt {
+  view: TaskView;
+  submission: SubmissionRow;
+  by: MemberRow | null;
+  files: FileRow[];
+  receivedAt: IsoDateTime | null;
+}
+
+/** 上层画稿：这张任务等的每一张，最新一版和附的文件；签收过没有。 */
+export function upstreamArt(state: WorldState, taskId: Id): UpstreamArt[] {
+  const task = taskById(state, taskId);
+  const ind = task && !task.extra ? indicatorOf(state, taskId) : null;
+  if (!task || !ind) return [];
+  const got = new Map((task.received ?? []).map((r) => [r.submissionId, r.at]));
+  const out: UpstreamArt[] = [];
+  for (const src of ind.receive.from)
+    for (const t of src.tasks) {
+      if (t.task.status !== "passed" || !t.latest) continue;
+      const view = taskView(state, t.task);
+      if (view) out.push({ view, submission: t.latest, by: memberById(state, t.latest.byMemberId) ?? null, files: filesOn(state, "submission", t.latest.id), receivedAt: got.get(t.latest.id) ?? null });
+    }
+  return out;
+}
+
+/**
+ * 能不能下这份画稿：审核员、管理员、放上来的人、交这一版的人随时能下；接了下一环节的人签收以后能下。
+ * 服务器和页面用同一个条件。
+ */
+export function canTakeFile(state: WorldState, memberId: Id, sha256: string): boolean {
+  const me = memberById(state, memberId);
+  if (!me) return false;
+  const rows = indexOf(state).files.filter((f) => f.sha256 === sha256);
+  if (!rows.length) return false;
+  if (isReviewer(me)) return true;
+  const subs = new Set<Id>();
+  for (const f of rows) {
+    if (f.byMemberId === memberId || f.subjectType !== "submission") return true;
+    if (state.submissions[f.subjectId]?.byMemberId === memberId) return true;
+    subs.add(f.subjectId);
+  }
+  return indexOf(state).tasks.some((t) => t.assigneeId === memberId && (t.received ?? []).some((r) => subs.has(r.submissionId)));
+}
+
+export interface PayableView {
+  row: PayableRow;
+  view: TaskView | null;
+  member: MemberRow | null;
+  text: string;
+}
+
+export interface MoneySums {
+  pending: number;
+  confirmed: number;
+  paid: number;
+}
+
+const noMoney = (): MoneySums => ({ pending: 0, confirmed: 0, paid: 0 });
+
+function addMoney(sums: MoneySums, p: PayableRow) {
+  if (p.status !== "void") sums[p.status] = roundMoney(sums[p.status] + p.amount);
+}
+
+/** 应付：管理员看全部，别人只看自己的。作废的不列。新的在前。 */
+export function payablesFor(state: WorldState, memberId: Id, projectId?: Id | null): PayableView[] {
+  const me = memberById(state, memberId);
+  return indexOf(state)
+    .payables.filter((p) => p.status !== "void" && (isAdmin(me) || p.memberId === memberId) && (!projectId || p.projectId === projectId))
+    .map((row) => ({ row, view: taskViewById(state, row.taskId), member: memberById(state, row.memberId) ?? (row.memberId ? state.members[row.memberId] ?? null : null), text: moneyText(row.amount, row.currency) }))
+    .reverse();
+}
+
+/** 按币种加起来（不同币种不能加在一起）。 */
+export function moneyTotals(rows: PayableRow[]): { currency: Currency; sums: MoneySums }[] {
+  const by = new Map<Currency, MoneySums>();
+  for (const p of rows) {
+    const s = by.get(p.currency) ?? noMoney();
+    addMoney(s, p);
+    by.set(p.currency, s);
+  }
+  return Array.from(by, ([currency, sums]) => ({ currency, sums }));
+}
+
+export interface ProjectMoney {
+  currency: Currency;
+  budget: number | null;
+  sums: MoneySums;
+  /** 还没做完的照现在的单价还要多少。 */
+  toCome: number;
+  /** 应付 + 还要的。 */
+  forecast: number;
+  over: boolean;
+  /** 还没定价的环节有几个。 */
+  unpriced: number;
+}
+
+export function projectMoney(state: WorldState, projectId: Id): ProjectMoney | null {
+  const project = projectById(state, projectId);
+  if (!project) return null;
+  const sums = noMoney();
+  const owed = new Set<Id>();
+  for (const p of indexOf(state).payables) {
+    if (p.projectId !== projectId || p.status === "void") continue;
+    owed.add(p.taskId);
+    addMoney(sums, p);
+  }
+  let toCome = 0;
+  const stages = stagesOf(state, projectId).filter((s) => !s.disabled);
+  const on = new Set(stages.map((s) => s.id));
+  for (const t of tasksOf(state, projectId)) {
+    if (owed.has(t.id) || t.status === "passed" || !on.has(t.stageId)) continue;
+    toCome += taskPrice(state, t)?.amount ?? 0;
+  }
+  toCome = roundMoney(toCome);
+  const forecast = roundMoney(sums.pending + sums.confirmed + sums.paid + toCome);
+  const budget = project.budget ?? null;
+  return { currency: project.currency ?? "CNY", budget, sums, toCome, forecast, over: budget !== null && forecast > budget, unpriced: stages.filter((s) => !s.price).length };
 }

@@ -76,6 +76,18 @@ export type ThreadSubject = (typeof THREAD_SUBJECT)[number];
 export const PROJECT_STATUS = ["zero", "active", "paused", "done"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUS)[number];
 
+/** 接稿方式（SPEC §31.2）：交了就生效，负责人事后能打回 · 审核通过才开放下一环节。没写 = 审核（2.0 以前的项目）。 */
+export const HANDOFF = ["deliver", "review"] as const;
+export type Handoff = (typeof HANDOFF)[number];
+
+/** 记账用的币种（一个项目一种）。 */
+export const CURRENCY = ["CNY", "USD", "JPY"] as const;
+export type Currency = (typeof CURRENCY)[number];
+
+/** 应付（SPEC §31.3）：待确认 → 已确认 → 已付；打回的作废。只记账，不经手钱。 */
+export const PAYABLE_STATUS = ["pending", "confirmed", "paid", "void"] as const;
+export type PayableStatus = (typeof PAYABLE_STATUS)[number];
+
 /** 活力点流水的种类：做任务 · 审核员自修 · 超时扣分。 */
 export const LEDGER_KIND = ["task", "self_fix", "penalty"] as const;
 export type LedgerKind = (typeof LEDGER_KIND)[number];
@@ -225,6 +237,11 @@ export interface ProjectRow extends RowHeader {
   setupStep?: number | null;
   /** 特殊需求 · 应急（SPEC §24）：一条一条的特别要求，所有人看得到。 */
   specials?: SpecialEntry[];
+  /** 接稿方式（SPEC §31.2）；没写 = review。 */
+  handoff?: Handoff;
+  /** 币种（没写 = CNY）和预算（没写 / null = 没定）。 */
+  currency?: Currency;
+  budget?: number | null;
 }
 
 /** 特殊需求从哪来的：私聊 · 电话 · 开会 · 群里 · 别的。 */
@@ -341,6 +358,8 @@ export interface StageRow extends RowHeader {
   acceptedAt?: IsoDateTime | null;
   acceptedById?: Id | null;
   /** 管理员自己加的环节（不在模板里）：工作量怎么算。 */
+  /** 单价：一个单位多少钱（SPEC §31.3）；没写 / null = 没定价，不生成应付。 */
+  price?: number | null;
   workloadRule?: "one" | "layerSheets" | "cutSheets" | "keySheets" | "cutSeconds" | "projectSeconds" | null;
 }
 
@@ -406,6 +425,14 @@ export interface TaskRow extends RowHeader {
   worklog?: WorkEntry[];
   /** 审核员 / 管理员核实过的工时（以这个为准）。 */
   workCheck?: WorkCheck | null;
+  /** 接的时候的单价（之后改价不影响已经接了的）。 */
+  price?: { unit: number } | null;
+  /** 交了就生效的项目里：这一版什么时候算交付、负责人看过没有。 */
+  delivery?: { submissionId: Id; at: IsoDateTime; checkedAt: IsoDateTime | null; checkedById: Id | null } | null;
+  /** 签收过的上游版本。 */
+  received?: { submissionId: Id; memberId: Id; at: IsoDateTime }[];
+  /** 上游被打回时收回去的：原来在谁手上，上游重新交了以后还给谁。 */
+  pulled?: { byTaskId: Id; assigneeId: Id | null; outsourced: boolean; outsourceName: string | null; claimedAt: IsoDateTime | null; at: IsoDateTime } | null;
 }
 
 /** 一条工时登记：哪天、几小时、做了什么。 */
@@ -437,6 +464,8 @@ export interface ExtraTask {
   cutIds: Id[];
   /** 直接给一个固定活力点（不按工时算）。 */
   fixedPoints: number | null;
+  /** 直接给一个价钱（整张，不按工作量算）。 */
+  fixedPrice?: number | null;
   /** 时限（小时，从接的时候算）。 */
   deadlineHours: number;
   /** 谁审（没写 = 这个环节的审核员）。 */
@@ -556,6 +585,28 @@ export interface LedgerRow extends RowHeader {
   quality: number;
   points: number;
   at: IsoDateTime;
+  note: string | null;
+}
+
+/** 一笔应付（SPEC §31.3）。一张任务同时最多一笔没作废的。 */
+export interface PayableRow extends RowHeader {
+  projectId: Id;
+  taskId: Id;
+  submissionId: Id;
+  /** 付给谁：成员，或者外包的名字。 */
+  memberId: Id | null;
+  payeeName: string | null;
+  workload: number;
+  /** 单价；null = 整张一口价。 */
+  unitPrice: number | null;
+  amount: number;
+  currency: Currency;
+  status: PayableStatus;
+  at: IsoDateTime;
+  confirmedAt: IsoDateTime | null;
+  confirmedById: Id | null;
+  paidAt: IsoDateTime | null;
+  paidById: Id | null;
   note: string | null;
 }
 
@@ -975,6 +1026,7 @@ export interface Tables {
   auditItems: AuditItemRow;
   checkImports: CheckImportRow;
   checkRulings: CheckRulingRow;
+  payables: PayableRow;
 }
 
 export type TableName = keyof Tables;
@@ -1001,6 +1053,7 @@ export const TABLE_NAMES: TableName[] = [
   "auditItems",
   "checkImports",
   "checkRulings",
+  "payables",
 ];
 
 /** Fields a command may never patch. */

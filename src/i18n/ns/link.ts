@@ -168,6 +168,7 @@ export const zh = {
     auditItems: "盘点条目",
     checkImports: "核对文件",
     checkRulings: "核对拍板",
+    payables: "应付",
   },
   // 网页：我的 → 连接电脑
   connectComputer: "连接电脑",
@@ -358,6 +359,7 @@ export const en: Shape<typeof zh> = {
     auditItems: "audit items",
     checkImports: "check files",
     checkRulings: "check rulings",
+    payables: "payables",
   },
   connectComputer: "Connect a computer",
   connectComputerLead: "Open the same crew in the desktop app, go to Connect to server, and enter this code.",

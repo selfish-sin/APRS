@@ -84,6 +84,10 @@ export const deactivateMember = guarded<DeactivateMemberInput>((rm, input, ctx) 
     if (t.worldId !== ctx.worldId || (t.status !== "claimed" && t.status !== "returned")) continue;
     push(update("tasks", t, { status: "open", assigneeId: null, claimedAt: null, dueAt: null, outsourced: false, outsourceName: null }));
   }
+  // 上游被打回时从 TA 手上收回的：重新放出来时给大家接，不再还给走了的人（SPEC §31.2）
+  for (const t of rm.where("tasks", { status: "locked" })) {
+    if (t.worldId === ctx.worldId && t.pulled?.assigneeId === target.id) push(update("tasks", t, { pulled: null }));
+  }
   for (const t of rm.where("tasks")) {
     if (t.worldId === ctx.worldId && t.extra?.reviewerId === target.id) push(update("tasks", t, { extra: { ...t.extra, reviewerId: null } }));
   }

@@ -6,7 +6,7 @@
  * 零日页（项目的封面：介绍 · 日期 · 关键日 · 封面图）开工后也能改，走 project.update。
  */
 import { addDays } from "../clock";
-import { GRAIN, GROUP, PHASE, STAGE_KIND, type Change, type CutLayer, type CutPlan, type CutRow, type Group, type Id, type PipelineItem, type ProjectRow, type ProjectStructure, type StaffPerson, type StaffPosition, type StageRow } from "../model";
+import { CURRENCY, GRAIN, GROUP, HANDOFF, type Currency, type Handoff, PHASE, STAGE_KIND, type Change, type CutLayer, type CutPlan, type CutRow, type Group, type Id, type PipelineItem, type ProjectRow, type ProjectStructure, type StaffPerson, type StaffPosition, type StageRow } from "../model";
 import { cutCode } from "../naming";
 import { PROJECT_TEMPLATES, PROJECT_TEMPLATE_KEYS, type ProjectTemplateKey } from "../positions";
 import { defaultPipeline, hasCycle, pipelineOf, plannedStages, positionsInUse, slotTemplate } from "../pipeline";
@@ -17,6 +17,7 @@ import { guarded, insert, mustAdmin, mustBeOneOf, mustGet, mustText, ok, optDate
 import { t2, uc, type Text2 } from "../text";
 import { whatText } from "../what";
 import { newTasks, openReady } from "./materialize";
+import { optMoney } from "./validate";
 import { stageBody } from "./project";
 
 const CODE_RE = /^[A-Z][A-Z0-9]{1,5}$/;
@@ -83,6 +84,10 @@ export interface DraftProjectInput {
   group?: Group;
   startOn?: string;
   planEndOn?: string;
+  /** 接稿方式（SPEC §31.2）；不写 = 审核通过才开放（界面上新建时默认选「交了就生效」）。 */
+  handoff?: Handoff;
+  currency?: Currency;
+  budget?: number | null;
 }
 
 /** 用模板建一个零日项目（不生成任务）。 */
@@ -119,6 +124,9 @@ export const draftProject = guarded<DraftProjectInput>((rm, input, ctx) => {
     cutsPlan: planCuts(structure),
     staff: staffFromTemplate(template),
     startedAt: null,
+    ...(input.handoff ? { handoff: mustBeOneOf(input.handoff, HANDOFF, "接稿方式") } : {}),
+    ...(input.currency ? { currency: mustBeOneOf(input.currency, CURRENCY, "币种") } : {}),
+    ...(input.budget !== undefined && input.budget !== null ? { budget: optMoney(input.budget, "预算") } : {}),
   });
   return ok([p.change], { projectId: p.row.id });
 });

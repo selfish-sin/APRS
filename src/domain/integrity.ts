@@ -32,6 +32,7 @@ const REFS: Partial<Record<TableName, Record<string, TableName>>> = {
   auditItems: { auditId: "audits", projectId: "projects", taskId: "tasks" },
   checkImports: { projectId: "projects", byMemberId: "members" },
   checkRulings: { projectId: "projects", byMemberId: "members" },
+  payables: { projectId: "projects", taskId: "tasks", submissionId: "submissions", memberId: "members", confirmedById: "members", paidById: "members" },
 };
 
 const REQUIRED = new Set([
@@ -65,6 +66,9 @@ const REQUIRED = new Set([
   "checkImports.byMemberId",
   "checkRulings.projectId",
   "checkRulings.byMemberId",
+  "payables.projectId",
+  "payables.taskId",
+  "payables.submissionId",
 ]);
 
 const SUBJECT_TABLE = { project: "projects", cut: "cuts", task: "tasks", block: "blocks" } as const;
@@ -74,7 +78,7 @@ export function checkIntegrity(state: WorldState): IntegrityProblem[] {
   const problems: IntegrityProblem[] = [];
   const worldIds = new Set(Object.keys(state.worlds));
   for (const table of TABLE_NAMES) {
-    const rows = Object.values(state[table] as unknown as Record<Id, Record<string, unknown>>);
+    const rows = Object.values((state[table] ?? {}) as unknown as Record<Id, Record<string, unknown>>);
     for (const row of rows) {
       const id = row.id as Id;
       const add = (field: string, problem: string) => problems.push({ table, id, field, problem });
@@ -170,6 +174,15 @@ export function checkIntegrity(state: WorldState): IntegrityProblem[] {
       if (!state.audits?.[ref.auditId]) problems.push({ table: "submissions", id: s.id, field, problem: `→ audits/${ref.auditId} does not exist` });
       if (ref.itemId && !state.auditItems?.[ref.itemId]) problems.push({ table: "submissions", id: s.id, field, problem: `→ auditItems/${ref.itemId} does not exist` });
     }
+  }
+  // 应付（SPEC §31.3）：一张任务同时最多一笔没作废的；钱不能是负的；总要知道付给谁。
+  const owed = new Set<Id>();
+  for (const p of Object.values(state.payables ?? {})) {
+    if (!(p.amount > 0)) problems.push({ table: "payables", id: p.id, field: "amount", problem: "amount must be positive" });
+    if (!p.memberId && !p.payeeName) problems.push({ table: "payables", id: p.id, field: "memberId", problem: "nobody to pay" });
+    if (p.status === "void" || p.archivedAt) continue;
+    if (owed.has(p.taskId)) problems.push({ table: "payables", id: p.id, field: "taskId", problem: "two live payables for one task" });
+    owed.add(p.taskId);
   }
   const logins = new Set<string>();
   for (const a of Object.values(state.accounts)) {

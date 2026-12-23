@@ -1,6 +1,6 @@
 /** 几样常用的输入检查（名字、登录名、口令的哈希、链接、文件名）。 */
 import type { ReadModel } from "../readmodel";
-import { mustText, rejectT, type Ctx } from "./core";
+import { mustText, optNumber, rejectT, type Ctx } from "./core";
 import type { Text2 } from "../text";
 import { whatText } from "../what";
 
@@ -53,4 +53,10 @@ export function loginTaken(rm: ReadModel, login: string, exceptId?: string): boo
 
 export function nicknameTaken(rm: ReadModel, ctx: Ctx, nickname: string, exceptId?: string): boolean {
   return rm.where("members").some((m) => m.worldId === ctx.worldId && m.nickname === nickname && m.id !== exceptId);
+}
+
+/** 一笔钱：0 – 1 亿，最多两位小数；空 = null。 */
+export function optMoney(value: unknown, what: string): number | null {
+  const n = optNumber(value, what, 0, 100_000_000);
+  return n === null ? null : Math.round(n * 100) / 100;
 }

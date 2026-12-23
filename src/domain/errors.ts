@@ -357,6 +357,28 @@ export const ERRORS = {
   work_too_many: t2("一张任务最多登记 {max} 条", "A task can have at most {max} entries."),
   work_check_forbidden: t2("只有审核员或管理员能核实工时", "Only a reviewer or an admin can confirm hours."),
   member_reset_self: t2("要退出自己的所有设备，用「退出所有设备」", "To sign yourself out everywhere, use “Sign out of all devices”."),
+  // —— 2.0 接稿 · 钱 · 签收（§31）——
+  currency_in_use: t2("这个项目已经记了应付，不能再换币种", "This project already has payables, so its currency can't change."),
+  split_deliver_only: t2("只有「交了就生效」的项目能在交分镜时加镜头", "Cuts can only be added from the storyboard in projects where submitted work counts right away."),
+  split_storyboard_only: t2("只有交分镜时能填每场镜头数", "Cuts per scene can only be given when submitting the storyboard."),
+  split_bad: t2("每场写场次（SC001）和 1–{max} 个镜头", "For each scene, give its code (SC001) and 1–{max} cuts."),
+  split_scene_twice: t2("{scene} 写了两次", "{scene} is listed twice."),
+  veto_not_delivered: t2("{label}现在没有已交付的版本", "{label} has no delivered version right now."),
+  veto_own: t2("这一版是你交的，要别人来看。自己想改，用「撤回」", "You delivered this version, so someone else has to check it. To change it yourself, take it back."),
+  confirm_already: t2("这一版已经看过了", "This version has already been checked."),
+  withdraw_not_yours: t2("只能撤回自己交的", "You can only take back your own work."),
+  withdraw_checked: t2("负责人已经看过这一版，不能自己撤回，请 TA 打回", "The reviewer has already checked this version. Ask them to send it back instead."),
+  withdraw_downstream: t2("下一环节已经有人接了（{label}），不能撤回，请负责人打回", "Someone has already taken the next stage ({label}), so you can't take this back. Ask the reviewer to send it back."),
+  veto_money_settled: t2("{label}的应付已经确认或付过，先在结算里退回「待确认」再打回", "The payable for {label} is already confirmed or paid. Move it back to “to confirm” under Payments first."),
+  receive_not_yours: t2("只有接了这张任务的人能签收上游的画稿", "Only the person holding this task can receive the upstream artwork."),
+  receive_nothing: t2("上游现在没有新的画稿要签收", "There is no new upstream artwork to receive."),
+  payable_pick: t2("先选要处理的应付", "Pick the payables first."),
+  payable_step: t2("应付只能一步一步走：待确认 → 已确认 → 已付，退回也是一步一步", "Payables move one step at a time: to confirm → confirmed → paid, and back the same way."),
+  payable_void: t2("这笔已经作废了", "This payable is void."),
+  artwork_too_large: t2("这个文件太大了，服务器上一个文件最多 {max} MB。大文件交链接", "This file is too large. The server takes up to {max} MB per file. Share a link for bigger files."),
+  artwork_full: t2("服务器放画稿的地方快满了，请管理员清一清，或者先交链接", "The server is running out of room for artwork. Ask an admin to free some space, or share a link for now."),
+  artwork_mismatch: t2("文件没传完整，再传一次", "The file didn't arrive whole. Upload it again."),
+  artwork_locked: t2("先签收，再下载", "Receive it first, then download."),
 } satisfies Record<string, Text2>;
 
 export type ErrorKey = keyof typeof ERRORS;

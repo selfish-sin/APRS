@@ -17,7 +17,7 @@ import { groupTemplate } from "../templates";
 import { guarded, insert, mustAdmin, mustBeOneOf, mustGet, mustText, ok, optDate, optNumber, rejectT, update, type Ctx } from "./core";
 import { newTasks, openReady, workloadFor, workloadRuleOf } from "./materialize";
 import { stageBody } from "./project";
-import { downstreamKeys, tasksToUnlock, upstreamReady } from "../flow";
+import { downstreamKeys, openPatch, tasksToUnlock, upstreamReady } from "../flow";
 import { cmp } from "../agenda";
 
 function mustActiveProject(rm: ReadModel, ctx: Ctx, projectId: Id) {
@@ -240,7 +240,7 @@ export const updateStage = guarded<UpdateStageInput>((rm, input, ctx) => {
     const tasks = rm.where("tasks", { projectId: s.projectId });
     for (const id of tasksToUnlock(stages, tasks)) {
       const t = tasks.find((x) => x.id === id);
-      const u = t ? update("tasks", t, { status: "open" }) : null;
+      const u = t ? update("tasks", t, openPatch(t)) : null;
       if (u) changes.push(u);
     }
     changes.push(...relock(stages, stages.filter((x) => x.id === s.id), tasks));
@@ -306,7 +306,7 @@ export const disableStage = guarded<DisableStageInput>((rm, input, ctx) => {
     const tasks = rm.where("tasks", { projectId: s.projectId });
     for (const id of tasksToUnlock(stages, tasks)) {
       const t = tasks.find((x) => x.id === id);
-      const u = t ? update("tasks", t, { status: "open" }) : null;
+      const u = t ? update("tasks", t, openPatch(t)) : null;
       if (u) changes.push(u);
     }
   }

@@ -19,6 +19,7 @@ import { addBlock, archivePage, createPage, moveBlock, removeBlock, renamePage, 
 import { assignStagePerson, setSetupStep, unassignStagePerson } from "./route";
 import { addSpecial, removeSpecial, updateSpecial } from "./special";
 import { addAuditItems, decideAuditCell, handInAudit, regroupAudit, reviewAudit, setAuditStep, startAudit, undoAudit, writeAudit } from "./audit";
+import { confirmDelivery, receiveUpstream, setPayable, setStagePrice, vetoDelivery, withdrawDelivery } from "./handoff";
 import { closeCheckPeriod, importCheck, ruleCheck, setCheckPeriod } from "./check";
 
 export const COMMANDS = {
@@ -116,6 +117,12 @@ export const COMMANDS = {
   "check.closePeriod": closeCheckPeriod,
   "check.import": importCheck,
   "check.rule": ruleCheck,
+  "stage.set_price": setStagePrice,
+  "task.confirm": confirmDelivery,
+  "task.veto": vetoDelivery,
+  "task.withdraw": withdrawDelivery,
+  "task.receive": receiveUpstream,
+  "payable.set": setPayable,
 } as const;
 
 export type CommandName = keyof typeof COMMANDS;

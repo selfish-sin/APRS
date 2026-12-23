@@ -5,7 +5,7 @@
  */
 import { addHours } from "../clock";
 import { compareBy, layerKey, numberKey } from "../agenda";
-import { TaskPatches, blockersOf, unlockReady } from "../flow";
+import { TaskPatches } from "../flow";
 import { ACTIVE_STATUS, GROUP, QUALITY, SKILL, VERDICT, type Change, type EnrollmentRow, type Group, type Id, type MemberRow, type Quality, type ReviewComment, type Skill, type StageRow, type TaskRow, type WorldRules } from "../model";
 import { fileNameFor, stageParam, taskLabel, taskLabelP } from "../naming";
 import { uc, type Phrase } from "../text";
@@ -29,6 +29,7 @@ import { guarded, insert, isAdmin, isReviewer, mustAdmin, mustBeOneOf, mustGet, 
 import { ERRORS } from "../errors";
 import { optFileName, optLink } from "./validate";
 import { mustLinks } from "./links";
+import { deliver, passOn, recordPayable, sendBack, splitCuts, voidPayables, type SplitScene } from "./handoff";
 
 // ---------------------------------------------------------------------------
 // 共用
@@ -83,6 +84,8 @@ function claimPatch(rm: ReadModel, ctx: Ctx, stage: StageRow, task: TaskRow, mem
     dueAt: addHours(ctx.worldNow, deadlineHours(stage, { ...task, rate }, rulesOf(rm, ctx))),
     rate,
     assignedById,
+    // 单价也按接的时候算（没定价的环节不写，旧日志一个样）。
+    ...(stage.price || task.price ? { price: stage.price ? { unit: stage.price } : null } : {}),
   };
 }
 
@@ -275,6 +278,8 @@ export interface SubmitInput {
   note?: string | null;
   /** 不写就用规范文件名。 */
   fileName?: string | null;
+  /** 交分镜时填每场几个镜头：没有的卡当场加上（只在「交了就生效」的项目里）。 */
+  split?: SplitScene[];
 }
 
 /** 交一版：版本号 +1；必须有链接或说明其一。管理员可以代交（外包的、或替成员代录）。 */
@@ -308,6 +313,9 @@ export const submitTask = guarded<SubmitInput>((rm, input, ctx) => {
     at: ctx.worldNow,
     links,
   });
+  // 交了就生效（SPEC §31.2）：这一版马上算交付，记活力点和应付，下一环节开放。
+  if (project.handoff === "deliver") return deliver(rm, ctx, { project, task, stage, sub: sub.row, version, before: [sub.change], split: input.split });
+  if (input.split?.length) rejectT("state", "split_deliver_only");
   const c = update("tasks", task, { status: "submitted", versions: version, submittedAt: ctx.worldNow });
   return ok([sub.change, ...(c ? [c] : [])], { submissionId: sub.row.id, taskId: task.id });
 });
@@ -394,6 +402,13 @@ export const reopenTask = guarded<ReopenInput>((rm, input, ctx) => {
   const task = mustGet(rm, ctx, "tasks", input.taskId, "任务");
   if (task.status === "passed") {
     const stage = stageOf(rm, ctx, task);
+    if (task.delivery) {
+      // 交了就生效的项目：打回 = 否决，下游一起收回（SPEC §31.2）。
+      const layers = task.cutId ? rm.get("cuts", task.cutId)?.layers.map((l) => l.name) ?? [] : [];
+      const list = mustComments(input.comments, layers);
+      if (!list.length) rejectT("invalid", "reopen_need_comment");
+      return sendBack(rm, ctx, task, stage, me.id, list);
+    }
     const cut = task.cutId ? rm.get("cuts", task.cutId) ?? null : null;
     const comments = mustComments(input.comments, cut?.layers.map((l) => l.name) ?? []);
     if (!comments.length) rejectT("invalid", "reopen_need_comment");
@@ -406,6 +421,8 @@ export const reopenTask = guarded<ReopenInput>((rm, input, ctx) => {
     const grace = Math.max(RETURN_GRACE_MIN_HOURS, deadlineHours(stage, task, rulesOf(rm, ctx)) * RETURN_GRACE_SHARE);
     const c = update("tasks", task, { status: back || task.outsourced ? "returned" : "open", assigneeId: back ?? null, passedAt: null, dueAt: addHours(ctx.worldNow, grace), claimedAt: task.claimedAt ?? ctx.worldNow, redo: true });
     if (c) changes.push(c);
+    // 还没确认的应付作废；确认过、付过的留着，重做通过以后不再另记一笔。
+    changes.push(...voidPayables(rm, task.id));
     return ok(changes, { taskId: task.id });
   }
   if (task.status !== "reclaimed") rejectT("state", "reopen_not_passed");
@@ -466,7 +483,7 @@ export interface ReviewInput {
   fix?: { link?: string | null; note?: string | null; fileName?: string | null };
 }
 
-function mustComments(value: unknown, layers: string[]): ReviewComment[] {
+export function mustComments(value: unknown, layers: string[]): ReviewComment[] {
   const list = Array.isArray(value) ? value : [];
   if (list.length > 30) rejectT("invalid", "comments_max");
   return list.map((c, i) => {
@@ -604,16 +621,12 @@ export const reviewTask = guarded<ReviewInput>((rm, input, ctx) => {
 
   const acc = new TaskPatches(rm);
   acc.set(task, { status: "passed", versions: version, passedAt: ctx.worldNow, dueAt: task.dueAt, ...(task.redo ? { redo: false } : {}) });
-  unlockReady(rm, acc, task.projectId);
-  // 「要等它」的新任务通过了：发布时锁回去的那几张放回可接（别的新任务还挡着的除外）。
-  if (task.extra?.blocking && task.extra.relocked?.length) {
-    const stages = rm.where("stages", { projectId: task.projectId }).filter((s) => !s.archivedAt);
-    const all = acc.projectTasks(task.projectId);
-    for (const id of task.extra.relocked) {
-      const t = acc.get(id);
-      const st = t ? stages.find((s) => s.id === t.stageId) : undefined;
-      if (t && st && t.status === "locked" && blockersOf(t, st, stages, all).length === 0) acc.set(t, { status: "open" });
-    }
+  passOn(rm, acc, task);
+  // 审核通过了才记应付（SPEC §31.3）。
+  const owed = recordPayable(rm, ctx, task, stage, sub);
+  if (owed) {
+    changes.push(owed.change);
+    created.payableId = owed.row.id;
   }
   return ok([...acc.changes(), ...changes], created);
 });

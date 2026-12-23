@@ -13,6 +13,7 @@
  *   audit.undo   撤销这次盘点：之后没人动过的整批退回，有人动过的留着
  * 自动的只提示：只有 audit.write 改项目。
  */
+import { voidPayables } from "./handoff";
 import { liveUpstream, TaskPatches, unlockReady, upstreamReady } from "../flow";
 import {
   AUDIT_WRONG,
@@ -520,7 +521,8 @@ export const writeAudit = guarded<WriteAuditInput>((rm, input, ctx) => {
     const changes: Change[] = [];
     if (last) changes.push(insert(ctx, "reviews", { taskId: r.task.id, submissionId: last.id, verdict: "return", quality: null, comments: [{ layer: null, sheets: null, tag: null, text }], byMemberId: me.id, at: ctx.worldNow }).change);
     const back = r.task.outsourced ? null : subs.filter((s) => !s.selfFix).pop()?.byMemberId ?? r.task.assigneeId;
-    acc.set(r.task, { status: back || r.task.outsourced ? "returned" : "open", assigneeId: back ?? null, passedAt: null, claimedAt: r.task.claimedAt ?? ctx.worldNow, dueAt: r.task.dueAt ?? ctx.worldNow, redo: true });
+    acc.set(r.task, { status: back || r.task.outsourced ? "returned" : "open", assigneeId: back ?? null, passedAt: null, claimedAt: r.task.claimedAt ?? ctx.worldNow, dueAt: r.task.dueAt ?? ctx.worldNow, redo: true, ...(r.task.delivery ? { delivery: null } : {}) });
+    changes.push(...voidPayables(rm, r.task.id));
     owned.set(r.task.id, units.length);
     units.push({ kind: "redo", taskId: r.task.id, cutId: r.cut?.id ?? null, changes });
     itemWrites.set(r.item.id, { action: "redo", taskId: r.task.id, submissionId: null });
