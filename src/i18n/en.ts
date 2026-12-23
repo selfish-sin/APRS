@@ -6,6 +6,7 @@ import { en as nav } from "./ns/nav";
 import { en as audit } from "./ns/audit";
 import { en as check } from "./ns/check";
 import { en as wizard } from "./ns/wizard";
+import { en as pipeline } from "./ns/pipeline";
 import { en as profile } from "./ns/profile";
 import { en as stagePage } from "./ns/stagePage";
 import { en as route } from "./ns/route";
@@ -40,6 +41,7 @@ export const en: Shape<typeof zh> = {
   audit,
   check,
   wizard,
+  pipeline,
   profile,
   stagePage,
   route,
@@ -175,8 +177,8 @@ export const en: Shape<typeof zh> = {
     positionDesc: "What they do (one line)",
     staffSaved: "Staff list updated",
     stagesTitle: "Stages",
-    stagesLead: "Starting creates these stages from “{template}” (you can add, edit or disable stages afterwards).",
-    stagesBlank: "Blank start: no stages. Add your own after the project starts.",
+    stagesLead: "Starting creates these stages from “{template}” (to change them, go back to Pipeline in step 3; you can also add, edit or disable stages afterwards).",
+    stagesBlank: "Blank start: no stages yet. Turn on the ones you need under Pipeline in step 3, or add them after the project starts.",
     start: "Start",
     startConfirmTitle: "Start the project?",
     startConfirmBody: { one: "Creates the stages, {n} cut and its tasks from the template. Members in the staff list are enrolled in their stages. After starting, change the structure with Add cuts / Edit cut.", other: "Creates the stages, {n} cuts and their tasks from the template. Members in the staff list are enrolled in their stages. After starting, change the structure with Add cuts / Edit cut." },

@@ -6778,3 +6778,76 @@ button.cut-chip {
     flex-wrap: wrap;
   }
 }
+
+/* 开工前排流程（SPEC §30）：三段并排，窄了往下叠 */
+.pipe {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.pipe-lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.pipe-lane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.pipe-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pipe-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.pipe-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.pipe-main input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-text-primary);
+}
+
+.pipe-waits {
+  padding-left: calc(18px + var(--space-2));
+}
+
+.pipe-waits .inline-link {
+  margin-left: var(--space-1);
+}
+
+.pipe-edit {
+  margin: var(--space-1) 0 var(--space-1) calc(18px + var(--space-2));
+}
+
+@media (pointer: coarse) {
+  .pipe-main {
+    min-height: 44px;
+  }
+
+  .pipe-waits .inline-link {
+    padding: var(--space-2);
+    margin: calc(var(--space-2) * -1) 0;
+  }
+}

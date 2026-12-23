@@ -36,6 +36,8 @@ import {
   type StagePerson,
   type StageTaskView,
 } from "@/domain/queries";
+import { downstreamKeys } from "@/domain/flow";
+import { stagesOf } from "@/domain/queries";
 import { MIN_DEADLINE_HOURS, stageLocked } from "@/domain/rules";
 import { stageText } from "@/domain/templates";
 import { U, useI18n } from "@/i18n/I18n";
@@ -971,7 +973,7 @@ function ConfigBlock({ page, admin }: { page: StagePageData; admin: boolean }) {
 
 function StageConfigForm({ page, onDone }: { page: StagePageData; onDone: () => void }) {
   const { world, dispatch, notify } = useGuild();
-  const { L, f, err, lang, stageName, unit: unitOf } = useI18n();
+  const { L, f, err, lang, stageName, stage: stageEl, unit: unitOf } = useI18n();
   const stage = page.row.stage;
   const group = page.project.group;
   const text = stageText(group, stage, lang);
@@ -987,6 +989,9 @@ function StageConfigForm({ page, onDone }: { page: StagePageData; onDone: () => 
   const [deliver, setDeliver] = useState(text.deliver);
   const [handTo, setHandTo] = useState(text.handTo);
   const [folder, setFolder] = useState(stage.folder);
+  const [upstream, setUpstream] = useState(stage.upstream);
+  const siblings = stagesOf(world, stage.projectId);
+  const after = downstreamKeys(siblings, stage.templateKey);
   const [error, setError] = useState<string | null>(null);
   const delivered = page.tasks.some((v) => submissionsOf(world, v.task.id).length > 0);
   const run = (cmd: "stage.move" | "stage.disable" | "stage.remove", input: Record<string, unknown>, ok: string, after?: () => void) => {
@@ -1006,6 +1011,7 @@ function StageConfigForm({ page, onDone }: { page: StagePageData; onDone: () => 
     if (deliver !== text.deliver) upd.deliver = deliver;
     if (handTo !== text.handTo) upd.handTo = handTo;
     if (folder !== stage.folder) upd.folder = folder;
+    if (JSON.stringify(upstream) !== JSON.stringify(stage.upstream)) upd.upstream = upstream;
     let changed = false;
     if (Object.keys(upd).length > 1) {
       const r = dispatch("stage.update", upd as never, { quiet: true });
@@ -1070,6 +1076,20 @@ function StageConfigForm({ page, onDone }: { page: StagePageData; onDone: () => 
       <TextField label={L.project.deliver} value={deliver} onChange={(e) => setDeliver(e.target.value)} />
       <TextField label={L.project.handTo} value={handTo} onChange={(e) => setHandTo(e.target.value)} />
       <TextField label={L.stagePage.folder} value={folder} onChange={(e) => setFolder(e.target.value)} data-testid="config-folder" />
+      <span className="field-label">{f(L.pipeline.waitsTitle, { name: text.name })}</span>
+      <div className="chips" data-testid="config-upstream">
+        {siblings
+          .filter((s) => s.id !== stage.id && !after.has(s.templateKey))
+          .map((s) => {
+            const picked = upstream.includes(s.templateKey);
+            return (
+              <button key={s.id} type="button" className="ui-chip" aria-pressed={picked} onClick={() => setUpstream(picked ? upstream.filter((k) => k !== s.templateKey) : [...upstream, s.templateKey])} data-testid={`config-wait-${s.templateKey}`}>
+                {stageEl(group, s)}
+              </button>
+            );
+          })}
+      </div>
+      <p className="label">{L.stagePage.upstreamNote}</p>
       {page.downstream.length ? (
         <div className="row">
           <span className="label">{L.stagePage.downstream}</span>

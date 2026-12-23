@@ -205,7 +205,9 @@ export interface ProjectRow extends RowHeader {
   /** 一周期几天（排期按这个画格子，默认 7）。 */
   cycleDays?: number;
   /** 零日（SPEC §12.1）：用哪个模板开的局。 */
-  template?: "anim_standard" | "video_standard" | "blank" | null;
+  template?: "anim_standard" | "anim_pro" | "video_standard" | "blank" | null;
+  /** 开工前排的流程（SPEC §30）：哪些环节开着、谁等谁、自己加的环节。没写 = 照模板；开工以后以环节行为准。 */
+  pipeline?: PipelineItem[] | null;
   /** 项目介绍：讲什么、多长、给谁看。 */
   intro?: string | null;
   /** 封面图（资料库里的一张）。 */
@@ -242,6 +244,16 @@ export interface SpecialEntry {
   editedAt: IsoDateTime | null;
   /** 处理好了（谁、什么时候）；没处理好的到处显示。 */
   done: { byMemberId: Id; at: IsoDateTime } | null;
+}
+
+/** 流程里的一格（开工前）。 */
+export interface PipelineItem {
+  key: string;
+  on: boolean;
+  /** 等哪几个环节；关着的绕过去看它的上游。 */
+  upstream: string[];
+  /** 自己加的环节；模板里的 = null。 */
+  custom: { name: string; phase: Phase; kind: StageKind; grain: Grain; unit: Unit; tn: number } | null;
 }
 
 export interface KeyDate {

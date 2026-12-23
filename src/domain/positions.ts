@@ -5,7 +5,7 @@
 import type { Group } from "./model";
 import { t2, type Text2 } from "./text";
 
-export const PROJECT_TEMPLATE_KEYS = ["anim_standard", "video_standard", "blank"] as const;
+export const PROJECT_TEMPLATE_KEYS = ["anim_standard", "anim_pro", "video_standard", "blank"] as const;
 export type ProjectTemplateKey = (typeof PROJECT_TEMPLATE_KEYS)[number];
 
 export const POSITION_GROUPS = ["lead", "pre", "mid", "post"] as const;
@@ -59,6 +59,46 @@ export const ANIM_POSITIONS: PositionTemplate[] = [
   p("final_output", "post", "成片输出", "Final output", "输出最后的成片", "Renders and delivers the final film", ["final"]),
 ];
 
+/** 专业流程的职位（SPEC §30）：同一个职位和标准模板共用 key（工种、报到是同一份）。 */
+const from = (key: string, group: PositionGroup, stageKeys?: string[]): PositionTemplate => {
+  const x = ANIM_POSITIONS.find((y) => y.key === key)!;
+  return { ...x, group, stageKeys: stageKeys ?? x.stageKeys };
+};
+
+export const PRO_POSITIONS: PositionTemplate[] = [
+  from("producer", "lead"),
+  from("director", "lead"),
+  from("production_assistant", "lead"),
+  from("settings_coordinator", "lead"),
+  from("script", "pre"),
+  p("prop_design", "pre", "道具设定", "Prop design", "画道具的设定", "Designs the props", ["prop_design"]),
+  from("character_design", "pre", ["character_design"]),
+  p("scene_design", "pre", "场景设定", "Setting design", "画场景的设定", "Designs the locations", ["scene_design"]),
+  from("storyboard", "pre"),
+  from("episode_director", "pre"),
+  from("layout", "pre"),
+  from("color_design", "pre", ["color_design", "color_spec"]),
+  p("mood", "pre", "气氛图", "Mood boards", "画每个场景的光和色调", "Paints the light and color of each location", ["mood"]),
+  p("cg", "pre", "3D", "3D", "做 3D 构图和 3D 素材", "Makes 3D layouts and 3D assets", ["layout3d", "asset3d"]),
+  from("background", "pre"),
+  from("art_director", "pre", ["background_check"]),
+  from("key", "mid"),
+  from("animation_director", "mid", ["key_check", "key2_check"]),
+  from("second_key", "mid"),
+  from("inbetween", "mid"),
+  from("inbetween_check", "mid"),
+  from("paint", "mid"),
+  from("color_check", "mid"),
+  from("file_export", "post"),
+  from("compositing", "post", ["linetest", "composite"]),
+  from("dop", "post"),
+  from("effects", "post"),
+  from("editing", "post", ["edit"]),
+  p("music", "post", "音乐", "Music", "给剪好的片子配音乐", "Scores the edited film", ["music"]),
+  from("sound", "post"),
+  from("final_output", "post"),
+];
+
 export const VIDEO_POSITIONS: PositionTemplate[] = [
   p("producer", "lead", "制作人", "Producer", "定这一季做什么、谁来做", "Decides what the season covers and who does it", ["topic"]),
   p("writer", "pre", "文稿撰写", "Writer", "把选题写成讲稿", "Writes the script for each episode", ["draft"]),
@@ -92,6 +132,14 @@ export const PROJECT_TEMPLATES: Record<ProjectTemplateKey, ProjectTemplate> = {
     positions: ANIM_POSITIONS,
     stages: true,
   },
+  anim_pro: {
+    key: "anim_pro",
+    group: "animation",
+    name: t2("动画 · 专业流程", "Animation · professional pipeline"),
+    desc: t2("设定、分镜、Layout、场景、3D、原画到色检、合成、剪辑、音乐，一共 25 个环节。用不上的可以关掉，也能自己加。", "Design, storyboard, layout, backgrounds, 3D, key animation through coloring check, compositing, editing and music: 25 stages. Turn off what you don't need, or add your own."),
+    positions: PRO_POSITIONS,
+    stages: true,
+  },
   video_standard: {
     key: "video_standard",
     group: "video",
@@ -104,7 +152,7 @@ export const PROJECT_TEMPLATES: Record<ProjectTemplateKey, ProjectTemplate> = {
     key: "blank",
     group: "animation",
     name: t2("从空白开始", "Start from blank"),
-    desc: t2("没有职位、没有环节，开工以后自己加。", "No positions and no stages. Add your own after the project starts."),
+    desc: t2("没有职位、没有环节。要哪个环节就打开哪个，也能自己加。", "No positions and no stages. Turn on the stages you want, or add your own."),
     positions: [],
     stages: false,
   },
@@ -121,7 +169,7 @@ export function positionTemplate(tpl: ProjectTemplateKey | null | undefined, key
  */
 export const CRAFTS: PositionTemplate[] = (() => {
   const out: PositionTemplate[] = [];
-  for (const p of [...ANIM_POSITIONS, ...VIDEO_POSITIONS]) if (!out.some((x) => x.key === p.key)) out.push(p);
+  for (const p of [...ANIM_POSITIONS, ...PRO_POSITIONS, ...VIDEO_POSITIONS]) if (!out.some((x) => x.key === p.key)) out.push(p);
   return out;
 })();
 

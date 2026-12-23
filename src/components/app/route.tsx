@@ -13,8 +13,10 @@ import { Button } from "@/components/ui/Button";
 import { isAdmin, isReviewer } from "@/domain/commands/core";
 import { StageThumbStrip, useDeliveries, WallViewer, type WallPick } from "@/components/audit/wall";
 import type { Deliveries } from "@/domain/audit/deliveries";
+import { stageParam } from "@/domain/naming";
+import { defaultPipeline, slotTemplate } from "@/domain/pipeline";
 import { GRAIN, PHASE, STAGE_KIND, UNIT, type Grain, type Id, type Phase, type StageKind, type Unit } from "@/domain/model";
-import { ROUTE_STATUS, memberById, projectById, stageRouteOf, type RouteCounts, type RoutePerson, type RoutePhase, type RouteRow, type RouteStatus, type StageRoute } from "@/domain/queries";
+import { ROUTE_STATUS, memberById, projectById, stageRouteOf, stagesOf, type RouteCounts, type RoutePerson, type RoutePhase, type RouteRow, type RouteStatus, type StageRoute } from "@/domain/queries";
 import { useI18n, type I18n } from "@/i18n/I18n";
 import { Link, navigate } from "@/lib/router";
 import { useGuild } from "@/lib/store";
@@ -453,13 +455,17 @@ function InsertStagePop({ projectId, after, next, onClose }: { projectId: Id; af
   const [grain, setGrain] = useState<Grain>(!after || after.stage.grain === "project" ? "project" : after.stage.grain);
   const [unit, setUnit] = useState<Unit>(!after || after.stage.grain === "project" ? "item" : after.stage.unit);
   const [tn, setTn] = useState("1");
+  const [library, setLibrary] = useState("");
+  const project = projectById(world, projectId);
+  const taken = new Set(stagesOf(world, projectId).map((s) => s.templateKey));
+  const ready = project ? defaultPipeline(project).flatMap((x) => (taken.has(x.key) ? [] : slotTemplate(project, x) ?? [])) : [];
   const [error, setError] = useState<string | null>(null);
   const title = !after ? L.route.addFirst : next ? f(L.route.insertBetween, { a: stageName(group, after.stage), b: stageName(group, next.stage) }) : f(L.route.insertAfter, { a: stageName(group, after.stage) });
   const go = () => {
-    const r = dispatch("stage.add", { projectId, name, phase, kind, grain, unit, tn: Number(tn), afterKey: after?.stage.templateKey ?? null }, { quiet: true });
+    const r = dispatch("stage.add", { projectId, libraryKey: library || null, name, phase, kind, grain, unit, tn: Number(tn), afterKey: after?.stage.templateKey ?? null }, { quiet: true });
     if (!r.ok) return setError(err(r.error));
     const added = r.state.stages[r.created.stageId];
-    notify(say((d) => d.route.inserted, { no: after ? after.no + 1 : 1, name: { uc: name.trim() } }));
+    notify(say((d) => d.route.inserted, { no: after ? after.no + 1 : 1, name: added ? stageParam(group, added) : { uc: name.trim() } }));
     onClose();
     if (added) navigate(`/project/${projectId}/stage/${added.templateKey}`);
   };
@@ -474,6 +480,18 @@ function InsertStagePop({ projectId, after, next, onClose }: { projectId: Id; af
         }}
       >
         <p className="label">{after ? (next ? f(L.route.insertShift, { no: after.no + 1 }) : L.route.insertNote) : L.route.firstNote}</p>
+        {ready.length ? (
+          <SelectField label={L.pipeline.fromLibrary} value={library} onChange={(e) => setLibrary(e.target.value)} data-testid="insert-library">
+            <option value="">{L.pipeline.fromLibraryNone}</option>
+            {ready.map((t) => (
+              <option key={t.key} value={t.key}>
+                {stageName(group, { templateKey: t.key, name: t.name })}
+              </option>
+            ))}
+          </SelectField>
+        ) : null}
+        {library ? null : (
+          <>
         <TextField label={L.route.fieldName} value={name} onChange={(e) => setName(e.target.value)} data-testid="insert-name" />
         <SelectField label={L.route.fieldPhase} value={phase} onChange={(e) => setPhase(e.target.value as Phase)} data-testid="insert-phase">
           {PHASE.map((p) => (
@@ -522,6 +540,8 @@ function InsertStagePop({ projectId, after, next, onClose }: { projectId: Id; af
           <TextField label={L.route.fieldTn} type="number" step="0.1" min={0.1} value={tn} onChange={(e) => setTn(e.target.value)} data-testid="insert-tn" />
         </div>
         <p className="label">{L.route.insertRest}</p>
+          </>
+        )}
         {error ? (
           <p className="error-text" role="alert">
             {error}

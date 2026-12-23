@@ -3,6 +3,13 @@
 版本号跟着 `package.json` 和 `src-tauri/tauri.conf.json`（读的是同一个）。发布时推一个同名标签（例如 `v1.5.0`）。
 Version numbers follow `package.json` (Tauri reads the same one). Release by pushing a matching tag such as `v1.5.0`.
 
+## 1.9.0 · 2026-12
+
+**专业流程 · Professional pipeline**
+- 新模板「动画 · 专业流程」：从剧本、设定、分镜、Layout 到原画、上色、合成、剪辑、音乐，25 个环节。· New template with 25 stages, from script and design through key animation, coloring, compositing, editing and music.
+- 开工前每个项目自己排流程：用不上的环节关掉，缺的加上，谁等谁也能改。· Before starting, set up each project's own pipeline: turn stages off, add your own, and change what waits for what.
+- 开工以后也能从现成的环节里插一个，或者改一个环节等谁。空着的职位能拿掉。· After starting, insert ready-made stages or change what a stage waits for. Empty positions can be removed.
+
 ## 1.8.0 · 2026-12
 
 **登录 · Signing in**

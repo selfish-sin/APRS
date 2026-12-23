@@ -12,7 +12,7 @@ import { addFile, annotateFile, archiveFile, moveFile, renameFile, tagFile } fro
 import { checkWork, logWork, unlogWork } from "./work";
 import { addPin, reopenPin, replyPin, resolvePin } from "./pin";
 import { markLinkBroken, replaceLink } from "./links";
-import { addPosition, draftProject, setStaff, setStructure, startProject } from "./zero";
+import { addPosition, draftProject, removePosition, setPipeline, setStaff, setStructure, startProject } from "./zero";
 import { acceptStage, addCuts, addStage, archiveCut, disableStage, extendProject, extendStage, extendTask, moveStage, removeStage, updateCut, updateStage } from "./edit";
 import { assignRole, publishTask, setStageLock, setStagePeriod, setStageRate, unassignRole } from "./flex";
 import { addBlock, archivePage, createPage, moveBlock, removeBlock, renamePage, updateBlock } from "./page";
@@ -45,10 +45,12 @@ export const COMMANDS = {
   "link.mark_broken": markLinkBroken,
   "project.draft": draftProject,
   "project.set_structure": setStructure,
+  "project.set_pipeline": setPipeline,
   "project.start": startProject,
   "project.extend": extendProject,
   "staff.set": setStaff,
   "staff.add_position": addPosition,
+  "staff.remove_position": removePosition,
   "stage.add": addStage,
   "stage.update": updateStage,
   "stage.move": moveStage,

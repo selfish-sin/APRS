@@ -7,10 +7,10 @@ import { Drawer } from "@/components/ui/Drawer";
 import { Tag } from "@/components/app/bits";
 import { QuestCard } from "@/components/app/quest";
 import { skillLabel } from "@/domain/labels";
-import { stageText } from "@/domain/templates";
+import { stageTemplate, stageText } from "@/domain/templates";
 import { U, useI18n } from "@/i18n/I18n";
 import { GROUP, PHASE, type Group, type Skill } from "@/domain/model";
-import { enrollOptions, enrollmentsOf, questOf, taskById, type EnrollOption } from "@/domain/queries";
+import { enrollOptions, enrollmentsOf, questOf, shownStages, taskById, type EnrollOption } from "@/domain/queries";
 import { DEFAULT_MAX_ACTIVE, SKILL_OPTIONS } from "@/domain/rules";
 import { GROUPS } from "@/domain/templates";
 import { navigate, useRoute } from "@/lib/router";
@@ -69,7 +69,7 @@ export function EnrollPage() {
           </div>
           <div className="chips">
             {mine.map((e) => {
-              const t = GROUPS[e.group].stages.find((s) => s.key === e.stageKey);
+              const t = stageTemplate(e.group, e.stageKey);
               const custom = !t ? Object.values(world.stages).find((s) => s.templateKey === e.stageKey && !s.archivedAt) : undefined;
               const stageLike = t ? { templateKey: t.key, name: t.name } : custom ?? { templateKey: e.stageKey, name: e.stageKey };
               return (
@@ -116,7 +116,7 @@ export function EnrollPage() {
                 <span className="role-card-name">{L.labels.group[g]}</span>
                 {GROUPS[g].draft ? <Tag tone="lilac">{L.enroll.draft}</Tag> : null}
               </span>
-              <span className="muted label">{f(L.enroll.groupStats, { n: GROUPS[g].stages.length, how: GROUPS[g].hasLayers ? L.enroll.byLayers : f(L.enroll.byUnit, { unit: L.labels.cutLabel[g] }) })}</span>
+              <span className="muted label">{f(L.enroll.groupStats, { n: shownStages(world, g).length, how: GROUPS[g].hasLayers ? L.enroll.byLayers : f(L.enroll.byUnit, { unit: L.labels.cutLabel[g] }) })}</span>
             </button>
           ))}
         </div>

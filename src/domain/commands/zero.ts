@@ -1,13 +1,15 @@
 /**
  * 零日（SPEC §12.1）：项目开工前的样子。建项目先进零日、不生成任务；管理员点「开工」才按模板生成环节、卡和任务。
  *   project.draft（用模板建一个零日项目）· project.set_structure（结构：批量填，再逐卡改）·
- *   staff.set（人员表：一个职位填几个人，成员或外部名字）· staff.add_position · project.start（开工）
+ *   project.set_pipeline（流程：开 / 关环节、改谁等谁、加自己的环节，SPEC §30）·
+ *   staff.set（人员表：一个职位填几个人，成员或外部名字）· staff.add_position · staff.remove_position · project.start（开工）
  * 零日页（项目的封面：介绍 · 日期 · 关键日 · 封面图）开工后也能改，走 project.update。
  */
 import { addDays } from "../clock";
-import { GROUP, type Change, type CutLayer, type CutPlan, type CutRow, type Group, type Id, type ProjectRow, type ProjectStructure, type StaffPerson, type StaffPosition, type StageRow } from "../model";
+import { GRAIN, GROUP, PHASE, STAGE_KIND, type Change, type CutLayer, type CutPlan, type CutRow, type Group, type Id, type PipelineItem, type ProjectRow, type ProjectStructure, type StaffPerson, type StaffPosition, type StageRow } from "../model";
 import { cutCode } from "../naming";
 import { PROJECT_TEMPLATES, PROJECT_TEMPLATE_KEYS, type ProjectTemplateKey } from "../positions";
+import { defaultPipeline, hasCycle, pipelineOf, plannedStages, positionsInUse, slotTemplate } from "../pipeline";
 import type { ReadModel } from "../readmodel";
 import { DEFAULT_MAX_ACTIVE, rateFor } from "../rules";
 import { groupTemplate } from "../templates";
@@ -159,6 +161,73 @@ export const setStructure = guarded<SetStructureInput>((rm, input, ctx) => {
   return ok(ch ? [ch] : [], { projectId: p.id });
 });
 
+export const MAX_STAGES = 60;
+
+export interface SetPipelineInput {
+  projectId: Id;
+  /** 开 / 关，改等谁（一次可以改几个）。 */
+  set?: { key: string; on?: boolean; upstream?: string[] }[];
+  /** 加一个自己的环节：接在 afterKey 后面；insertBetween = 原来接在它后面的改成等新环节。 */
+  add?: { name: string; phase: StageRow["phase"]; kind?: StageRow["kind"]; grain: StageRow["grain"]; afterKey?: string | null; insertBetween?: boolean } | null;
+  /** 拿掉一个自己加的环节（模板里的只能关）。 */
+  remove?: string | null;
+  /** 回到模板一开始的样子。 */
+  reset?: boolean;
+}
+
+/** 开工前排流程（SPEC §30）。开工以后用环节页和路线改。 */
+export const setPipeline = guarded<SetPipelineInput>((rm, input, ctx) => {
+  mustAdmin(rm, ctx, "改环节");
+  const p = mustGet(rm, ctx, "projects", input.projectId, "项目");
+  if (p.status !== "zero") rejectT("state", "pipeline_zero_only");
+  if (input.reset) {
+    const c = p.pipeline ? update("projects", p, { pipeline: null }) : null;
+    return ok(c ? [c] : [], { projectId: p.id });
+  }
+  let items: PipelineItem[] = pipelineOf(p).map((x) => ({ ...x, upstream: [...x.upstream] }));
+  const find = (key: unknown) => {
+    const x = items.find((i) => i.key === key);
+    if (!x) rejectT("not_found", "stage_missing");
+    return x;
+  };
+  if (input.remove) {
+    const x = find(input.remove);
+    if (!x.custom) rejectT("state", "pipeline_only_custom");
+    items = items.filter((i) => i !== x).map((i) => (i.upstream.includes(x.key) ? { ...i, upstream: Array.from(new Set(i.upstream.flatMap((k) => (k === x.key ? x.upstream : [k])))) } : i));
+  }
+  for (const s of Array.isArray(input.set) ? input.set : []) {
+    const x = find(s.key);
+    if (s.on !== undefined) x.on = !!s.on;
+    if (s.upstream !== undefined) {
+      const up = Array.from(new Set(Array.isArray(s.upstream) ? s.upstream : []));
+      for (const k of up) find(k);
+      x.upstream = up;
+    }
+  }
+  if (input.add) {
+    const a = input.add;
+    const name = typeof a.name === "string" ? a.name.trim() : "";
+    if (!name || name.length > 30) rejectT("invalid", "stage_name_bad");
+    if (items.some((i) => slotTemplate(p, i)?.name === name)) rejectT("invalid", "stage_name_taken", { name: uc(name) });
+    if (items.length >= MAX_STAGES) rejectT("invalid", "pipeline_too_many", { max: MAX_STAGES });
+    const grain = mustBeOneOf(a.grain, GRAIN, "粒度");
+    if (grain === "layer" && !groupTemplate(p.group).hasLayers) rejectT("invalid", "layers_none_video");
+    const custom = { name, phase: mustBeOneOf(a.phase, PHASE, "阶段"), kind: mustBeOneOf(a.kind ?? "transit", STAGE_KIND, "类型"), grain, unit: grain === "project" ? ("item" as const) : grain === "cut" ? ("cut" as const) : ("sheet" as const), tn: 1 };
+    let n = 1;
+    while (items.some((i) => i.key === `x${n}`)) n += 1;
+    const key = `x${n}`;
+    const after = a.afterKey ? find(a.afterKey) : null;
+    if (after && a.insertBetween) items = items.map((i) => (i.upstream.includes(after.key) ? { ...i, upstream: i.upstream.map((k) => (k === after.key ? key : k)) } : i));
+    const item: PipelineItem = { key, on: true, upstream: after ? [after.key] : [], custom };
+    const at = after ? items.findIndex((i) => i.key === after.key) + 1 : items.length;
+    items.splice(at, 0, item);
+  }
+  if (hasCycle(items)) rejectT("invalid", "stage_cycle");
+  const same = JSON.stringify(items) === JSON.stringify(defaultPipeline(p));
+  const c = update("projects", p, { pipeline: same ? null : items });
+  return ok(c ? [c] : [], { projectId: p.id });
+});
+
 export interface StaffSetInput {
   projectId: Id;
   positionKey: string;
@@ -238,6 +307,22 @@ export const addPosition = guarded<AddPositionInput>((rm, input, ctx) => {
   return ok(ch ? [ch] : [], { projectId: p.id });
 });
 
+export interface RemovePositionInput {
+  projectId: Id;
+  positionKey: string;
+}
+
+/** 拿掉一个职位：先把上面的人挪开（免得一下把人也去掉）。人已经报到的环节不受影响。 */
+export const removePosition = guarded<RemovePositionInput>((rm, input, ctx) => {
+  mustAdmin(rm, ctx, "改人员表");
+  const p = mustGet(rm, ctx, "projects", input.projectId, "项目");
+  const pos = (p.staff ?? []).find((x) => x.key === input.positionKey);
+  if (!pos) rejectT("not_found", "staff_position_missing");
+  if (pos.people.length) rejectT("state", "staff_position_filled");
+  const c = update("projects", p, { staff: (p.staff ?? []).filter((x) => x.key !== pos.key) });
+  return ok(c ? [c] : [], { projectId: p.id });
+});
+
 export interface StartProjectInput {
   projectId: Id;
 }
@@ -248,8 +333,6 @@ export const startProject = guarded<StartProjectInput>((rm, input, ctx) => {
   const p = mustGet(rm, ctx, "projects", input.projectId, "项目");
   if (p.status !== "zero") rejectT("state", "not_zero");
   const plan = p.cutsPlan ?? [];
-  const tpl = PROJECT_TEMPLATES[p.template ?? "anim_standard"];
-  const gt = groupTemplate(p.group);
   const world = rm.get("worlds", ctx.worldId);
   const changes: Change[] = [];
   const cuts: CutRow[] = plan.map((c) => {
@@ -257,13 +340,11 @@ export const startProject = guarded<StartProjectInput>((rm, input, ctx) => {
     changes.push(r.change);
     return r.row as CutRow;
   });
-  const stages: StageRow[] = tpl.stages
-    ? gt.stages.map((t, i) => {
-        const s = insert(ctx, "stages", stageBody(t, p.id, i + 1, rateFor(world?.rules, p.group, t.key)));
-        changes.push(s.change);
-        return s.row as StageRow;
-      })
-    : [];
+  const stages: StageRow[] = plannedStages(p).map((t, i) => {
+    const s = insert(ctx, "stages", stageBody(t, p.id, i + 1, /^x\d+$/.test(t.key) ? undefined : rateFor(world?.rules, p.group, t.key)));
+    changes.push(s.change);
+    return s.row as StageRow;
+  });
   const created = [];
   for (const s of stages) {
     const r = newTasks(ctx, p.group, s, cuts, cuts);
@@ -271,7 +352,8 @@ export const startProject = guarded<StartProjectInput>((rm, input, ctx) => {
     changes.push(...r.changes);
   }
   openReady(rm, p.id, stages, created, changes);
-  const ch = update("projects", p, { status: "active", startedAt: ctx.worldNow, episode: plan[0]?.episode ?? p.episode, scene: plan[0]?.scene ?? p.scene });
+  const staff = positionsInUse(p);
+  const ch = update("projects", p, { ...(staff.length !== (p.staff ?? []).length ? { staff } : {}), status: "active", startedAt: ctx.worldNow, episode: plan[0]?.episode ?? p.episode, scene: plan[0]?.scene ?? p.scene });
   if (ch) changes.unshift(ch);
   const pending = new Map<string, true>();
   for (const pos of p.staff ?? []) for (const x of pos.people) if ("memberId" in x) changes.push(...enrollFor(rm, ctx, x.memberId, p.group, pos.stageKeys, pending));
