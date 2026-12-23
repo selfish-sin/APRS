@@ -16,7 +16,7 @@ import { useFiles } from "./FilesProvider";
 export type SendState = { kind: "sending"; share: number } | { kind: "failed"; why: Say };
 
 export interface ArtworkApi {
-  /** 有服务器可以传。 */
+  /** 有服务器可以传（服务器设成不收画稿 = false，当作没有这回事）。 */
   remote: boolean;
   /** 服务器一个文件最多收多大；还没问到 = null，不收 = 0。 */
   max: number | null;
@@ -85,6 +85,7 @@ export function ArtworkProvider({ children }: { children: ReactNode }) {
       const out: Awaited<ReturnType<ArtworkApi["send"]>> = { sent: 0, failed: [] };
       if (!api) return out;
       if (maxRef.current === null) await load();
+      if (maxRef.current === 0) return out;
       for (const id of fileIds) {
         let row = latest.current.world?.files[id];
         for (let i = 0; !row && i < 10; i++) {
@@ -161,7 +162,7 @@ export function ArtworkProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<ArtworkApi>(
-    () => ({ remote: !!api, max, usage, has: (sha) => files.present.has(sha) || onServer.has(sha), onServer, sending, send, take, remove, refresh: () => void load() }),
+    () => ({ remote: !!api && max !== 0, max, usage, has: (sha) => files.present.has(sha) || onServer.has(sha), onServer, sending, send, take, remove, refresh: () => void load() }),
     [api, max, usage, files.present, onServer, sending, send, take, remove, load]
   );
   return <ArtworkContext.Provider value={value}>{children}</ArtworkContext.Provider>;
