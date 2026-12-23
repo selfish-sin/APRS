@@ -104,7 +104,7 @@ test.describe("搬过来的界面", () => {
     // 2 侧栏：项目下面列出每个项目，「14 卡」/「零日」，当前项目高亮；资料库带件数
     if (!mobile) {
       const list = page.getByTestId("nav-projects");
-      await expect(list.getByTestId("nav-project")).toHaveCount(4);
+      await expect(list.getByTestId("nav-project")).toHaveCount(5);
       await expect(list).toContainText("14 卡");
       await expect(list).toContainText("零日");
       await expect(page.getByTestId("nav-library")).toContainText(/\d+/);

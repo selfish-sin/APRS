@@ -114,10 +114,12 @@ export async function createGuild(page: Page, pass: string) {
 }
 
 /** 管理 → 建项目（先进零日）→ 零日页填结构（1 集 1 场 n 卡，层，每层张数）→ 开工。返回项目页的路径。 */
-export async function createProject(page: Page, opts: { name: string; code: string; count: number; layers?: string; sheets?: number; group?: "video" }) {
+export async function createProject(page: Page, opts: { name: string; code: string; count: number; layers?: string; sheets?: number; group?: "video"; handoff?: "deliver" | "review" }) {
   await open(page, opts.group === "video" ? "/admin?tab=new&group=video" : "/admin?tab=new");
   await page.getByTestId("new-name").fill(opts.name);
   await page.getByTestId("new-code").fill(opts.code);
+  // 新项目默认「交了就生效」（SPEC §31.2）；原来那些流程测的是审核制，所以这里默认选回去
+  await page.getByTestId(`handoff-${opts.handoff ?? "review"}`).click();
   await page.getByTestId("new-create").click();
   await expect(page).toHaveURL(/#\/project\//);
   await startFromZero(page, opts);

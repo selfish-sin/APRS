@@ -36,6 +36,11 @@
 |---|---|---|
 | 备份的 `files`（连文件一起） | §11.6 | 只有记录 |
 | `auditItems.contentHash`（内容指纹） | §20.3 | 当「只核了名字」（`null`），不补算 |
+| `projects.handoff` | §31.2 | 当 `review`（审核通过才算） |
+| `projects.currency` · `projects.budget` | §31.3 | 人民币 · 没定预算 |
+| `stages.price` · `tasks.price` · `extra.fixedPrice` | §31.3 | 没定价，不记应付 |
+| `tasks.delivery` · `tasks.pulled` · `tasks.received` | §31.2 · §31.4 | 没交付过 · 没收回过 · 没签收过 |
+| 整张表 `payables` | §31.3 | 空表 |
 
 ## 键的清单
 

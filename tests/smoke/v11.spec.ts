@@ -225,6 +225,7 @@ test("已结束的段折叠、能展开：从空白开始 → 加第一个环节
   await page.getByTestId("template-blank").click();
   await page.getByTestId("new-name").fill("空白小样");
   await page.getByTestId("new-code").fill("BLNK");
+  await page.getByTestId("handoff-review").click();
   await page.getByTestId("new-create").click();
   await expect(page.getByTestId("wizard-steps")).toBeVisible();
   const path = new URL(page.url()).hash.slice(1);
@@ -381,6 +382,7 @@ test("开局向导：上一步 / 下一步 / 先跳过，每一步存了就算�
   await page.getByTestId("projects-new").click();
   await page.getByTestId("new-name").fill("向导小样");
   await page.getByTestId("new-code").fill("WZD");
+  await page.getByTestId("handoff-review").click();
   await page.getByTestId("new-create").click();
   const steps = ["intro", "dates", "structure", "staff", "start"];
   await expect(page.getByTestId("wizard-intro")).toBeVisible();

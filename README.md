@@ -105,10 +105,10 @@ pnpm server:e2e     # 服务器端到端：H5 375 · 电脑端 · 离线 · 冲�
 
 - **一个进程、一个端口**：`node dist-server/main.js`（Node ≥ 22.13）。页面也由它出：手机 H5 在 `/`，电脑端在 `/app/`；接口 `/api`，机器人回调 `/bot/qq`，深链 `/t/…`。配置全走环境变量，见 `.env.example`（只有占位）。
 - **正式和测试都要 HTTPS**：Node 自己用证书开（`TLS_CERT_FILE` / `TLS_KEY_FILE`，续期后自己重新读）、或者放在 HTTPS 反向代理后面（`TRUST_PROXY=1`）。对外的 `http://` 不启动；只有本机开发 / SSH 隧道能用 `http://localhost`。
-- **数据**：一个 SQLite 文件（`DATA_DIR/arps.sqlite`，WAL）存日志、快照、邀请码（只存哈希）、会话、平台绑定；缩略图在 `DATA_DIR/files/`。启动时从最近的快照 + 之后的日志重建。
+- **数据**：一个 SQLite 文件（`DATA_DIR/arps.sqlite`，WAL）存日志、快照、邀请码（只存哈希）、会话、平台绑定；缩略图在 `DATA_DIR/files/`，画稿原文件在 `DATA_DIR/artwork/`（SPEC §31.4）。启动时从最近的快照 + 之后的日志重建。
 - **登录**：账号是昵称（和 QQ 名一样），第一个密码是管理员发的邀请码（7 天内要登录一次），进来以后自己换（SPEC §19.10）→ 浏览器拿到 HttpOnly 会话。第一个管理员用 `cli init`，或者空服务器上配一次性的 `SETUP_TOKEN`。能「退出所有设备」；管理员能重置一个人的登录、停用成员（手上的任务回到可接）。
 - **电脑端**：从 `/app/` 打开就是服务器模式（本机模式不变）：命令先在本地跑、进待上传队列，交给服务器重跑；被拒的撤回、在顶上的同步状态条里说原因。管理页多「邀请成员」「QQ 群」。
-- **手机 H5**：绑定 · 我的任务 · 交一版（.clip / 图片在手机上读出预览图，只传预览图）· 收到的意见。不靠 service worker 也能离线排队。
+- **手机 H5**：绑定 · 我的任务 · 交一版（.clip / 图片在手机上读出预览图，预览图先传，勾了就接着传原文件）· 收到的意见。不靠 service worker 也能离线排队。
 - **QQ 机器人**：群里 @ 或单聊：我的 · 待审 · 进度 · 绑定 · 帮助；Ed25519 验签（出处写在 `server/bot/qq/signature.ts`）；主动推送默认关。
 - **命令行**：`node dist-server/cli.js init | import <备份.json> | invite --member <昵称> | invite --role member | backup <目录> | list`。
 - **部署**：服务器还没定，见 [`deploy/部署（服务器待定）.md`](deploy/部署（服务器待定）.md)；`deploy/` 里都是例子。

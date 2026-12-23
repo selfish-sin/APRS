@@ -10,7 +10,7 @@ export const LOOKS = ["light", "arps"] as const;
 export type Look = (typeof LOOKS)[number];
 export const LOOK_KEY = "arps:look";
 /** 手机浏览器顶上那一条的颜色 = 各自的页面底色。 */
-const THEME_COLOR: Record<Look, string> = { light: "#fbfbfc", arps: "#f4f0e8" };
+const THEME_COLOR: Record<Look, string> = { light: "#f6f7f9", arps: "#f4f0e8" };
 
 const listeners = new Set<() => void>();
 let current: Look = "light";

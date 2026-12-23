@@ -4,10 +4,10 @@
    ========================================================================== */
 
 :root[data-look="light"] {
-  --color-canvas: #fbfbfc;
-  --color-canvas-khaki: #eceef1;
+  --color-canvas: #f6f7f9;
+  --color-canvas-khaki: #e6e9ed;
   --color-surface: #ffffff;
-  --color-surface-muted: #f2f3f5;
+  --color-surface-muted: #eceef1;
   --color-surface-inverse: #28292c;
   --color-surface-inverse-hover: #3d3f44;
 

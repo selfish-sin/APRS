@@ -62,7 +62,7 @@ export function ReviewPage() {
           <span className="label">{L.review.title}</span>
           <div className="title-row">
             <h1 className="t-title-32">
-              {L.review.waiting} <span className="num">{queue.length}</span>
+              {tab === "delivered" ? L.handoff.tabDelivered : L.review.waiting} <span className="num">{queue.length}</span>
             </h1>
             <Hint>{tab === "delivered" ? L.handoff.deliveredLead : L.review.lead}</Hint>
           </div>
@@ -338,35 +338,38 @@ function ReviewPanel({ item, next, delivered }: { item: ReviewItem; next: Review
         </div>
       ) : null}
 
-      <div className="stack" data-gap="small" hidden={delivered && mode === "pass"}>
-        <span className="label">{mode === "return" ? L.review.returnNotes : L.review.notesOptional}</span>
-        {comments.map((c, i) => (
-          <div key={i} className="comment-row">
-            <SelectField label={L.review.layer} value={c.layer} onChange={(e) => setComments(comments.map((x, j) => (j === i ? { ...x, layer: e.target.value } : x)))}>
-              <option value="">—</option>
-              {layers.map((l) => (
-                <option key={l} value={l}>
-                  {f(L.review.layerOpt, { layer: l })}
-                </option>
-              ))}
-            </SelectField>
-            <TextField label={L.review.sheets} placeholder={L.review.sheetsPlaceholder} value={c.sheets} onChange={(e) => setComments(comments.map((x, j) => (j === i ? { ...x, sheets: e.target.value } : x)))} />
-            <SelectField label={L.review.tag} value={c.tag} onChange={(e) => setComments(comments.map((x, j) => (j === i ? { ...x, tag: e.target.value } : x)))}>
-              <option value="">—</option>
-              {RETURN_TAGS.map((t) => (
-                <option key={t} value={t}>
-                  {tag(t)}
-                </option>
-              ))}
-            </SelectField>
-            <TextField label={L.review.say} placeholder={L.review.sayPlaceholder} value={c.text} onChange={(e) => setComments(comments.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} data-testid={`comment-text-${i}`} />
-            <Button Label={L.review.remove} Size="Small" Style="Ghost" onClick={() => setComments(comments.length > 1 ? comments.filter((_, j) => j !== i) : [blank()])} />
+      {/* 没问题就不写意见；打回要写 */}
+      {delivered && mode === "pass" ? null : (
+        <div className="stack" data-gap="small">
+          <span className="label">{mode === "return" ? L.review.returnNotes : L.review.notesOptional}</span>
+          {comments.map((c, i) => (
+            <div key={i} className="comment-row">
+              <SelectField label={L.review.layer} value={c.layer} onChange={(e) => setComments(comments.map((x, j) => (j === i ? { ...x, layer: e.target.value } : x)))}>
+                <option value="">—</option>
+                {layers.map((l) => (
+                  <option key={l} value={l}>
+                    {f(L.review.layerOpt, { layer: l })}
+                  </option>
+                ))}
+              </SelectField>
+              <TextField label={L.review.sheets} placeholder={L.review.sheetsPlaceholder} value={c.sheets} onChange={(e) => setComments(comments.map((x, j) => (j === i ? { ...x, sheets: e.target.value } : x)))} />
+              <SelectField label={L.review.tag} value={c.tag} onChange={(e) => setComments(comments.map((x, j) => (j === i ? { ...x, tag: e.target.value } : x)))}>
+                <option value="">—</option>
+                {RETURN_TAGS.map((t) => (
+                  <option key={t} value={t}>
+                    {tag(t)}
+                  </option>
+                ))}
+              </SelectField>
+              <TextField label={L.review.say} placeholder={L.review.sayPlaceholder} value={c.text} onChange={(e) => setComments(comments.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} data-testid={`comment-text-${i}`} />
+              <Button Label={L.review.remove} Size="Small" Style="Ghost" onClick={() => setComments(comments.length > 1 ? comments.filter((_, j) => j !== i) : [blank()])} />
+            </div>
+          ))}
+          <div className="form-actions">
+            <Button Label={L.review.addNote} Icon="plus" Size="Small" Style="Secondary" onClick={() => setComments([...comments, blank()])} />
           </div>
-        ))}
-        <div className="form-actions">
-          <Button Label={L.review.addNote} Icon="plus" Size="Small" Style="Secondary" onClick={() => setComments([...comments, blank()])} />
         </div>
-      </div>
+      )}
       {error ? (
         <p className="error-text" role="alert">
           {error}

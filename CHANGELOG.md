@@ -3,6 +3,17 @@
 版本号跟着 `package.json` 和 `src-tauri/tauri.conf.json`（读的是同一个）。发布时推一个同名标签（例如 `v1.5.0`）。
 Version numbers follow `package.json` (Tauri reads the same one). Release by pushing a matching tag such as `v1.5.0`.
 
+## 2.0.0 · 2026-12（试验版 · Trial）
+
+**合并「帧间」· Merged with FrameBetween**
+- 悬赏板：现在能接的都列出来，看得到价钱、活力点和大概几小时，自己挑。· Bounty board: see every open task with its pay, points and rough hours, and pick your own.
+- 交了就生效：一交上去就记活力点和应付，下一环节马上能接。负责人之后复看，不对就打回，后面的先收回。每个项目能选回「审核通过才算」。· Counts right away: points and pay are recorded on hand-in and the next stage opens. Reviewers check later and can send work back. Each project can switch to "counts after review".
+- 钱和活力点分开记：环节单价、项目预算、应付（待确认、已确认、已付）。只记账，不付款。· Money and points are kept separately: stage prices, project budget and payables. Bookkeeping only.
+- 上层画稿：交稿时附的原文件会传到服务器，下一环节签收以后能下载。· Upstream artwork: originals attached on hand-in are uploaded, and the next stage can download them after receiving.
+- 交分镜时能填每场几个镜头，镜头自动加上。· Enter the cuts per scene when handing in a storyboard, and the cuts are added.
+- 两套配色：淡色（默认）和 ARPS 原来的。只换颜色，布局一样。· Two color sets: Light (default) and the original ARPS colors. Only colors change.
+- 任务单里的对话框，次要按钮以前是白字白底，看得见了。· Fixed white-on-white buttons in dialogs opened from a task card.
+
 ## 1.9.0 · 2026-12
 
 **专业流程 · Professional pipeline**

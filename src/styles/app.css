@@ -1089,13 +1089,14 @@ select.field-control {
   gap: var(--space-2);
 }
 
-.quest .ui-button[data-style="Secondary"] {
+/* 任务单里开的对话框是白底：次按钮用回平常的样子（原来是白字，看不见）。 */
+.quest .ui-button[data-style="Secondary"]:not(.ui-dialog-card *, .ui-drawer *) {
   background: transparent;
   color: var(--color-text-on-inverse);
   box-shadow: inset 0 0 0 1px var(--color-border-on-inverse);
 }
 
-.quest .ui-button[data-style="Secondary"]:hover {
+.quest .ui-button[data-style="Secondary"]:not(.ui-dialog-card *, .ui-drawer *):hover {
   background: var(--color-surface-inverse-hover);
 }
 
@@ -6997,4 +6998,15 @@ button.cut-chip {
 
 .look-switch button {
   white-space: nowrap;
+}
+
+/* 接稿方式只有两张卡，不用像模板那么高。 */
+.handoff-pick .role-card {
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+/* 手机上在卡片里横着滚，不把字挤成一列。 */
+.money-table {
+  min-width: 720px;
 }

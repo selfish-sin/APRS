@@ -338,6 +338,7 @@ test.describe("English", () => {
     await open(page, "/admin?tab=new");
     await page.getByTestId("new-name").fill("Smoke project");
     await page.getByTestId("new-code").fill("SMK");
+    await page.getByTestId("handoff-review").click();
     await page.getByTestId("new-create").click();
     await expect(page).toHaveURL(/#\/project\//);
     await expect(page.getByTestId("wizard-steps")).toBeVisible();

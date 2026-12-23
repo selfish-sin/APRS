@@ -20,7 +20,10 @@ export function MoneyPage() {
   const { L } = useI18n();
   const route = useRoute();
   const admin = isAdmin(me);
-  const all = projectsOf(world);
+  // 定了价的排前面
+  const list = projectsOf(world);
+  const hasPrice = (id: Id) => stagesOf(world, id).some((s) => s.price);
+  const all = [...list.filter((p) => hasPrice(p.id)), ...list.filter((p) => !hasPrice(p.id))];
   const [project, setProject] = useState<Id | "">(() => (all.some((p) => p.id === route.query.get("project")) ? (route.query.get("project") as Id) : ""));
   const [scope, setScope] = useState<"all" | "mine">(admin ? "all" : "mine");
   const rows = useMemo(() => payablesFor(world, me.id, project || null).filter((v) => scope === "all" || v.row.memberId === me.id), [world, me.id, project, scope]);
@@ -59,11 +62,11 @@ export function MoneyPage() {
         </div>
       </div>
       {totals.map((t) => (
-        <div key={t.currency} className="stats" data-testid="money-totals">
+        <section key={t.currency} className="card stats" data-testid="money-totals" aria-label={L.money.title}>
           <Stat label={L.money.status.pending} icon="clock" value={moneyText(t.sums.pending, t.currency)} />
           <Stat label={L.money.status.confirmed} icon="check" value={moneyText(t.sums.confirmed, t.currency)} />
           <Stat label={L.money.status.paid} icon="archive" value={moneyText(t.sums.paid, t.currency)} />
-        </div>
+        </section>
       ))}
       <PayableTable rows={rows} admin={admin && scope === "all"} />
       {(picked ? [picked] : all).map((p) => (
@@ -98,7 +101,7 @@ function PayableTable({ rows, admin }: { rows: PayableView[]; admin: boolean }) 
   return (
     <section className="card" data-testid="payables">
       <div className="table-scroll">
-        <table className="data">
+        <table className="data money-table">
           <thead>
             <tr>
               {admin ? (
@@ -231,7 +234,7 @@ function ProjectMoneyCard({ project, admin }: { project: ProjectRow; admin: bool
         </div>
         {admin && !editing ? <Button Label={L.money.edit} Icon="pen" Size="Small" Style="Secondary" onClick={() => setEditing(true)} data-testid="price-edit" /> : null}
       </div>
-      {admin ? (
+      {admin && (priced.length || m.budget !== null) ? (
         <div className="stats">
           <Stat label={L.money.budget} value={m.budget === null ? L.handoff.noBudget : moneyText(m.budget, m.currency)} zh={m.budget === null} />
           <Stat label={L.money.forecast} value={moneyText(m.forecast, m.currency)} />

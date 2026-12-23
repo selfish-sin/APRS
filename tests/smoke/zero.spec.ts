@@ -28,6 +28,7 @@ test("零日与改项目：模板建项目 → 开局向导五步（离开再回
   await page.getByTestId("template-anim_standard").click();
   await page.getByTestId("new-name").fill(NAME);
   await page.getByTestId("new-code").fill(CODE);
+  await page.getByTestId("handoff-review").click();
   await page.getByTestId("new-create").click();
   await expect(page).toHaveURL(/#\/project\//);
   const projectPath = new URL(page.url()).hash.slice(1);
