@@ -35,6 +35,7 @@ import {
   resetMember,
   revokeInvite,
   revokeMemberSessions,
+  revokeOtherSessions,
   revokeSession,
   sameText,
   sessionCookie,
@@ -45,6 +46,7 @@ import {
 } from "./auth";
 import type { ServerConfig } from "./config";
 import { cleanReport, createDeviceCode, deviceById, devicesOf, eventsOf, localStepIds, localSteps, newDevice, peekDeviceCode, putReport, putSteps, readDevice, readReport, removeDevice, removeMemberDevices, storedSteps, useDeviceCode, type DeviceRow } from "./devices";
+import { PASSWORD_MIN, checkPassword, foldName, hashPassword, passwordFits, passwordKind, putPassword, wasteTime } from "./passwords";
 import { addProblems, listProblems, removeProblem } from "./problems";
 import type { Db } from "./db";
 import { MAX_THUMB_BYTES, type ThumbStore } from "./files";
@@ -89,7 +91,11 @@ export const LIMITS = {
   /** 断网补传时一下子会来很多步：一分钟 600 步，一次最多 200 步。 */
   commandsPerMinute: 600,
   uploadsPerMinute: 20,
+  /** 一个 IP 一分钟能试错几次。 */
   bindPerMinute: 10,
+  /** 一个昵称的密码错了几次就先停一停（不管从哪儿试的）· 停多久。 */
+  wrongPasswords: 20,
+  wrongWindowMs: 15 * 60_000,
   /** 一台电脑一分钟能报告几次（步骤和报告一起算）。 */
   devicePerMinute: 120,
   problemsPerMinute: 10,
@@ -181,6 +187,7 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
   const commandLimit = new RateLimiter(LIMITS.commandsPerMinute);
   const uploadLimit = new RateLimiter(LIMITS.uploadsPerMinute);
   const bindLimit = new RateLimiter(LIMITS.bindPerMinute);
+  const wrongLimit = new RateLimiter(LIMITS.wrongPasswords, LIMITS.wrongWindowMs);
   const deviceLimit = new RateLimiter(LIMITS.devicePerMinute);
   const problemLimit = new RateLimiter(LIMITS.problemsPerMinute);
   /** 比过的结果：两边都没变就不重算（一个制作组几台电脑，留最近 20 个）。 */
@@ -381,7 +388,10 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
       const member = who ? guilds.state(who.guildId)?.members[who.memberId] : null;
       if (!who || !member || member.archivedAt) fail(400, "invalid", "device_code_invalid");
       if (body.world_id !== who.guildId) fail(409, "state", "device_other_crew");
+      // 邀请码在桌面版里用掉了，也照样是 TA 的第一个密码：不然网页就进不去了
+      const hashed = invite ? await hashPassword(code, "code") : null;
       if (!(invite ? consumeInvite(db, code, now) : useDeviceCode(db, code))) fail(400, "invalid", "device_code_invalid");
+      if (hashed) putPassword(db, who.guildId, who.memberId, hashed, now);
       const d = newDevice(db, config.sessionSecret, { ...who, name: body.name, os: body.os, appVersion: body.app_version }, now);
       ctx.log(`[device] 连上一台电脑 ${d.id}（${who.memberId}）`);
       return json(200, { ok: true, token: d.token, device: { id: d.id, name: d.name }, member: memberView(who.guildId, who.memberId), guild: guildView(who.guildId), ...serverInfo() });
@@ -435,11 +445,14 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
   }
 
   /** 空服务器 + SETUP_TOKEN：输对一次就建好制作组和第一个管理员；记下用过了，以后永远不认。 */
-  async function firstAdmin(req: RawRequest, body: { nickname?: unknown; guild_name?: unknown }, code: string, now: string): Promise<RawResponse> {
+  async function firstAdmin(req: RawRequest, body: { nickname?: unknown; guild_name?: unknown; new_password?: unknown }, code: string, now: string): Promise<RawResponse> {
     if (!config.setupToken || !sameText(code.trim(), config.setupToken)) fail(400, "invalid", "invite_invalid");
     const nickname = typeof body.nickname === "string" ? body.nickname.trim() : "";
     const name = typeof body.guild_name === "string" ? body.guild_name.trim() : "";
     if (!nickname || !name) fail(400, "invalid", "setup_need_name");
+    // SETUP_TOKEN 写在服务器的配置里，不能拿来当密码：要自己设一个
+    if (!passwordFits(body.new_password, nickname, code)) fail(400, "invalid", body.new_password ? "password_weak" : "password_needed", { n: PASSWORD_MIN });
+    const hashed = await hashPassword(body.new_password, "own");
     if (!claimSetup(db, now)) fail(400, "invalid", "invite_invalid");
     let r: { guildId: Id; adminId: Id };
     try {
@@ -450,9 +463,72 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
       if (d) throw new HttpError(400, wireError(d));
       throw e;
     }
+    putPassword(db, r.guildId, r.adminId, hashed, now);
     ctx.log(`[setup] 用 SETUP_TOKEN 建好了制作组 ${r.guildId}（这个口令以后不再认）`);
     const cookie = newSession(db, config.sessionSecret, r.guildId, r.adminId, header(req, "user-agent") || null, now);
     return json(200, { ok: true, setup: true, member: memberView(r.guildId, r.adminId), guild: guildView(r.guildId) }, { "set-cookie": sessionCookie(cookie, config.cookieSecure) });
+  }
+
+  type Who = { guildId: Id; memberId: Id };
+
+  /** 昵称 + 密码：几个制作组里有同名的就一个个比（密码对上的那个才是）。 */
+  async function byPassword(nickname: string, password: string): Promise<Who | null> {
+    const name = foldName(nickname);
+    const stopped = wrongLimit.full(name);
+    let tried = 0;
+    for (const g of guilds.list()) {
+      for (const m of Object.values(guilds.state(g.id)!.members)) {
+        if (m.archivedAt || foldName(m.nickname) !== name) continue;
+        const kind = passwordKind(db, g.id, m.id);
+        // 错太多次先停：只停自己设的密码。邀请码猜不出来，不用停，别人也就没法靠乱试把新人挡在外面
+        if (kind === "none" || (kind === "own" && stopped)) continue;
+        tried++;
+        if (await checkPassword(db, g.id, m.id, password)) return { guildId: g.id, memberId: m.id };
+      }
+    }
+    if (!tried) await wasteTime(password);
+    return null;
+  }
+
+  /** 昵称 + 没用过的邀请码：第一次进来（或者管理员重发了一个）。用掉一次，码就成了 TA 的密码。 */
+  async function byInvite(nickname: string, code: string, own: unknown, now: string): Promise<Who> {
+    const wrong = (): never => {
+      const name = foldName(nickname);
+      if (!wrongLimit.take(name)) fail(429, "state", "rate_limited");
+      fail(400, "invalid", "login_wrong");
+    };
+    const seen = peekInvite(db, code, now);
+    if (!seen || !guilds.has(seen.guild_id)) return wrong();
+    const state = guilds.state(seen.guild_id)!;
+    const target = seen.member_id ? state.members[seen.member_id] : null;
+    if (seen.member_id && (!target || target.archivedAt)) fail(400, "invalid", "invite_member_missing");
+    if (target && foldName(target.nickname) !== foldName(nickname)) return wrong();
+    if (!target && Object.values(state.members).some((x) => !x.archivedAt && foldName(x.nickname) === foldName(nickname))) fail(400, "invalid", "nickname_taken", { name: nickname });
+    // 一个码发给几个人：码大家都知道，不能当密码，当场设自己的
+    const shared = seen.uses_left + seen.used > 1;
+    if ((shared || own !== undefined) && !passwordFits(own, nickname, code)) fail(400, "invalid", own ? "password_weak" : "password_needed", { n: PASSWORD_MIN });
+    const hashed = typeof own === "string" ? await hashPassword(own, "own") : await hashPassword(code, "code");
+    const invite = consumeInvite(db, code, now);
+    if (!invite) return wrong();
+    if (invite.member_id) {
+      // 重发的码 = 换了密码：别的设备要重新登录（还没有密码的老会话留着）
+      if (passwordKind(db, invite.guild_id, invite.member_id) !== "none") revokeMemberSessions(db, invite.guild_id, invite.member_id, now);
+      putPassword(db, invite.guild_id, invite.member_id, hashed, now);
+      return { guildId: invite.guild_id, memberId: invite.member_id };
+    }
+    const actor = (invite.created_by && state.members[invite.created_by]?.role === "admin" ? invite.created_by : null) ?? Object.values(state.members).find((x) => x.role === "admin" && !x.archivedAt)?.id;
+    if (!actor) {
+      refundInvite(db, invite.id);
+      fail(400, "invalid", "invite_invalid");
+    }
+    const role = ROLE.includes(invite.role as Role) ? (invite.role as Role) : "member";
+    const r = await guilds.system(invite.guild_id, actor, "member.join", { nickname, role }, "manual");
+    if (!r.ok) {
+      refundInvite(db, invite.id);
+      throw new HttpError(400, r.error);
+    }
+    putPassword(db, invite.guild_id, r.created!.memberId, hashed, now);
+    return { guildId: invite.guild_id, memberId: r.created!.memberId };
   }
 
   // ---------------------------------------------------------------------------
@@ -474,49 +550,39 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
 
     if (p === "/api/auth/bind" && m === "POST") {
       if (!bindLimit.take(`bind:${clientIp(req)}`)) fail(429, "state", "rate_limited");
-      const body = parseJson(req, LIMITS.jsonBody) as { code?: unknown; nickname?: unknown; guild_name?: unknown; link?: unknown };
-      const code = typeof body.code === "string" ? body.code : "";
-      if (!code.trim()) fail(400, "invalid", "invite_invalid");
+      const body = parseJson(req, LIMITS.jsonBody) as { code?: unknown; nickname?: unknown; new_password?: unknown; guild_name?: unknown; link?: unknown };
+      // code = 密码框里写的：自己的密码，或者第一次用的邀请码
+      const code = typeof body.code === "string" ? body.code.slice(0, 1000) : "";
+      const nickname = typeof body.nickname === "string" ? body.nickname.trim().slice(0, 200) : "";
       const now = ctx.now();
       const setup = setupState(db, config.setupToken, guilds.list().length);
       if (setup === "uninitialized") fail(409, "state", "server_uninitialized");
       if (setup === "token") return await firstAdmin(req, body, code, now);
-      const invite = consumeInvite(db, code, now);
-      if (!invite || !guilds.has(invite.guild_id)) fail(400, "invalid", "invite_invalid");
-      const state = guilds.state(invite.guild_id)!;
-      let memberId: Id;
-      if (invite.member_id) {
-        const mm = state.members[invite.member_id];
-        if (!mm || mm.archivedAt) {
-          refundInvite(db, invite.id);
-          fail(400, "invalid", "invite_member_missing");
-        }
-        memberId = invite.member_id;
-      } else {
-        const nickname = typeof body.nickname === "string" ? body.nickname.trim() : "";
-        if (!nickname) {
-          refundInvite(db, invite.id);
-          fail(400, "invalid", "invite_need_nickname");
-        }
-        const actor = (invite.created_by && state.members[invite.created_by]?.role === "admin" ? invite.created_by : null) ?? Object.values(state.members).find((x) => x.role === "admin" && !x.archivedAt)?.id;
-        if (!actor) {
-          refundInvite(db, invite.id);
-          fail(400, "invalid", "invite_invalid");
-        }
-        const role = ROLE.includes(invite.role as Role) ? (invite.role as Role) : "member";
-        const r = await guilds.system(invite.guild_id, actor, "member.join", { nickname, role }, "manual");
-        if (!r.ok) {
-          refundInvite(db, invite.id);
-          throw new HttpError(400, r.error);
-        }
-        memberId = r.created!.memberId;
-      }
+      if (!nickname) fail(400, "invalid", "login_need_nickname");
+      if (!code.trim()) fail(400, "invalid", "login_wrong");
+      const who = (await byPassword(nickname, code)) ?? (await byInvite(nickname, code, body.new_password, now));
       if (typeof body.link === "string" && body.link) {
         const v = verifyLink(config.sessionSecret, body.link, Date.parse(now));
-        if (v.ok) bind(db, { platform: v.payload.p, platform_user_id: v.payload.u, guild_id: invite.guild_id, member_id: memberId }, now);
+        if (v.ok) bind(db, { platform: v.payload.p, platform_user_id: v.payload.u, guild_id: who.guildId, member_id: who.memberId }, now);
       }
-      const cookie = newSession(db, config.sessionSecret, invite.guild_id, memberId, header(req, "user-agent") || null, now);
-      return json(200, { ok: true, member: memberView(invite.guild_id, memberId), guild: guildView(invite.guild_id) }, { "set-cookie": sessionCookie(cookie, config.cookieSecure) });
+      // 对了的不算：一屋子人用同一个网络一起登录，不会互相挡住
+      bindLimit.give(`bind:${clientIp(req)}`);
+      const cookie = newSession(db, config.sessionSecret, who.guildId, who.memberId, header(req, "user-agent") || null, now);
+      return json(200, { ok: true, member: memberView(who.guildId, who.memberId), guild: guildView(who.guildId) }, { "set-cookie": sessionCookie(cookie, config.cookieSecure) });
+    }
+
+    // 换密码（或者第一次设）：有密码的要先写对现在的；换好以后别的设备都要重新登录
+    if (p === "/api/auth/password" && m === "POST") {
+      const s = mustSession(req);
+      if (!bindLimit.take(`pw:${s.memberId}`)) fail(429, "state", "rate_limited");
+      const body = parseJson(req, LIMITS.jsonBody) as { current?: unknown; password?: unknown };
+      const current = typeof body.current === "string" ? body.current.slice(0, 1000) : "";
+      if (passwordKind(db, s.guildId, s.memberId) !== "none" && !(await checkPassword(db, s.guildId, s.memberId, current))) fail(400, "invalid", "password_current_wrong");
+      if (!passwordFits(body.password, memberView(s.guildId, s.memberId).nickname, current)) fail(400, "invalid", "password_weak", { n: PASSWORD_MIN });
+      const hashed = await hashPassword(body.password, "own");
+      mustSession(req); // 算的这一会儿里被重置了就不存
+      putPassword(db, s.guildId, s.memberId, hashed, ctx.now());
+      return json(200, { ok: true, revoked: revokeOtherSessions(db, s, ctx.now()) });
     }
 
     if (p === "/api/auth/logout" && m === "POST") {
@@ -540,11 +606,12 @@ export function createApp(ctx: AppContext): (req: RawRequest) => Promise<RawResp
         guild: guildView(s.guildId),
         bindings: bindingsOfMember(db, s.guildId, s.memberId).map((b) => ({ platform: b.platform, bound_at: b.bound_at })),
         sessions: activeSessionCount(db, s.guildId, s.memberId),
+        password: passwordKind(db, s.guildId, s.memberId),
         computers: devicesOf(db, s.guildId).filter((d) => d.member_id === s.memberId).length,
       });
     }
 
-    // 管理员重置一个成员：他的会话全部作废、平台绑定去掉；要再登录就发新邀请码
+    // 管理员重置一个成员：他的会话全部作废、密码和平台绑定去掉；要再登录就发新邀请码
     const resetMatch = p.match(/^\/api\/members\/([a-z]{3}_[0-9a-f-]{36})\/reset$/);
     if (resetMatch && m === "POST") {
       const s = mustAdmin(req);

@@ -145,7 +145,7 @@ describe("本地版本", () => {
     const { s, g } = setup();
     const m = s.memberId(g, "木星");
     const { token, cookie, id } = await link(s, g, m);
-    await s.call("POST", "/api/commands", { cookie, json: [{ client_cmd_id: cmdId(), base_seq: 0, command: "member.update", input: { memberId: m, nickname: "木星二" } }] });
+    await s.call("POST", "/api/commands", { cookie, json: [{ client_cmd_id: cmdId(), base_seq: 0, command: "member.update", input: { memberId: m, bio: "改一句介绍" } }] });
     const entries = s.core.guilds.steps(g);
     await s.call("POST", "/api/device/report", { headers: bearer(token), json: report(g, { steps: entries.length }) });
     await send(s, token, entries);

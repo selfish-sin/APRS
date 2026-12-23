@@ -1,6 +1,6 @@
 /**
  * 手机 H5（SPEC §19.6）：同一个前端工程里一个轻入口（h5.html），同一套组件、样式、词典。375 宽为主。
- *   绑定页 · 我的任务（#/tasks）· 交一版（#/submit/:taskId?）· 收到的意见（#/notes）。
+ *   绑定页 · 我的任务（#/tasks）· 交一版（#/submit/:taskId?）· 收到的意见（#/notes）· 登录和设备（#/me，右上角小人）。
  * 和电脑端的服务器模式用同一个 store（src/lib/server/ServerStore.tsx）：IndexedDB 里存快照、日志、待上传队列，
  * 断网能看、能交（排队），联网自动补传。不靠 service worker（没有也照样排队）。
  */
@@ -8,7 +8,7 @@ import { useEffect, useMemo, type ReactNode } from "react";
 import { ErrorBoundary } from "@/components/app/ErrorBoundary";
 import { Toasts } from "@/components/app/shell";
 import { ServerSyncStrip } from "@/components/app/sync";
-import { CheckIcon, EyeIcon, HomeIcon } from "@/components/ui/icons";
+import { CheckIcon, EyeIcon, HomeIcon, Icon } from "@/components/ui/icons";
 import { emptyWorldState } from "@/domain/model";
 import { theWorld } from "@/domain/queries";
 import { I18nProvider, LangSwitch, U, useI18n } from "@/i18n/I18n";
@@ -18,6 +18,7 @@ import { ProblemSender } from "@/lib/link/ProblemSender";
 import { ServerStoreProvider, useServer, type Boot, type ServerBoot } from "@/lib/server/ServerStore";
 import { MemoryStoreProvider, useStore } from "@/lib/store";
 import { isDemoTitle } from "@/lib/worlds";
+import { AccountCard } from "@/pages/AdminServer";
 import { BindPage, ServerLoading } from "@/pages/Bind";
 import { NotesPage } from "./Notes";
 import { SubmitPage } from "./Submit";
@@ -49,6 +50,9 @@ function H5Shell({ children }: { children: ReactNode }) {
           <U>{title}</U>
         </span>
         <LangSwitch />
+        <Link to="/me" className="h5-top-link label" aria-label={L.server.accountTitle} aria-current={first === "me" ? "page" : undefined} data-testid="h5-account">
+          <Icon of="person" />
+        </Link>
         <a className="h5-top-link label" href="/app/" data-testid="h5-desktop">
           {L.h5.desktop}
         </a>
@@ -74,7 +78,7 @@ function H5Routes() {
   useScrollTopOnRoute(route.path);
   const first = route.segments[0] ?? "";
   const loggedIn = !!server.me && !!world && !!session?.memberId;
-  const title = first === "submit" ? L.h5.tabSubmit : first === "notes" ? L.h5.tabNotes : L.h5.tabTasks;
+  const title = first === "submit" ? L.h5.tabSubmit : first === "notes" ? L.h5.tabNotes : first === "me" ? L.server.accountTitle : L.h5.tabTasks;
   useEffect(() => {
     document.title = `${title} · ${L.nav.appName}`;
   }, [title, L]);
@@ -86,6 +90,7 @@ function H5Routes() {
   let page: ReactNode;
   if (first === "submit") page = <SubmitPage />;
   else if (first === "notes") page = <NotesPage />;
+  else if (first === "me") page = <AccountCard />;
   else page = <TasksPage />;
   return (
     <H5Shell>

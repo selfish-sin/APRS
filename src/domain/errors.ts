@@ -309,9 +309,14 @@ export const ERRORS = {
   check_undo_touched: t2("写回以后有人动过这一条，不能撤销", "Someone changed this after it was written back, so it can't be undone."),
   check_undo_downstream: t2("下游已经接着做了，不能撤销这一条", "The next stage has already moved on, so this can't be undone."),
   // —— 服务器（§19）——
-  session_required: t2("先用邀请码绑定，再来", "Bind with an invite code first."),
+  session_required: t2("先登录，再来", "Sign in first."),
+  login_need_nickname: t2("写你的昵称（和 QQ 名一样）", "Enter your nickname (same as your QQ name)."),
+  login_wrong: t2("昵称或密码不对。第一次进来，密码就是邀请码；邀请码过期了或者忘了密码，找管理员要一个新的", "Wrong nickname or password. The first time, your password is your invite code. If it has expired or you forgot your password, ask an admin for a new code."),
+  password_needed: t2("这个邀请码是大家共用的，先设一个只有你知道的密码", "This invite code is shared, so set a password only you know."),
+  password_weak: t2("密码至少 {n} 位，不能和昵称或邀请码一样", "Use at least {n} characters, and not your nickname or invite code."),
+  password_current_wrong: t2("现在的密码不对", "Your current password is wrong."),
+  nickname_admin_only: t2("昵称就是登录的账号，要改请找管理员", "Your nickname is your account name. Ask an admin to change it."),
   invite_invalid: t2("邀请码不对，或者已经用完、过期、作废了", "That invite code is wrong, used up, expired or revoked."),
-  invite_need_nickname: t2("第一次加入，写一个昵称", "You're joining for the first time. Pick a nickname."),
   // —— 桌面版连服务器（§27）——
   device_code_invalid: t2("连接码不对，或者过期了。在网页「我的」里再要一个", "That connection code is wrong or has expired. Get a new one on the website under Me."),
   device_need_member: t2("这个邀请码是给新成员的：先在网页上用它加入，再在「我的」里要一个连接码", "This invite is for a new member. Join on the website with it first, then get a connection code under Me."),

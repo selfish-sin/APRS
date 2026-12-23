@@ -35,7 +35,7 @@ const isLibrary = (p: string) => p.startsWith("/library") || p.startsWith("/page
 const isReview = (p: string) => p.startsWith("/review");
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { world, me, logout, base } = useGuild();
+  const { world, me, logout, base, notify } = useGuild();
   const server = useServer();
   const link = useLink();
   const { L, f } = useI18n();
@@ -144,7 +144,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             className="inline-link label"
             onClick={() => {
               if (server) {
-                void server.signOut();
+                // 还没有密码的人退出去就进不来了：先带去「登录和设备」设一个（SPEC §19.10）
+                if (server.me?.password === "none") {
+                  notify(L.server.noPassword, "Neutral");
+                  navigate("/me");
+                } else void server.signOut();
                 return;
               }
               logout();

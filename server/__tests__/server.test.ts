@@ -70,11 +70,12 @@ describe("health · 命令行", () => {
     servers[0] = again;
     const list = again.core.guilds.list();
     expect(list).toHaveLength(1);
-    const bound = await again.call("POST", "/api/auth/bind", { json: { code } });
+    const bound = await again.call("POST", "/api/auth/bind", { json: { nickname: "阿管", code } });
     expect(bound.status).toBe(200);
     expect(bound.body).toMatchObject({ member: { nickname: "阿管", role: "admin" }, guild: { name: "测试制作组" } });
-    // 同一个码只能用一次
-    expect((await again.call("POST", "/api/auth/bind", { json: { code } })).status).toBe(400);
+    // 码用过就成了 TA 的密码：同一个人再登录照样行，别人拿去不行
+    expect((await again.call("POST", "/api/auth/bind", { json: { nickname: "阿管", code } })).status).toBe(200);
+    expect((await again.call("POST", "/api/auth/bind", { json: { nickname: "别人", code } })).status).toBe(400);
     again.core.db.close();
     const inv = await runCli(["invite", "--role", "member", "--uses", "2"], env);
     expect(inv.code).toBe(0);
@@ -98,10 +99,10 @@ describe("邀请码 · 绑定 · 会话", () => {
     const s = server();
     const g = s.importDemo();
     const expired = s.invite(g, null, "member", 1, "2026-10-29T00:00:00.000Z");
-    expect(await s.call("POST", "/api/auth/bind", { json: { code: expired, nickname: "新人甲" } })).toMatchObject({ status: 400, body: { ok: false, error: { code: "invalid", key: "invite_invalid" } } });
+    expect(await s.call("POST", "/api/auth/bind", { json: { code: expired, nickname: "新人甲" } })).toMatchObject({ status: 400, body: { ok: false, error: { code: "invalid", key: "login_wrong" } } });
 
     const fresh = s.invite(g, null, "member");
-    expect(await s.call("POST", "/api/auth/bind", { json: { code: fresh } })).toMatchObject({ status: 400, body: { error: { key: "invite_need_nickname" } } });
+    expect(await s.call("POST", "/api/auth/bind", { json: { code: fresh } })).toMatchObject({ status: 400, body: { error: { key: "login_need_nickname" } } });
     // 没写昵称那次不算：照样能用（抄的时候带空格、小写也认）
     const ok = await s.call("POST", "/api/auth/bind", { json: { code: ` ${fresh.toLowerCase()} `, nickname: "新人乙" } });
     expect(ok.status).toBe(200);
@@ -128,7 +129,7 @@ describe("邀请码 · 绑定 · 会话", () => {
     expect(rows.find((r) => r.id === invite.id)).toBeTruthy();
     expect(JSON.stringify(listed.body)).not.toContain(code);
     expect((await s.call("DELETE", `/api/invites/${invite.id}`, { cookie: admin })).status).toBe(200);
-    expect(await s.call("POST", "/api/auth/bind", { json: { code, nickname: "新人丁" } })).toMatchObject({ status: 400, body: { error: { key: "invite_invalid" } } });
+    expect(await s.call("POST", "/api/auth/bind", { json: { code, nickname: "新人丁" } })).toMatchObject({ status: 400, body: { error: { key: "login_wrong" } } });
     // 库里只有哈希
     expect(JSON.stringify(s.core.db.all("SELECT * FROM invites"))).not.toContain(code.replace(/-/g, ""));
     // 成员不能发邀请码
@@ -345,7 +346,7 @@ describe("缩略图", () => {
     const code = init.out.join("\n").match(/：([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})/)![1];
     const s2 = s.restart();
     servers[0] = s2;
-    const other = await s2.call("POST", "/api/auth/bind", { json: { code } });
+    const other = await s2.call("POST", "/api/auth/bind", { json: { nickname: "别人", code } });
     expect((await s2.call("GET", `/api/files/${sha}`, { cookie: other.cookie })).status).toBe(404);
     expect((await s2.call("GET", `/api/files/${sha}`, { cookie })).status).toBe(200);
   });
@@ -387,7 +388,7 @@ describe("重启 · 限流", () => {
     const png = tinyPng();
     for (let i = 0; i < LIMITS.uploadsPerMinute; i++) expect((await s.call("POST", "/api/files", { cookie, body: png })).status).toBe(200);
     expect((await s.call("POST", "/api/files", { cookie, body: png })).status).toBe(429);
-    for (let i = 0; i < LIMITS.bindPerMinute - 1; i++) await s.call("POST", "/api/auth/bind", { json: { code: "WRONG-CODE-0000" } });
+    for (let i = 0; i < LIMITS.bindPerMinute; i++) await s.call("POST", "/api/auth/bind", { json: { code: "WRONG-CODE-0000" } });
     expect((await s.call("POST", "/api/auth/bind", { json: { code: "WRONG-CODE-0000" } })).status).toBe(429);
   });
 });

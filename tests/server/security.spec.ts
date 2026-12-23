@@ -12,7 +12,7 @@ test("CSP：每一页、盘点放文件都不被挡；页面不能被嵌进别�
   await d.page.addInitScript(() => {
     document.addEventListener("securitypolicyviolation", (e) => console.error(`CSP ${e.violatedDirective} ${e.blockedURI} ${location.hash}`));
   });
-  await bind(d, "/app/", invite("白鹭"));
+  await bind(d, "/app/", "白鹭");
   const seen = new Set<string>();
   const kinds = new Map<string, number>();
   const queue = ["#/hall"];

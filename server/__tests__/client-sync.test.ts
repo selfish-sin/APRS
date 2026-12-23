@@ -43,7 +43,7 @@ class Device {
     return new Response((r.body ?? null) as BodyInit | null, { status: r.status, headers: r.headers });
   }) as typeof fetch;
   async bind(guildId: Id, memberId: Id) {
-    const r = await this.api.bind({ code: this.s.invite(guildId, memberId) });
+    const r = await this.api.bind({ nickname: this.s.core.guilds.state(guildId)!.members[memberId].nickname, code: this.s.invite(guildId, memberId) });
     expect(r.ok).toBe(true);
     await this.engine.open(guildId);
     await this.engine.sync();

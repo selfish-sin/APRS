@@ -75,10 +75,11 @@ export async function device(browser: Browser, kind: "phone" | "desktop", lang: 
   return { context, page, errors: watch(page) };
 }
 
-/** 打开、输邀请码加入，等到同步状态条出来。 */
-export async function bind(d: Device, path: "/" | "/app/", code: string) {
+/** 打开、用昵称和现发的邀请码登录，等到同步状态条出来。 */
+export async function bind(d: Device, path: "/" | "/app/", nickname: string) {
   await d.page.goto(path);
-  await d.page.getByTestId("bind-code").fill(code);
+  await d.page.getByTestId("bind-nickname").fill(nickname);
+  await d.page.getByTestId("bind-code").fill(invite(nickname));
   await d.page.getByTestId("bind-submit").click();
   await expect(d.page.getByTestId("sync-strip")).toBeVisible({ timeout: 15_000 });
 }

@@ -77,6 +77,16 @@ CREATE TABLE IF NOT EXISTS sessions (
   revoked_at TEXT
 );
 CREATE INDEX IF NOT EXISTS sessions_member ON sessions (guild_id, member_id);
+-- 成员的密码（SPEC §19.10）：加盐的 scrypt 哈希；只在这张表里，不进日志、快照和导出的备份
+CREATE TABLE IF NOT EXISTS passwords (
+  guild_id TEXT NOT NULL,
+  member_id TEXT NOT NULL,
+  salt TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  set_at TEXT NOT NULL,
+  PRIMARY KEY (guild_id, member_id)
+);
 -- 只存缩略图；文件本身在 DATA_DIR/files/<sha256>
 CREATE TABLE IF NOT EXISTS files (
   sha256 TEXT NOT NULL,

@@ -66,7 +66,7 @@ pnpm server:e2e     # 服务器端到端：H5 375 · 电脑端 · 离线 · 冲�
 | `docs/` | `LOGIC.md` 核心设计逻辑 · `SPEC.md` 完整规格 |
 | `DESIGN.md` · `design-system/` | 视觉系统：原则、变量、状态、组件；导出的 `tokens.json` · `tokens.wxss`（小程序）· 图标 SVG；组件陈列页（`pnpm gallery`） |
 | `src/i18n/` | 中文 / English 词典（`zh.ts` · `en.ts` · `ns/*`）、`useI18n()`、「中 / EN」切换（§16） |
-| `server/` | 服务器（SPEC §19）：`node:sqlite` + `node:http`，不用框架；命令和重放直接用 `src/domain`。`app.ts`（接口）· `guilds.ts`（日志 + 快照 · 一个制作组一次一条）· `auth.ts`（邀请码 · 会话 · 深链）· `cli.ts`（init / import / invite / backup）· `bot/qq/`（QQ 机器人）· `__tests__/` |
+| `server/` | 服务器（SPEC §19）：`node:sqlite` + `node:http`，不用框架；命令和重放直接用 `src/domain`。`app.ts`（接口）· `guilds.ts`（日志 + 快照 · 一个制作组一次一条）· `auth.ts`（邀请码 · 会话 · 深链）· `passwords.ts`（密码）· `cli.ts`（init / import / account / invite / backup）· `bot/qq/`（QQ 机器人）· `__tests__/` |
 | `src/lib/server/` · `src/h5/` | 服务器模式的客户端（同步：乐观执行 + 待上传队列，IndexedDB）· 手机 H5（`h5.html`：我的任务 · 交一版 · 收到的意见） |
 | `deploy/` | 部署的例子（Caddy · nginx · systemd · 备份 · `ssh-deploy.sh`）和「部署（服务器待定）」说明 |
 | `tests/server/` | Playwright：服务器端到端（`playwright.server.config.ts`） |
@@ -106,7 +106,7 @@ pnpm server:e2e     # 服务器端到端：H5 375 · 电脑端 · 离线 · 冲�
 - **一个进程、一个端口**：`node dist-server/main.js`（Node ≥ 22.13）。页面也由它出：手机 H5 在 `/`，电脑端在 `/app/`；接口 `/api`，机器人回调 `/bot/qq`，深链 `/t/…`。配置全走环境变量，见 `.env.example`（只有占位）。
 - **正式和测试都要 HTTPS**：Node 自己用证书开（`TLS_CERT_FILE` / `TLS_KEY_FILE`，续期后自己重新读）、或者放在 HTTPS 反向代理后面（`TRUST_PROXY=1`）。对外的 `http://` 不启动；只有本机开发 / SSH 隧道能用 `http://localhost`。
 - **数据**：一个 SQLite 文件（`DATA_DIR/arps.sqlite`，WAL）存日志、快照、邀请码（只存哈希）、会话、平台绑定；缩略图在 `DATA_DIR/files/`。启动时从最近的快照 + 之后的日志重建。
-- **登录**：管理员发邀请码（默认用一次、7 天过期）→ 浏览器拿到 HttpOnly 会话。第一个管理员用 `cli init`，或者空服务器上配一次性的 `SETUP_TOKEN`。能「退出所有设备」；管理员能重置一个人的登录、停用成员（手上的任务回到可接）。
+- **登录**：账号是昵称（和 QQ 名一样），第一个密码是管理员发的邀请码（7 天内要登录一次），进来以后自己换（SPEC §19.10）→ 浏览器拿到 HttpOnly 会话。第一个管理员用 `cli init`，或者空服务器上配一次性的 `SETUP_TOKEN`。能「退出所有设备」；管理员能重置一个人的登录、停用成员（手上的任务回到可接）。
 - **电脑端**：从 `/app/` 打开就是服务器模式（本机模式不变）：命令先在本地跑、进待上传队列，交给服务器重跑；被拒的撤回、在顶上的同步状态条里说原因。管理页多「邀请成员」「QQ 群」。
 - **手机 H5**：绑定 · 我的任务 · 交一版（.clip / 图片在手机上读出预览图，只传预览图）· 收到的意见。不靠 service worker 也能离线排队。
 - **QQ 机器人**：群里 @ 或单聊：我的 · 待审 · 进度 · 绑定 · 帮助；Ed25519 验签（出处写在 `server/bot/qq/signature.ts`）；主动推送默认关。

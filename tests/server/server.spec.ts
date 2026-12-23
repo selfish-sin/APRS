@@ -26,7 +26,7 @@ test.describe.configure({ mode: "serial" });
 
 test("H5 绑定 → 接一张 → 交 .clip（只传缩略图）→ 电脑端 3 秒内看到", async ({ browser }) => {
   const desk = await device(browser, "desktop");
-  await bind(desk, "/app/", invite("白鹭"));
+  await bind(desk, "/app/", "白鹭");
   await desk.page.goto("/app/#/review");
   await expect(desk.page.getByTestId("sync-strip")).toContainText("已同步");
   const before = await desk.page.locator(".queue-item").count();
@@ -36,6 +36,7 @@ test("H5 绑定 → 接一张 → 交 .clip（只传缩略图）→ 电脑端 3 
   await phone.page.goto("/");
   await expect(phone.page.getByTestId("bind-form")).toBeVisible();
   await snap(phone.page, "h5-bind-zh");
+  await phone.page.getByTestId("bind-nickname").fill("木星");
   await phone.page.getByTestId("bind-code").fill(invite("木星"));
   await phone.page.getByTestId("bind-submit").click();
   await expect(phone.page).toHaveURL(/#\/tasks$/);
@@ -97,7 +98,7 @@ test("H5 绑定 → 接一张 → 交 .clip（只传缩略图）→ 电脑端 3 
 
 test("H5 断网交一版 → 还有 1 步没同步 → 联网补上；没有 service worker、关掉页面重开，队列还在", async ({ browser }) => {
   const phone = await device(browser, "phone", "zh", { serviceWorkers: "block" });
-  await bind(phone, "/", invite("北窗"));
+  await bind(phone, "/", "北窗");
   await phone.page.getByTestId("h5-claim-stage").first().click();
   await expect(phone.page.getByTestId("quest-card")).toBeVisible();
   await expect(phone.page.getByTestId("sync-strip")).toContainText("已同步", { timeout: 10_000 });
@@ -125,7 +126,7 @@ test("H5 断网交一版 → 还有 1 步没同步 → 联网补上；没有 ser
 
   // 服务器上真的有了：另一台设备（电脑端）看得到
   const desk = await device(browser, "desktop");
-  await bind(desk, "/app/", invite("白鹭"));
+  await bind(desk, "/app/", "白鹭");
   await desk.page.goto("/app/#/review");
   await expect(desk.page.locator(".queue-item", { hasText: "北窗" }).first()).toBeVisible();
 
@@ -139,8 +140,8 @@ test("H5 断网交一版 → 还有 1 步没同步 → 联网补上；没有 ser
 test("两个人同时审同一张：一边被拒、看到原因（电脑端同步状态条）", async ({ browser }) => {
   const a = await device(browser, "desktop");
   const b = await device(browser, "desktop");
-  await bind(a, "/app/", invite("青柠"));
-  await bind(b, "/app/", invite("白鹭"));
+  await bind(a, "/app/", "青柠");
+  await bind(b, "/app/", "白鹭");
   await a.page.goto("/app/#/review");
   await b.page.goto("/app/#/review");
   // 两边选同一张（青柠能审的那一张，第一张）
@@ -177,6 +178,7 @@ test("English：H5 四页 · 电脑端服务器模式的几页都没有中文", 
   await expect(phone.page.getByTestId("bind-form")).toBeVisible();
   expect(await hanOutsideUserContent(phone.page), "H5 bind").toEqual([]);
   await snap(phone.page, "h5-bind-en");
+  await phone.page.getByTestId("bind-nickname").fill("海盐");
   await phone.page.getByTestId("bind-code").fill(invite("海盐"));
   await phone.page.getByTestId("bind-submit").click();
   await expect(phone.page).toHaveURL(/#\/tasks$/);
@@ -198,7 +200,7 @@ test("English：H5 四页 · 电脑端服务器模式的几页都没有中文", 
   await snap(phone.page, "h5-notes-en");
 
   const desk = await device(browser, "desktop", "en");
-  await bind(desk, "/app/", invite("白鹭"));
+  await bind(desk, "/app/", "白鹭");
   for (const [path, testid] of [
     ["/app/#/hall", "sync-strip"],
     ["/app/#/admin?tab=invites", "invite-make"],

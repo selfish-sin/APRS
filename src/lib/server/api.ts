@@ -42,8 +42,19 @@ export interface MeInfo {
   guild: { id: Id; name: string; base: "demo" | "empty" };
   bindings: { platform: string; bound_at: string }[];
   sessions: number;
+  /** 密码：还没有 · 还是邀请码那一个 · 自己设的（SPEC §19.10）。 */
+  password?: "none" | "code" | "own";
   /** 连着几台电脑（桌面版，SPEC §27）。 */
   computers?: number;
+}
+
+/** 登录：code = 密码框里写的（第一次是邀请码）；new_password = 共用的邀请码、第一个管理员要当场设的。 */
+export interface BindBody {
+  code: string;
+  nickname: string;
+  new_password?: string;
+  guild_name?: string;
+  link?: string;
 }
 
 export interface CommandOpWire {
@@ -132,8 +143,11 @@ export class ServerApi {
   me() {
     return this.call<MeInfo>("GET", "/api/auth/me");
   }
-  bind(body: { code: string; nickname?: string; guild_name?: string; link?: string }) {
+  bind(body: BindBody) {
     return this.call<{ member: MeInfo["member"]; guild: MeInfo["guild"]; setup?: boolean }>("POST", "/api/auth/bind", body);
+  }
+  setPassword(body: { current?: string; password: string }) {
+    return this.call<{ revoked: number }>("POST", "/api/auth/password", body);
   }
   logout() {
     return this.call<object>("POST", "/api/auth/logout");

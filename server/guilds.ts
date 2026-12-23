@@ -21,6 +21,7 @@ import { stripPasscodes } from "@/lib/link/redact";
 import { makePasscode } from "@/lib/passcode";
 import { buildWorldFile } from "@/lib/storage/local";
 import { baseSeq, rebuildWorld } from "@/lib/worlds";
+import { foldName } from "./passwords";
 import type { Db } from "./db";
 
 /** 一条要跑的命令（POST /api/commands 里的一项）。 */
@@ -279,6 +280,19 @@ export class GuildStore {
     const again = g.remembered.get(cid);
     if (again) return again;
     if (BLOCKED_COMMANDS.has(op.command)) return this.remember(g, { client_cmd_id: cid, ok: false, error: { code: "forbidden", key: "command_not_here", params: { name: op.command } } });
+    // 昵称就是登录的账号，要和 QQ 名对得上：自己不能改，管理员能改（SPEC §19.10）
+    const rename = op.command === "member.update" ? (op.input as { memberId?: Id; nickname?: unknown } | null) : null;
+    if (rename?.nickname !== undefined && g.state.members[memberId]?.role !== "admin" && rename?.nickname !== g.state.members[rename?.memberId ?? ""]?.nickname) {
+      return this.remember(g, { client_cmd_id: cid, ok: false, error: { code: "forbidden", key: "nickname_admin_only" } });
+    }
+    // 登录时大小写、全角半角、横线长短都不管，所以按那个样子重名的也不行
+    if (op.command === "member.join" || op.command === "member.update") {
+      const o = op.input as { memberId?: Id; nickname?: unknown } | null;
+      const name = typeof o?.nickname === "string" ? o.nickname : null;
+      if (name !== null && Object.values(g.state.members).some((x) => !x.archivedAt && x.id !== o?.memberId && foldName(x.nickname) === foldName(name))) {
+        return this.remember(g, { client_cmd_id: cid, ok: false, error: { code: "invalid", key: "nickname_taken", params: { name } } });
+      }
+    }
     const now = this.now();
     let r;
     try {

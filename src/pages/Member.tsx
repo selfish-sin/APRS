@@ -56,7 +56,7 @@ export function MemberPage() {
         </div>
         {self ? (
           <div className="page-head-actions">
-            <Button Label={L.member.editProfile} Icon="pen" Style="Secondary" onClick={() => setEditing("profile")} />
+            <Button Label={server && me.role !== "admin" ? L.member.editProfileLocked : L.member.editProfile} Icon="pen" Style="Secondary" onClick={() => setEditing("profile")} />
             {accountOfMember(world, me.id) && !server ? <Button Label={L.member.changePasscode} Icon="key" Style="Secondary" onClick={() => setEditing("passcode")} /> : null}
           </div>
         ) : isAdmin(me) ? (
@@ -235,6 +235,8 @@ export function MemberPage() {
 
 function ProfileDialog({ onClose }: { onClose: () => void }) {
   const { me, dispatch, notify } = useGuild();
+  // 服务器模式：昵称是登录的账号，要和 QQ 名一样，只有管理员能改（服务器也会拦）
+  const locked = !!useServer() && me.role !== "admin";
   const { L, err } = useI18n();
   const [nickname, setNickname] = useState(me.nickname);
   const [tone, setTone] = useState<AvatarToneName>(me.tone);
@@ -244,7 +246,7 @@ function ProfileDialog({ onClose }: { onClose: () => void }) {
   return (
     <Drawer
       Type="Dialog"
-      Title={L.member.editProfile}
+      Title={locked ? L.member.editProfileLocked : L.member.editProfile}
       open
       onClose={onClose}
       actions={
@@ -254,7 +256,7 @@ function ProfileDialog({ onClose }: { onClose: () => void }) {
             Label={L.member.save}
             Style="Accent"
             onClick={() => {
-              const r = dispatch("member.update", { memberId: me.id, nickname, tone, crafts, bio }, { quiet: true });
+              const r = dispatch("member.update", { memberId: me.id, ...(locked ? {} : { nickname }), tone, crafts, bio }, { quiet: true });
               if (!r.ok) return setError(err(r.error));
               notify(L.member.saved, "Neutral");
               onClose();
@@ -264,7 +266,7 @@ function ProfileDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <div className="stack" data-gap="small">
-        <TextField label={L.member.nickname} value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={16} />
+        <TextField label={L.member.nickname} value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={16} disabled={locked} hint={locked ? L.server.nicknameLocked : undefined} data-testid="profile-nickname" />
         <span className="label">{L.member.avatarColor}</span>
         <div className="chips">
           {AVATAR_TONE.map((t) => (

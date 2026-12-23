@@ -101,9 +101,9 @@ export class TestServer {
     return createInvite(this.core.db, { guildId, memberId, role, uses, expiresAt, createdBy: null }, new Date(this.clock).toISOString()).code;
   }
 
-  /** 用邀请码绑定，回会话 Cookie（「arps_sid=…」）。 */
+  /** 用昵称 + 邀请码登录，回会话 Cookie（「arps_sid=…」）。 */
   async bindAs(guildId: Id, memberId: Id): Promise<string> {
-    const r = await this.call("POST", "/api/auth/bind", { json: { code: this.invite(guildId, memberId) } });
+    const r = await this.call("POST", "/api/auth/bind", { json: { nickname: this.core.guilds.state(guildId)!.members[memberId].nickname, code: this.invite(guildId, memberId) } });
     if (r.status !== 200 || !r.cookie) throw new Error(`绑定没成：${r.status} ${JSON.stringify(r.body)}`);
     return r.cookie;
   }

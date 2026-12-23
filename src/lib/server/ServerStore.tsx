@@ -17,7 +17,7 @@ import type { WorldFile } from "@/lib/migrations";
 import { buildExport, buildWorldFile, exportFileName } from "@/lib/storage/local";
 import { EMPTY_STATUS, StoreApiProvider, type Notice, type StoreApi } from "@/lib/store";
 import { DEMO_TITLE, ownJournal } from "@/lib/worlds";
-import { ServerApi, wireToDomain, type Health, type MeInfo, type WireError } from "./api";
+import { ServerApi, wireToDomain, type BindBody, type Health, type MeInfo, type WireError } from "./api";
 import { SyncEngine, type SyncSnapshot } from "./engine";
 import { openKv, type Kv } from "./kv";
 
@@ -81,7 +81,7 @@ export interface ServerApiCtx {
   unreachable: boolean;
   /** 会话失效了（绑定页上说一句）。 */
   sessionGone: boolean;
-  bind: (body: { code: string; nickname?: string; guild_name?: string; link?: string }) => Promise<{ ok: true } | { ok: false; error: DomainError }>;
+  bind: (body: BindBody) => Promise<{ ok: true } | { ok: false; error: DomainError }>;
   retry: () => Promise<void>;
   refreshMe: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -260,7 +260,7 @@ export function ServerStoreProvider({ boot, children }: { boot: ServerBoot; chil
     (name, input, opts = {}) => {
       const m = meRef.current;
       if (!m) {
-        const error: DomainError = { code: "forbidden", key: "session_required", message: "先用邀请码绑定，再来" };
+        const error: DomainError = { code: "forbidden", key: "session_required", message: "先登录，再来" };
         if (!opts.quiet) setLastError(error);
         return { ok: false, error };
       }
@@ -280,7 +280,7 @@ export function ServerStoreProvider({ boot, children }: { boot: ServerBoot; chil
   const runWithUploads = useCallback<ServerApiCtx["runWithUploads"]>(
     async (name, input, uploads) => {
       const m = meRef.current;
-      if (!m) return { ok: false, error: { code: "forbidden", key: "session_required", message: "先用邀请码绑定，再来" } };
+      if (!m) return { ok: false, error: { code: "forbidden", key: "session_required", message: "先登录，再来" } };
       for (const u of uploads) await engine.queueBlob(u.sha, u.bytes, u.mime);
       const r = engine.run(m.member.id, name, input, { uploads: uploads.map((u) => u.sha) });
       if (r.ok && r.entry) syncNow();

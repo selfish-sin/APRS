@@ -1,5 +1,5 @@
 /**
- * 登录（SPEC §19.2 · §19.3）：邀请码 → 会话 Cookie。
+ * 登录（SPEC §19.2 · §19.3）：昵称 + 密码 → 会话 Cookie；第一个密码就是邀请码（密码在 passwords.ts，SPEC §19.10）。
  *   - 邀请码只存 SHA-256；原文只在发的那一次给出去。
  *   - 会话 id 随机，Cookie 里是「id.签名」（HMAC-SHA256，用 SESSION_SECRET）；库里只存 id 的哈希。签名不对 = 被篡改，直接拒。
  *   - 机器人深链（/t/:token）：短期（10 分钟），带平台身份和要去的页面，加密（AES-256-GCM，密钥从 SESSION_SECRET 派生）：
@@ -179,6 +179,11 @@ export function revokeSession(db: Db, idHash: string, now: string): void {
   db.run("UPDATE sessions SET revoked_at = ? WHERE id_hash = ? AND revoked_at IS NULL", now, idHash);
 }
 
+/** 换了密码：除了正用着的这一个，别的会话都作废。 */
+export function revokeOtherSessions(db: Db, s: SessionInfo, now: string): number {
+  return db.run("UPDATE sessions SET revoked_at = ? WHERE guild_id = ? AND member_id = ? AND id_hash <> ? AND revoked_at IS NULL", now, s.guildId, s.memberId, s.idHash);
+}
+
 /** 一个成员的全部会话作废（退出所有设备 · 管理员重置 · 停用）；回作废了几个。 */
 export function revokeMemberSessions(db: Db, guildId: Id, memberId: Id, now: string): number {
   return db.run("UPDATE sessions SET revoked_at = ? WHERE guild_id = ? AND member_id = ? AND revoked_at IS NULL", now, guildId, memberId);
@@ -188,10 +193,13 @@ export function activeSessionCount(db: Db, guildId: Id, memberId: Id): number {
   return Number(db.get<{ n: number }>("SELECT COUNT(*) AS n FROM sessions WHERE guild_id = ? AND member_id = ? AND revoked_at IS NULL", guildId, memberId)?.n ?? 0);
 }
 
-/** 管理员重置一个成员：会话全部作废，平台绑定去掉；要再登录得用新邀请码。 */
+/** 管理员重置一个成员：会话全部作废，密码和平台绑定去掉；要再登录得用新邀请码。 */
 export function resetMember(db: Db, guildId: Id, memberId: Id, now: string): { sessions: number; bindings: number; devices: number } {
   const devices = removeMemberDevices(db, guildId, memberId);
-  return db.tx(() => ({ devices, sessions: revokeMemberSessions(db, guildId, memberId, now), bindings: db.run("DELETE FROM bindings WHERE guild_id = ? AND member_id = ?", guildId, memberId) }));
+  return db.tx(() => {
+    db.run("DELETE FROM passwords WHERE guild_id = ? AND member_id = ?", guildId, memberId);
+    return { devices, sessions: revokeMemberSessions(db, guildId, memberId, now), bindings: db.run("DELETE FROM bindings WHERE guild_id = ? AND member_id = ?", guildId, memberId) };
+  });
 }
 
 export function sessionCookie(value: string, secure: boolean): string {

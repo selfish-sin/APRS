@@ -107,7 +107,7 @@ test.use({ actionTimeout: 10_000 });
 
 test("连上 → 网页看到本地版本 → 标签 → 断网补上 → 断开", async ({ browser }) => {
   const site = await device(browser, "desktop");
-  await bind(site, "/app/", invite("木星"));
+  await bind(site, "/app/", "木星");
   const code = await connectCode(site);
   await snap(site.page, "web-code-zh", false);
 
@@ -187,7 +187,7 @@ test("连上 → 网页看到本地版本 → 标签 → 断网补上 → 断开
 
 test("English：桌面版和网页都没有汉字；排错页看得到报上来的错", async ({ browser }) => {
   const site = await device(browser, "desktop", "en");
-  await bind(site, "/app/", invite("白鹭"));
+  await bind(site, "/app/", "白鹭");
   const code = await connectCode(site);
   expect(await hanOutsideUserContent(site.page)).toEqual([]);
   const desk = await app(browser, "en");

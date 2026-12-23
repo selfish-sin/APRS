@@ -128,7 +128,7 @@ describe("SSH 隧道（方式 C）", () => {
       const health = await fetch(`http://127.0.0.1:${port}/api/health`).then((r) => r.json());
       expect(health).toMatchObject({ ok: true, mode: "server", setup: "ready" });
       expect(Object.keys(health)).not.toContain("insecure");
-      const r = await fetch(`http://127.0.0.1:${port}/api/auth/bind`, { method: "POST", headers: { "content-type": "application/json", origin: "http://localhost:8787" }, body: JSON.stringify({ code }) });
+      const r = await fetch(`http://127.0.0.1:${port}/api/auth/bind`, { method: "POST", headers: { "content-type": "application/json", origin: "http://localhost:8787" }, body: JSON.stringify({ nickname: "木星", code }) });
       expect(r.status).toBe(200);
       const cookie = r.headers.get("set-cookie")!;
       expect(cookie).toMatch(/HttpOnly/);
@@ -179,7 +179,7 @@ describe("第一个管理员：SETUP_TOKEN", () => {
   it("没配 SETUP_TOKEN、也没 cli init：只说「还没初始化」，没有注册入口", async () => {
     const s = server();
     expect((await s.call("GET", "/api/health")).body).toMatchObject({ setup: "uninitialized" });
-    const r = await s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "阿管", guild_name: "新制作组" } });
+    const r = await s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "阿管", guild_name: "新制作组", new_password: "first-admin-pass" } });
     expect(r).toMatchObject({ status: 409, body: { error: { key: "server_uninitialized" } } });
     expect(s.core.guilds.list()).toHaveLength(0);
   });
@@ -193,21 +193,23 @@ describe("第一个管理员：SETUP_TOKEN", () => {
     expect((await s.call("GET", "/api/health")).body).toMatchObject({ setup: "token" });
     // 两个请求同时来：只有一个成
     const [a, b] = await Promise.all([
-      s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "阿管", guild_name: "新制作组" } }),
-      s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "抢的人", guild_name: "抢的制作组" } }),
+      s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "阿管", guild_name: "新制作组", new_password: "first-admin-pass" } }),
+      s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "抢的人", guild_name: "抢的制作组", new_password: "first-admin-pass" } }),
     ]);
     const okOne = [a, b].filter((r) => r.status === 200);
     expect(okOne).toHaveLength(1);
-    expect(okOne[0].body).toMatchObject({ ok: true, setup: true, member: { nickname: "阿管", role: "admin" }, guild: { name: "新制作组" } });
+    expect(okOne[0].body).toMatchObject({ ok: true, setup: true, member: { role: "admin" } });
+    const won = okOne[0].body as { member: { nickname: string }; guild: { name: string } };
+    expect(["阿管/新制作组", "抢的人/抢的制作组"]).toContain(`${won.member.nickname}/${won.guild.name}`);
     expect(okOne[0].cookie).toBeTruthy();
     expect(s.core.guilds.list()).toHaveLength(1);
     expect((await s.call("GET", "/api/auth/me", { cookie: okOne[0].cookie })).body).toMatchObject({ member: { role: "admin" } });
     expect((await s.call("GET", "/api/health")).body).toMatchObject({ setup: "ready" });
-    expect((await s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "又一个", guild_name: "又一个" } })).status).toBe(400);
+    expect((await s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "又一个", guild_name: "又一个", new_password: "first-admin-pass" } })).status).toBe(400);
     // 重启，环境变量里还有 SETUP_TOKEN：照样不认
     const again = s.restart();
     servers[servers.indexOf(s)] = again;
-    expect((await again.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "又一个", guild_name: "又一个" } })).body).toMatchObject({ error: { key: "invite_invalid" } });
+    expect((await again.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "又一个", guild_name: "又一个", new_password: "first-admin-pass" } })).body).toMatchObject({ error: { key: "login_wrong" } });
     expect(again.logs.join("\n")).not.toContain(TOKEN);
   });
 
@@ -215,7 +217,7 @@ describe("第一个管理员：SETUP_TOKEN", () => {
     const s = server({ setupToken: TOKEN });
     s.core.db.run("INSERT INTO meta (key, value) VALUES ('setup_token_used', ?)", new Date(s.clock).toISOString());
     expect((await s.call("GET", "/api/health")).body).toMatchObject({ setup: "uninitialized" });
-    expect((await s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "阿管", guild_name: "新制作组" } })).status).toBe(409);
+    expect((await s.call("POST", "/api/auth/bind", { json: { code: TOKEN, nickname: "阿管", guild_name: "新制作组", new_password: "first-admin-pass" } })).status).toBe(409);
   });
 });
 
@@ -241,7 +243,7 @@ describe("邀请码", () => {
     s.clock += 7 * 86400_000 - 60_000;
     expect((await s.call("POST", "/api/auth/bind", { json: { code: early.code, nickname: "早来的" } })).status).toBe(200);
     s.clock += 2 * 60_000;
-    expect((await s.call("POST", "/api/auth/bind", { json: { code, nickname: "晚来的" } })).body).toMatchObject({ error: { key: "invite_invalid" } });
+    expect((await s.call("POST", "/api/auth/bind", { json: { code, nickname: "晚来的" } })).body).toMatchObject({ error: { key: "login_wrong" } });
     // 原文不进日志
     expect(s.logs.join("\n")).not.toContain(code);
   });
@@ -252,8 +254,10 @@ describe("会话：退出所有设备 · 管理员重置 · 停用", () => {
     const s = server();
     const g = s.importDemo();
     const me = s.memberId(g, "木星");
-    const phone = await s.bindAs(g, me);
-    const laptop = await s.bindAs(g, me);
+    const code = s.invite(g, me);
+    const enter = async () => (await s.call("POST", "/api/auth/bind", { json: { nickname: "木星", code } })).cookie;
+    const phone = await enter();
+    const laptop = await enter();
     const other = await s.bindAs(g, s.memberId(g, "北窗"));
     expect((await s.call("GET", "/api/auth/me", { cookie: laptop })).body).toMatchObject({ sessions: 2 });
     const r = await s.call("POST", "/api/auth/logout_all", { cookie: phone });
@@ -304,7 +308,7 @@ describe("会话：退出所有设备 · 管理员重置 · 停用", () => {
     expect((await s.call("GET", "/api/auth/me", { cookie: session })).status).toBe(401);
     expect(s.core.db.get("SELECT COUNT(*) AS n FROM sessions WHERE member_id = ? AND revoked_at IS NULL", holder.id)).toMatchObject({ n: 0 });
     expect(s.core.db.get("SELECT COUNT(*) AS n FROM bindings WHERE member_id = ?", holder.id)).toMatchObject({ n: 0 });
-    expect((await s.call("POST", "/api/auth/bind", { json: { code: spare } })).body).toMatchObject({ error: { key: "invite_member_missing" } });
+    expect((await s.call("POST", "/api/auth/bind", { json: { nickname: holder.nickname, code: spare } })).body).toMatchObject({ error: { key: "invite_member_missing" } });
     // 重启以后照样（停用是日志里的一条命令）
     const again = s.restart();
     servers[servers.indexOf(s)] = again;

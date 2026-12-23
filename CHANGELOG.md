@@ -3,6 +3,14 @@
 版本号跟着 `package.json` 和 `src-tauri/tauri.conf.json`（读的是同一个）。发布时推一个同名标签（例如 `v1.5.0`）。
 Version numbers follow `package.json` (Tauri reads the same one). Release by pushing a matching tag such as `v1.5.0`.
 
+## 1.8.0 · 2026-12
+
+**登录 · Signing in**
+- 账号就是昵称，和 QQ 名一样；第一次的密码是邀请码，进来以后在「我的」里换成自己的。· Your nickname (same as your QQ name) is your account. Your invite code is your first password; change it on your own page.
+- 登录过的邀请码不再过期，换手机、换电脑还能用它登录。忘了密码，管理员发一个新的。· Once used, an invite code keeps working as your password on any device. If you forget your password, an admin sends a new code.
+- 昵称只有管理员能改。· Only admins can change nicknames.
+- 已经登录着的人不用重新登录，先在「我的」里设一个密码。· If you're already signed in, you stay signed in. Set a password on your own page.
+
 ## 1.7.0 · 2026-12
 
 **界面更轻 · A lighter interface**

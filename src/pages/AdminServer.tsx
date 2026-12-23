@@ -30,7 +30,7 @@ export function InvitesTab() {
   const [uses, setUses] = useState("1");
   const [days, setDays] = useState("7");
   const [note, setNote] = useState("");
-  const [made, setMade] = useState<{ code: string; who: string } | null>(null);
+  const [made, setMade] = useState<{ code: string; who: string; name: string | null } | null>(null);
   const [invites, setInvites] = useState<InviteView[] | null>(null);
   const [error, setError] = useState<DomainError | null>(null);
 
@@ -50,7 +50,7 @@ export function InvitesTab() {
     const r = await server.api.createInvite({ member_id: memberId, role: memberId ? null : role, uses: Number(uses) || 1, expires_in_days: Number(days) || 7, note: note.trim() || undefined });
     if (!r.ok) return setError(wireToDomain(r.error));
     const who = memberId ? world.members[memberId]?.nickname ?? "" : L.labels.role[role];
-    setMade({ code: r.code, who });
+    setMade({ code: r.code, who, name: memberId ? who : null });
     setNote("");
     void load();
   };
@@ -106,7 +106,7 @@ export function InvitesTab() {
                 {made.code}
               </span>
               <span className="label">
-                {L.server.inviteMadeLead} {origin}
+                {made.name ? f(L.server.inviteMadeFor, { name: made.name, url: origin }) : f(L.server.inviteMadeNew, { url: origin })}
               </span>
             </div>
             <Button
@@ -115,7 +115,7 @@ export function InvitesTab() {
               Style="Secondary"
               Size="Small"
               onClick={() => {
-                void copyText(`${origin}\n${made.code}`).then((ok) => ok && notify(L.server.copied));
+                void copyText([origin, made.name ? f(L.server.copyName, { name: made.name }) : L.server.copyNameNew, f(L.server.copyCode, { code: made.code })].join("\n")).then((ok) => ok && notify(L.server.copied));
               }}
             />
           </div>
@@ -285,6 +285,7 @@ export function ServerMemberActions({ member }: { member: MemberRow }) {
   const server = useServer()!;
   const { L, f, err } = useI18n();
   const [confirm, setConfirm] = useState<"reset" | "deactivate" | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const self = member.id === me.id;
   const close = () => {
@@ -294,6 +295,46 @@ export function ServerMemberActions({ member }: { member: MemberRow }) {
   return (
     <span className="row" data-gap="small">
       <Button Label={L.server.sendInvite} Icon="send" Size="Small" Style="Secondary" onClick={() => navigate(`/admin?tab=invites&member=${member.id}`)} />
+      <Button Label={L.server.rename} Icon="pen" Size="Small" Style="Ghost" onClick={() => setRenaming(member.nickname)} data-testid={`rename-${member.id}`} />
+      {renaming === null ? null : (
+        <Drawer
+          Type="Dialog"
+          Title={f(L.server.renameTitle, { name: member.nickname })}
+          Body={L.server.renameLead}
+          open
+          onClose={() => {
+            setRenaming(null);
+            setError(null);
+          }}
+          actions={
+            <>
+              <Button
+                Label={L.admin.cancel}
+                Style="Secondary"
+                onClick={() => {
+                  setRenaming(null);
+                  setError(null);
+                }}
+              />
+              <Button
+                Label={L.server.rename}
+                Style="Primary"
+                disabled={!renaming.trim()}
+                data-testid="confirm-rename"
+                onClick={() => {
+                  const r = dispatch("member.update", { memberId: member.id, nickname: renaming }, { quiet: true });
+                  if (!r.ok) return setError(err(r.error));
+                  notify(f(L.server.renamed, { name: renaming.trim() }));
+                  setRenaming(null);
+                  setError(null);
+                }}
+              />
+            </>
+          }
+        >
+          <TextField label={L.server.nickname} value={renaming} onChange={(e) => setRenaming(e.target.value)} maxLength={16} error={error ?? undefined} data-testid="rename-nickname" />
+        </Drawer>
+      )}
       {self ? null : (
         <>
           <Button Label={L.server.resetLogin} Icon="key" Size="Small" Style="Ghost" onClick={() => setConfirm("reset")} data-testid={`reset-${member.id}`} />
@@ -336,7 +377,6 @@ export function ServerMemberActions({ member }: { member: MemberRow }) {
   );
 }
 
-/** 「我的」页上：在几台设备上登录着 · QQ 绑了没有 · 退出所有设备。 */
 /** 桌面版连上来用的连接码（SPEC §27.2）：一次一个，10 分钟有效。 */
 function ConnectComputer() {
   const server = useServer();
@@ -378,14 +418,72 @@ function ConnectComputer() {
   );
 }
 
+/** 「我的」里换密码（SPEC §19.10）：有密码的先写现在的；换好以后别的设备要重新登录。 */
+function PasswordDialog({ first, onClose }: { first: boolean; onClose: () => void }) {
+  const server = useServer()!;
+  const { notify } = useGuild();
+  const { L, f, err } = useI18n();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [again, setAgain] = useState("");
+  const [shown, setShown] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const type = shown ? "text" : "password";
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    const r = await server.api.setPassword({ ...(first ? {} : { current }), password: next });
+    setBusy(false);
+    if (!r.ok) return setError(err(wireToDomain(r.error)));
+    notify(r.revoked ? f(L.server.passwordSavedOut, { n: r.revoked }) : L.server.passwordSaved, "Neutral");
+    await server.refreshMe();
+    onClose();
+  };
+  return (
+    <Drawer
+      Type="Dialog"
+      Title={first ? L.server.setPassword : L.server.changePassword}
+      Body={L.server.changePasswordLead}
+      open
+      onClose={onClose}
+      actions={
+        <>
+          <Button Label={L.admin.cancel} Style="Secondary" onClick={onClose} />
+          <Button Label={L.server.savePassword} Style="Primary" disabled={busy || !next || next !== again || (!first && !current)} onClick={() => void save()} data-testid="password-save" />
+        </>
+      }
+    >
+      <div className="stack" data-gap="small">
+        {first ? null : <TextField label={L.server.currentPassword} hint={server.me?.password === "code" ? L.server.currentIsCode : undefined} type={type} autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} data-testid="password-current" />}
+        <TextField label={L.server.newPassword} hint={L.server.newPasswordHint} type={type} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} data-testid="password-new" />
+        <TextField label={L.server.newPasswordAgain} error={again && again !== next ? L.server.passwordsDiffer : undefined} type={type} autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} data-testid="password-again" />
+        <label className="row">
+          <input type="checkbox" checked={shown} onChange={(e) => setShown(e.target.checked)} />
+          <span>{L.server.showPassword}</span>
+        </label>
+        {error ? (
+          <p className="error-text" role="alert" data-testid="password-error">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    </Drawer>
+  );
+}
+
+/** 「我的」页上：账号和密码 · 在几台设备上登录着 · QQ 绑了没有 · 退出所有设备。 */
 export function AccountCard() {
   const server = useServer();
   const { notify } = useGuild();
   const { L, f, err } = useI18n();
   const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!server?.me) return null;
   const me = server.me;
+  /** 1.8 以前就登录着、还没有密码：先设一个才能退出，不然退出去就进不来了。 */
+  const none = me.password === "none";
   const qq = me.bindings.some((b) => b.platform === "qq");
   return (
     <section className="card" aria-label={L.server.accountTitle} data-testid="account-card">
@@ -396,9 +494,21 @@ export function AccountCard() {
       <p className="label">
         {f(L.server.devices, { n: me.sessions })} · {qq ? L.server.qqBound : L.server.qqNotBound}
       </p>
+      <p data-testid="account-name">
+        {L.server.accountName} <U>{me.member.nickname}</U>
+      </p>
+      {none ? (
+        <p className="error-text" data-testid="no-password">
+          {L.server.noPassword}
+        </p>
+      ) : me.password === "code" ? (
+        <p className="label">{L.server.stillCode}</p>
+      ) : null}
+      {password ? <PasswordDialog first={none} onClose={() => setPassword(false)} /> : null}
       <div className="form-actions">
-        <Button Label={L.server.signOut} Style="Secondary" onClick={() => void server.signOut()} />
-        <Button Label={L.server.signOutAll} Style="Ghost" onClick={() => setOpen(true)} data-testid="sign-out-all" />
+        <Button Label={none ? L.server.setPassword : L.server.changePassword} Icon="key" Style={none ? "Accent" : "Secondary"} onClick={() => setPassword(true)} data-testid="change-password" />
+        <Button Label={L.server.signOut} Style="Secondary" disabled={none} onClick={() => void server.signOut()} />
+        <Button Label={L.server.signOutAll} Style="Ghost" disabled={none} onClick={() => setOpen(true)} data-testid="sign-out-all" />
       </div>
       <ConnectComputer />
       <Drawer

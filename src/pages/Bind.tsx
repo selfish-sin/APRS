@@ -1,7 +1,8 @@
 /**
- * 绑定页（SPEC §19.5 · §19.6）：服务器模式下没有会话时进这里。电脑端和手机 H5 共用。
- *   - 平常：输邀请码（新成员再写昵称）。从机器人深链进来的带着 link，加入时一起把 QQ 身份绑上。
- *   - 空服务器 + SETUP_TOKEN：输一次性口令 + 制作组名字 + 昵称，建第一个管理员。
+ * 登录页（SPEC §19.5 · §19.6 · §19.10）：服务器模式下没有会话时进这里。电脑端和手机 H5 共用。
+ *   - 平常：昵称 + 密码，第一次的密码是邀请码。从机器人深链进来的带着 link，登录时一起把 QQ 身份绑上。
+ *   - 邀请码是几个人共用的：服务器说 password_needed，这里多出两格，当场设自己的密码。
+ *   - 空服务器 + SETUP_TOKEN：输一次性口令 + 制作组名字 + 昵称 + 自己的密码，建第一个管理员。
  *   - 空服务器、没配口令：只说「还没初始化」，没有注册入口。
  *   - 连不上、这台设备上也没存过：说一句，给「再试一次」。
  */
@@ -23,23 +24,35 @@ export function BindPage({ home = "/hall" }: { home?: string }) {
   const [code, setCode] = useState("");
   const [nickname, setNickname] = useState("");
   const [guildName, setGuildName] = useState("");
-  const [needNickname, setNeedNickname] = useState(false);
+  const [needPassword, setNeedPassword] = useState(false);
+  const [own, setOwn] = useState("");
+  const [again, setAgain] = useState("");
+  const [shown, setShown] = useState(false);
   const [error, setError] = useState<DomainError | null>(null);
   const [busy, setBusy] = useState(false);
   const setup = server.health?.setup ?? "ready";
 
+  const isSetup = setup === "token";
+  const askPassword = isSetup || needPassword;
+  const differs = askPassword && !!again && own !== again;
+
   const submit = async () => {
+    if (askPassword && own !== again) return;
     setBusy(true);
     setError(null);
     const r = await server.bind({
-      code: code.trim(),
-      ...(nickname.trim() ? { nickname: nickname.trim() } : {}),
-      ...(setup === "token" ? { guild_name: guildName.trim() } : {}),
+      code,
+      nickname: nickname.trim(),
+      ...(askPassword ? { new_password: own } : {}),
+      ...(isSetup ? { guild_name: guildName.trim() } : {}),
       ...(link ? { link } : {}),
     });
     setBusy(false);
     if (!r.ok) {
-      if (r.error.key === "invite_need_nickname") setNeedNickname(true);
+      if (r.error.key === "password_needed" && !needPassword) {
+        setNeedPassword(true);
+        return;
+      }
       setError(r.error);
       return;
     }
@@ -71,7 +84,6 @@ export function BindPage({ home = "/hall" }: { home?: string }) {
       </section>
     );
   } else {
-    const isSetup = setup === "token";
     body = (
       <form
         className="card"
@@ -84,37 +96,65 @@ export function BindPage({ home = "/hall" }: { home?: string }) {
         {server.sessionGone ? <p className="error-text">{L.server.sessionGone}</p> : null}
         {expired ? <p className="muted">{L.server.linkExpired}</p> : link ? <p className="muted">{L.server.linkNote}</p> : null}
         <TextField
-          label={isSetup ? L.server.setupToken : L.server.code}
-          hint={isSetup ? undefined : L.server.codeHint}
+          label={L.server.nickname}
+          hint={L.server.nicknameHint}
+          value={nickname}
+          onChange={(e) => {
+            setNickname(e.target.value);
+            setNeedPassword(false);
+            setError(null);
+          }}
+          name="username"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={16}
+          required
+          data-testid="bind-nickname"
+        />
+        <TextField
+          label={isSetup ? L.server.setupToken : L.server.password}
+          hint={isSetup ? undefined : L.server.passwordHint}
           value={code}
           onChange={(e) => {
             setCode(e.target.value);
+            setNeedPassword(false);
             setError(null);
           }}
-          autoComplete="off"
-          autoCapitalize="characters"
+          type={shown ? "text" : "password"}
+          name="password"
+          autoComplete={isSetup ? "off" : "current-password"}
+          autoCapitalize="none"
           spellCheck={false}
           required
           data-testid="bind-code"
         />
         {isSetup ? <TextField label={L.server.guildName} value={guildName} onChange={(e) => setGuildName(e.target.value)} maxLength={30} required data-testid="bind-guild" /> : null}
-        {isSetup || needNickname ? (
-          <TextField label={L.server.nickname} hint={L.server.nicknameHint} value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={16} required data-testid="bind-nickname" />
+        {needPassword && !isSetup ? <p className="muted">{L.server.sharedLead}</p> : null}
+        {askPassword ? (
+          <>
+            <TextField label={L.server.newPassword} hint={L.server.newPasswordHint} value={own} onChange={(e) => setOwn(e.target.value)} type={shown ? "text" : "password"} autoComplete="new-password" minLength={8} required data-testid="bind-new-password" />
+            <TextField label={L.server.newPasswordAgain} error={differs ? L.server.passwordsDiffer : undefined} value={again} onChange={(e) => setAgain(e.target.value)} type={shown ? "text" : "password"} autoComplete="new-password" required data-testid="bind-new-password-again" />
+          </>
         ) : null}
+        <label className="row">
+          <input type="checkbox" checked={shown} onChange={(e) => setShown(e.target.checked)} />
+          <span>{L.server.showPassword}</span>
+        </label>
         {error ? (
           <p className="error-text" role="alert" data-testid="bind-error">
             {err(error)}
           </p>
         ) : null}
         <div className="form-actions">
-          <Button Label={busy ? L.server.binding : isSetup ? L.server.setupGo : L.server.bindGo} Style="Accent" type="submit" disabled={busy || !code.trim()} data-testid="bind-submit" />
+          <Button Label={busy ? L.server.binding : isSetup ? L.server.setupGo : L.server.bindGo} Style="Accent" type="submit" disabled={busy || !code.trim() || !nickname.trim() || (askPassword && (!own || own !== again))} data-testid="bind-submit" />
         </div>
       </form>
     );
   }
 
-  const title = setup === "token" ? L.server.setupTitle : L.server.bindTitle;
-  const lead = setup === "token" ? L.server.setupLead : L.server.bindLead;
+  const title = isSetup ? L.server.setupTitle : L.server.bindTitle;
+  const lead = isSetup ? L.server.setupLead : L.server.bindLead;
   return (
     <div className="door">
       <LangSwitch className="page-lang" />
