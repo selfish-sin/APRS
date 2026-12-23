@@ -41,7 +41,7 @@ export function NewProjectForm() {
   const [code, setCode] = useState("");
   const [startOn, setStartOn] = useState(today);
   const [planEndOn, setPlanEndOn] = useState(addDays(today, 7 * 12));
-  const [handoff, setHandoff] = useState<Handoff>("deliver");
+  const [handoff, setHandoff] = useState<Handoff>("review");
   const [currency, setCurrency] = useState<Currency>("CNY");
   const [budget, setBudget] = useState("");
   const [error, setError] = useState<string | null>(null);

@@ -77,7 +77,7 @@ export const PROJECT_STATUS = ["zero", "active", "paused", "done"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUS)[number];
 
 /** 接稿方式（SPEC §31.2）：交了就生效，负责人事后能打回 · 审核通过才开放下一环节。没写 = 审核（2.0 以前的项目）。 */
-export const HANDOFF = ["deliver", "review"] as const;
+export const HANDOFF = ["review", "deliver"] as const;
 export type Handoff = (typeof HANDOFF)[number];
 
 /** 记账用的币种（一个项目一种）。 */

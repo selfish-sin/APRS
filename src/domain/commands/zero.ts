@@ -84,7 +84,7 @@ export interface DraftProjectInput {
   group?: Group;
   startOn?: string;
   planEndOn?: string;
-  /** 接稿方式（SPEC §31.2）；不写 = 审核通过才开放（界面上新建时默认选「交了就生效」）。 */
+  /** 接稿方式（SPEC §31.2）；不写 = 审核通过才开放（界面上新建时也默认选它）。 */
   handoff?: Handoff;
   currency?: Currency;
   budget?: number | null;
