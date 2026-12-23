@@ -88,6 +88,7 @@ const PAGES = [
   "/projects",
   "/projects?group=video",
   "/review",
+  "/money",
   "/admin?tab=new",
   "/admin?tab=new&group=video",
   "/admin?tab=dispatch",
@@ -420,16 +421,19 @@ test.describe("English", () => {
       const memberHref = ((await page.locator("a.project-card").first().getAttribute("href")) ?? "").replace(/^#/, "");
       await visit(page, memberHref, "示范 admin");
 
-      // 审核台：每一张、每个标签
+      // 审核台：待审、待复看两栏，每一张、每种结论
       const e2 = watch(page);
-      await open(page, "/review");
-      const items = page.locator(".queue-item");
-      const n = await items.count();
-      for (let i = 0; i < n; i++) {
-        await items.nth(i).click();
-        for (const tab of await page.getByRole("tab").all()) {
-          await tab.click();
-          await expectEnglish(page, `审核台第 ${i + 1} 张`);
+      for (const desk of ["review", "delivered"]) {
+        await open(page, `/review?tab=${desk}`);
+        const items = page.locator(".queue-item");
+        const n = await items.count();
+        expect(n, `审核台 ${desk} 是空的`).toBeGreaterThan(0);
+        for (let i = 0; i < n; i++) {
+          await items.nth(i).click();
+          for (const tab of await page.locator('[role="tab"][data-testid^="verdict-"]').all()) {
+            await tab.click();
+            await expectEnglish(page, `审核台 ${desk} 第 ${i + 1} 张`);
+          }
         }
       }
       await expectNoPageScrollX(page, "审核台");
@@ -450,7 +454,7 @@ test.describe("English", () => {
       await expect(quest).toContainText(/left/i);
       await expectEnglish(page, "member01 大厅");
       await expectNoPageScrollX(page, "member01 大厅");
-      for (const p of ["/enroll", "/me", "/projects"]) await visit(page, p, "示范 member01");
+      for (const p of ["/enroll", "/me", "/projects", "/money"]) await visit(page, p, "示范 member01");
       expectClean(errors, "member01");
     });
   });
