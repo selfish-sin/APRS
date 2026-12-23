@@ -173,7 +173,8 @@ export function SubmitPage() {
         [{ sha: t.sha, bytes: t.bytes, mime: t.mime }]
       );
     }
-    if (read && original && fits && submissionId) {
+    // 服务器不收原文件时也要记：名字和校验码进记录，文件留在这台设备
+    if (read && submissionId && (art.hashOnly || (original && fits))) {
       // 不等它传完：进度和「再传一次」在任务单上
       void files.addFiles([read.file], { subjectType: "submission", subjectId: submissionId }).then(async (rep) => {
         const s = await art.send([...rep.fileIds, ...rep.existing]);
@@ -193,7 +194,7 @@ export function SubmitPage() {
     <div className="stack">
       <div className="stack" data-gap="small">
         <h1 className="t-section-24">{L.h5.submitTitle}</h1>
-        <p className="label">{L.h5.submitLead}</p>
+        <p className="label">{art.hashOnly ? L.handoff.hashOnlyLead : L.h5.submitLead}</p>
       </div>
       <form
         className="card"
@@ -263,6 +264,11 @@ export function SubmitPage() {
               )}
             </div>
           </div>
+        ) : null}
+        {read && art.hashOnly ? (
+          <p className="label" data-testid="h5-hash-only">
+            {L.handoff.hashOnly}
+          </p>
         ) : null}
         {read && art.remote && art.max !== 0 ? (
           fits ? (

@@ -18,6 +18,8 @@ export type SendState = { kind: "sending"; share: number } | { kind: "failed"; w
 export interface ArtworkApi {
   /** 有服务器可以传（服务器设成不收画稿 = false，当作没有这回事）。 */
   remote: boolean;
+  /** 连着服务器，但它不收原文件：只记名字和校验码，文件留在交的人自己的设备上。 */
+  hashOnly: boolean;
   /** 服务器一个文件最多收多大；还没问到 = null，不收 = 0。 */
   max: number | null;
   usage: { used: number; total: number } | null;
@@ -162,7 +164,7 @@ export function ArtworkProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<ArtworkApi>(
-    () => ({ remote: !!api && max !== 0, max, usage, has: (sha) => files.present.has(sha) || onServer.has(sha), onServer, sending, send, take, remove, refresh: () => void load() }),
+    () => ({ remote: !!api && max !== 0, hashOnly: !!api && max === 0, max, usage, has: (sha) => files.present.has(sha) || onServer.has(sha), onServer, sending, send, take, remove, refresh: () => void load() }),
     [api, max, usage, files.present, onServer, sending, send, take, remove, load]
   );
   return <ArtworkContext.Provider value={value}>{children}</ArtworkContext.Provider>;

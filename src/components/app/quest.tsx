@@ -326,7 +326,7 @@ export function SubmitDialog({ quest, onClose }: { quest: Quest; onClose: () => 
         <TextArea label={L.quest.note} placeholder={L.quest.notePlaceholder} value={note} onChange={(e) => setNote(e.target.value)} hint={L.handoff.noteHint} />
         {splits ? <SplitEditor value={split} onChange={setSplit} /> : null}
         <TextField label={L.quest.fileName} value={fileName} onChange={(e) => setFileName(e.target.value)} hint={L.quest.fileNameHint} />
-        <DropZone testId="submit-drop" hint={art.remote && art.max ? f(L.handoff.dropServer, { n: Math.floor(art.max / 1024 ** 2) }) : L.handoff.drop} onFiles={(fs) => setAttached((xs) => [...xs, ...fs])} />
+        <DropZone testId="submit-drop" hint={art.remote && art.max ? f(L.handoff.dropServer, { n: Math.floor(art.max / 1024 ** 2) }) : art.hashOnly ? L.handoff.dropHash : L.handoff.drop} onFiles={(fs) => setAttached((xs) => [...xs, ...fs])} />
         {attached.length ? (
           <div className="attach-row" aria-label={L.quest.attachments}>
             {attached.map((file, i) => (

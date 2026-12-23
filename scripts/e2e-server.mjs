@@ -37,6 +37,8 @@ const env = {
   STATIC_DIR: join(root, "dist"),
   SESSION_SECRET: randomBytes(32).toString("hex"),
   ARPS_VERSION: "e2e",
+  // 默认测收画稿的那一种；ARTWORK_MAX_MB=0 跑 artwork-off.spec.ts
+  ARTWORK_MAX_MB: process.env.ARTWORK_MAX_MB ?? "200",
   // 桥接那一套（bridge.spec.ts）把桌面版的网页部分放在 8793，当作桌面版的窗口
   DESKTOP_ORIGINS: "http://localhost:8793",
 };

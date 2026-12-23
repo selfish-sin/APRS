@@ -48,7 +48,7 @@ export interface ServerConfig {
   /** 每日备份放哪（没写 = DATA_DIR/backups；写成空的 = 不备份）· 留几份。 */
   backupDir: string | null;
   backupKeep: number;
-  /** 画稿原文件的三道限（SPEC §31.4）；maxBytes = 0 就不收。 */
+  /** 画稿原文件的三道限（SPEC §31.4）；maxBytes = 0 就不收，只记名字和哈希；不写就是 0。 */
   artwork: ArtworkLimits;
   /** 桌面版的网页地址（Tauri 的）：只有它们能跨域叫 /api/device/*。 */
   desktopOrigins: string[];
@@ -139,7 +139,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env, cwd = proces
     backupDir: env.BACKUP_DIR === "" ? null : env.BACKUP_DIR ? resolve(cwd, env.BACKUP_DIR) : join(dataDir, "backups"),
     backupKeep: Math.max(1, Math.min(365, Math.floor(Number(env.BACKUP_KEEP ?? 14)) || 14)),
     artwork: {
-      maxBytes: amount(env.ARTWORK_MAX_MB, 200, "ARTWORK_MAX_MB") * 1024 ** 2,
+      maxBytes: amount(env.ARTWORK_MAX_MB, 0, "ARTWORK_MAX_MB") * 1024 ** 2,
       totalBytes: amount(env.ARTWORK_TOTAL_GB, 10, "ARTWORK_TOTAL_GB") * 1024 ** 3,
       keepFreeBytes: amount(env.ARTWORK_KEEP_FREE_GB, 5, "ARTWORK_KEEP_FREE_GB") * 1024 ** 3,
     },

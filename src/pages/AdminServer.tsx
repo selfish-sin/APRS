@@ -212,7 +212,7 @@ export function ArtworkTab() {
           </h2>
           <Hint>{L.handoff.storeLead}</Hint>
         </div>
-        {art.usage ? <span className="label num">{f(L.handoff.storeUsed, { used: sizeLabel(art.usage.used), total: sizeLabel(art.usage.total) })}</span> : null}
+        {art.usage && !art.hashOnly ? <span className="label num">{f(L.handoff.storeUsed, { used: sizeLabel(art.usage.used), total: sizeLabel(art.usage.total) })}</span> : null}
       </div>
       {rows.length ? (
         <ul className="list">
@@ -231,7 +231,7 @@ export function ArtworkTab() {
           ))}
         </ul>
       ) : (
-        <Empty>{L.handoff.storeEmpty}</Empty>
+        <Empty>{art.hashOnly ? L.handoff.storeOff : L.handoff.storeEmpty}</Empty>
       )}
       {asking ? (
         <Drawer

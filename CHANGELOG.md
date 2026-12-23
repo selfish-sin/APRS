@@ -11,7 +11,7 @@ Version numbers follow `package.json` (Tauri reads the same one). Release by pus
 - 两种交稿方式的统计同一套算法，「待审」的数包括还没复看的。· Both hand-in modes use the same statistics; "to review" includes work still to be checked.
 - 负责人拿不准时能提疑问，稿子照样算数。· Reviewers can ask a question while the work still counts.
 - 钱和活力点分开记：环节单价、项目预算、应付（待确认、已确认、已付）。只记账，不付款。· Money and points are kept separately: stage prices, project budget and payables. Bookkeeping only.
-- 上层画稿：交稿时附的原文件会传到服务器，接了的人签收以后能下载，同一卡更早各环节的也在。· Upstream artwork: originals attached on hand-in are uploaded. Whoever takes a later stage of that cut can receive and download them.
+- 上层画稿：接了的人能看到同一卡更早各环节交的每一版，先签收。原文件留在画师自己的设备上，服务器只记文件名、校验码和小预览图；管理员可以把服务器设成收原文件。· Upstream artwork: whoever takes a stage sees every earlier hand-in of that cut and marks it received. Originals stay on the artists' own devices; the server records only names, checksums and small previews, unless it is set up to collect originals.
 - 交分镜时能填每场几个镜头，镜头自动加上。· Enter the cuts per scene when handing in a storyboard, and the cuts are added.
 - 两套配色：淡色（默认）和 ARPS 原来的。只换颜色，布局一样。· Two color sets: Light (default) and the original ARPS colors. Only colors change.
 - 任务单里的对话框，次要按钮以前是白字白底，看得见了。· Fixed white-on-white buttons in dialogs opened from a task card.

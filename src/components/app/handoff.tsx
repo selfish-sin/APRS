@@ -221,7 +221,7 @@ export function ArtworkFile({ file, locked = false }: { file: FileRow; locked?: 
   const here = art.has(file.sha256);
   const s = art.sending.get(file.sha256);
   const mine = file.byMemberId === me.id;
-  const state = s?.kind === "sending" ? f(L.handoff.uploading, { n: Math.round(s.share * 100) }) : s?.kind === "failed" ? L.handoff.uploadFailed : mine && art.remote && !art.onServer.has(file.sha256) ? L.handoff.notUploaded : here ? null : art.remote ? L.handoff.waitingFile : L.handoff.notHere;
+  const state = s?.kind === "sending" ? f(L.handoff.uploading, { n: Math.round(s.share * 100) }) : s?.kind === "failed" ? L.handoff.uploadFailed : mine && art.remote && !art.onServer.has(file.sha256) ? L.handoff.notUploaded : here ? null : art.remote ? L.handoff.waitingFile : art.hashOnly ? L.handoff.atAuthor : L.handoff.notHere;
   return (
     <div className="art-file" data-testid="art-file">
       <Icon of="artwork" size={16} />
@@ -291,7 +291,7 @@ export function UpstreamArtwork({ task, canReceive }: { task: TaskRow; canReceiv
         <span className="title-row">
           <Icon of="layers" size={16} />
           <span className="t-body-14m">{L.handoff.art}</span>
-          <Hint>{L.handoff.artLead}</Hint>
+          <Hint>{art.hashOnly ? L.handoff.artLeadHash : L.handoff.artLead}</Hint>
         </span>
         {fresh && canReceive ? (
           <Button
