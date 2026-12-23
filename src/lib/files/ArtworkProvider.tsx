@@ -108,6 +108,11 @@ export function ArtworkProvider({ children }: { children: ReactNode }) {
           stop(t2("文件不在这台设备上", "The file isn't on this device"));
           continue;
         }
+        // 服务器只收记录里有的：先等这一步同步上去，免得大文件白传一截
+        for (let i = 0; i < 40 && (latest.current.server?.engine.status().pending ?? 0) > 0; i++) {
+          if (i % 5 === 0) latest.current.server?.syncNow();
+          await wait(100);
+        }
         let r = await api.uploadArtwork(sha256, blob, (share) => mark(sha256, { kind: "sending", share }));
         for (let i = 1; !r.ok && r.status === 404 && i < TRIES; i++) {
           latest.current.server?.syncNow();
